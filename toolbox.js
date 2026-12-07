@@ -69,9 +69,17 @@ function vesperView(){
         const rows=await response.json();if(token!==request)return;
         for(const row of rows){
           if(!/^[\w-]{11}$/.test(row.id)||typeof row.title!=="string")continue;
-          const button=action(row.title,()=>{screen.hidden=false;show({video:row.id,url:"https://www.youtube.com/watch?v="+row.id});screen.scrollIntoView({block:"nearest"});});
+          const clip=viewTarget("https://youtu.be/"+row.id);
+          const button=action(row.title,()=>{
+            screen.hidden=false;show(clip);
+            status.textContent=row.title+" · หากเล่นใน Vesper ไม่ได้ ให้กดดูบน YouTube ที่รายการคลิป";
+            screen.scrollIntoView({block:"nearest"});
+          });
           const img=el("img");img.alt="";img.loading="lazy";img.src="https://i.ytimg.com/vi/"+row.id+"/mqdefault.jpg";
-          button.prepend(img);results.append(button);
+          const watch=el("a","","ดูบน YouTube ↗");
+          watch.href=clip.url;watch.target="_blank";watch.rel="noopener noreferrer";
+          watch.setAttribute("aria-label","ดู "+row.title+" บน YouTube");
+          const item=el("div","view-result");button.prepend(img);item.append(button,watch);results.append(item);
         }
         status.textContent=results.childElementCount?"เลือกคลิปเพื่อดูบนจอนี้":"ไม่พบคลิป ลองเปลี่ยนคำค้น";
       }catch{if(token===request)status.textContent="โหลดผลค้นหาจาก YouTube ไม่สำเร็จ ลองอีกครั้งหรือเปิดในแท็บใหม่";}
@@ -95,6 +103,31 @@ function vesperView(){
     frame.referrerPolicy="strict-origin-when-cross-origin";
     frame.src=target.video?"https://www.youtube-nocookie.com/embed/"+target.video:target.url;
     screen.append(frame);
+    if(target.video&&location.origin==="http://127.0.0.1:48731"){
+      const direct=action("เล่นแบบไม่มีโฆษณา",async()=>{
+        direct.disabled=true;status.textContent="กำลังเตรียมวิดีโอ…";
+        try{
+          const response=await fetch("/api/clip/"+target.video,{headers:{"X-Vesper":"view"}});
+          if(!response.ok)throw Error();
+          const {url,audio}=await response.json();if(!frame.isConnected)return;
+          const video=el("video");video.controls=true;video.playsInline=true;
+          video.onerror=()=>{screen.replaceChildren(frame,direct);status.textContent="เล่นสตรีมนี้ไม่ได้ ใช้เครื่องเล่น YouTube ได้ด้านบน";};
+          video.src=url;screen.replaceChildren(video);status.textContent="เครื่องเล่น Vesper";
+          if(audio){
+            const sound=el("audio");sound.src=audio;video.after(sound);
+            video.onplaying=()=>{sound.currentTime=video.currentTime;sound.play().catch(()=>video.pause());};
+            video.onpause=video.onwaiting=()=>sound.pause();
+            video.onseeked=()=>{sound.currentTime=video.currentTime;};
+            video.onvolumechange=()=>{sound.volume=video.volume;sound.muted=video.muted;};
+            video.onratechange=()=>{sound.playbackRate=video.playbackRate;};
+            sound.onerror=video.onerror;
+          }
+          video.play().catch(()=>{});
+        }catch{if(frame.isConnected)status.textContent="คลิปนี้ยังเปิดแบบไม่มีโฆษณาไม่ได้ ใช้เครื่องเล่น YouTube ด้านบนได้";}
+        finally{direct.disabled=false;}
+      });
+      screen.append(direct);
+    }
     status.textContent=target.video&&location.protocol==="file:"?"หากคลิปไม่เล่น ให้เปิด Vesper ผ่าน Start Vesper.cmd หรือดูในแท็บใหม่":"หากเว็บไซต์หรือเจ้าของคลิปจำกัดการแสดงบนจอนี้ ให้เปิดในแท็บใหม่";
   };
   dialog("Vesper View",form,screen,status,results,outside);input.focus();

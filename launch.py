@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import webbrowser
 from urllib.parse import urlencode, parse_qs, urlsplit
 from urllib.request import Request, urlopen
@@ -68,6 +69,23 @@ class Studio(BaseHTTPRequestHandler):
 
     def do_GET(self):
         name = self.path[1:] or "index.html"
+        clip = re.fullmatch(r"api/clip/([a-zA-Z0-9_-]{11})", name)
+        if self.valid_host() and clip and self.headers.get("X-Vesper") == "view":
+            try:
+                result = subprocess.run(
+                    [sys.executable, "-m", "yt_dlp", "--ignore-config", "--no-playlist",
+                     "--no-warnings", "--age-limit", "13", "--socket-timeout", "8",
+                     "-f", "best[ext=mp4][protocol=https]/bv[ext=mp4][vcodec^=avc1][height<=720][protocol=https]+ba[ext=m4a][protocol=https]", "--get-url",
+                     "https://www.youtube.com/watch?v=" + clip[1]],
+                    env={**os.environ, "PYTHONPATH": str(ROOT / "yt-dlp-runtime.whl")},
+                    capture_output=True, text=True, timeout=30, check=True)
+                urls = result.stdout.strip().splitlines()
+                if len(urls) not in (1, 2) or any(urlsplit(url).scheme != "https" or not (urlsplit(url).hostname or "").endswith(".googlevideo.com") for url in urls):
+                    raise ValueError()
+                self.send_bytes(200, json.dumps({"url": urls[0], "audio": next(iter(urls[1:]), None)}).encode(), "application/json")
+            except (ValueError, OSError, subprocess.SubprocessError):
+                self.send_error(502, "Direct video unavailable")
+            return
         if self.valid_host() and urlsplit(self.path).path == "/api/video-search":
             query = parse_qs(urlsplit(self.path).query).get("q", [""])[0].strip()
             if not 0 < len(query) <= 200:
