@@ -6,8 +6,11 @@ import mimetypes
 import os
 from pathlib import Path
 import re
+import secrets
+import shutil
 import subprocess
 import sys
+import threading
 import webbrowser
 from urllib.parse import urlencode, parse_qs, urlsplit
 from urllib.request import Request, urlopen
@@ -30,7 +33,7 @@ def video_results(query):
     rows = []
     seen = set()
     def visit(node):
-        if len(rows) >= 12:
+        if len(rows) >= 24:
             return
         if isinstance(node, list):
             for child in node:
@@ -38,16 +41,59 @@ def video_results(query):
         elif isinstance(node, dict):
             video = node.get("videoRenderer", {})
             key = video.get("videoId", "")
-            title = "".join(run.get("text", "") for run in video.get("title", {}).get("runs", []))
+            text = lambda name: video.get(name, {}).get("simpleText") or "".join(run.get("text", "") for run in video.get(name, {}).get("runs", []))
+            title = text("title")
             if re.fullmatch(r"[\w-]{11}", key, re.ASCII) and title and key not in seen:
                 seen.add(key)
-                rows.append({"id": key, "title": title})
+                rows.append({"id": key, "title": title, "channel": text("ownerText"), "duration": text("lengthText"),
+                             "views": text("shortViewCountText") or text("viewCountText"), "published": text("publishedTimeText")})
             for child in node.values():
                 visit(child)
     if "contents" not in data:
         raise ValueError("Search unavailable")
     visit(data["contents"])
     return rows
+
+
+MEDIA = {}
+MEDIA_LOCK = threading.Lock()
+
+
+def media_source(fmt):
+    """Register a googlevideo URL behind an unguessable local path; the browser never sees or chooses upstream URLs."""
+    key = secrets.token_urlsafe(16)
+    headers = {k: v for k, v in (fmt.get("http_headers") or {}).items() if isinstance(k, str) and isinstance(v, str)}
+    with MEDIA_LOCK:
+        MEDIA[key] = (fmt["url"], headers)
+        while len(MEDIA) > 400:
+            MEDIA.pop(next(iter(MEDIA)))
+    return "/api/media/" + key
+
+
+def pick_streams(info):
+    """DASH MP4 video renditions up to 1080p, the best AAC track and a muxed fallback, like NewPipe's separate-stream playback."""
+    def usable(f):
+        url = urlsplit(f.get("url") or "")
+        return f.get("protocol") == "https" and url.scheme == "https" and (url.hostname or "").endswith(".googlevideo.com")
+    formats = [f for f in info.get("formats") or [] if usable(f)]
+    video = {}
+    for f in formats:
+        height = f.get("height") or 0
+        if f.get("ext") == "mp4" and str(f.get("vcodec")).startswith("avc1") and f.get("acodec") == "none" and 0 < height <= 1080:
+            if (f.get("tbr") or 0) >= (video.get(height, {}).get("tbr") or 0):
+                video[height] = f
+    audio = max((f for f in formats if f.get("ext") == "m4a" and str(f.get("acodec")).startswith("mp4a") and f.get("vcodec") == "none"),
+                key=lambda f: (f.get("language_preference") or 0, "drc" not in str(f.get("format_id")), f.get("abr") or 0), default=None)
+    muxed = next((f for f in reversed(formats) if f.get("ext") == "mp4" and f.get("vcodec") not in (None, "none") and f.get("acodec") not in (None, "none")), None)
+    if not muxed and not (video and audio):
+        raise ValueError("No playable stream")
+    return {
+        "title": info.get("title") or "", "channel": info.get("channel") or info.get("uploader") or "", "duration": info.get("duration"),
+        "video": [{"src": media_source(f), "height": h, "fps": f.get("fps"), "type": f'video/mp4; codecs="{f["vcodec"]}"'}
+                  for h, f in sorted(video.items(), reverse=True)] if audio else [],
+        "audio": audio and {"src": media_source(audio), "type": f'audio/mp4; codecs="{audio["acodec"]}"'},
+        "muxed": muxed and media_source(muxed),
+    }
 
 
 NEWS_FEEDS = {'api/news/th': 'https://www.matichon.co.th/region/feed', 'api/news/world': 'https://feeds.bbci.co.uk/news/world/rss.xml', 'api/news/kr': 'https://en.yna.co.kr/RSS/national.xml', 'api/news/jp': 'https://japantoday.com/feed'}
@@ -74,17 +120,17 @@ class Studio(BaseHTTPRequestHandler):
             try:
                 result = subprocess.run(
                     [sys.executable, "-m", "yt_dlp", "--ignore-config", "--no-playlist",
-                     "--no-warnings", "--age-limit", "13", "--socket-timeout", "8",
-                     "-f", "best[ext=mp4][protocol=https]/bv[ext=mp4][vcodec^=avc1][height<=720][protocol=https]+ba[ext=m4a][protocol=https]", "--get-url",
+                     "--no-warnings", "--age-limit", "13", "--socket-timeout", "8", "-J",
                      "https://www.youtube.com/watch?v=" + clip[1]],
                     env={**os.environ, "PYTHONPATH": str(ROOT / "yt-dlp-runtime.whl")},
                     capture_output=True, text=True, timeout=30, check=True)
-                urls = result.stdout.strip().splitlines()
-                if len(urls) not in (1, 2) or any(urlsplit(url).scheme != "https" or not (urlsplit(url).hostname or "").endswith(".googlevideo.com") for url in urls):
-                    raise ValueError()
-                self.send_bytes(200, json.dumps({"url": urls[0], "audio": next(iter(urls[1:]), None)}).encode(), "application/json")
-            except (ValueError, OSError, subprocess.SubprocessError):
+                self.send_bytes(200, json.dumps(pick_streams(json.loads(result.stdout))).encode(), "application/json")
+            except (ValueError, TypeError, AttributeError, OSError, subprocess.SubprocessError):
                 self.send_error(502, "Direct video unavailable")
+            return
+        media = re.fullmatch(r"api/media/([\w-]{22})", name)
+        if self.valid_host() and media:
+            self.proxy_media(media[1])
             return
         if self.valid_host() and urlsplit(self.path).path == "/api/video-search":
             query = parse_qs(urlsplit(self.path).query).get("q", [""])[0].strip()
@@ -113,6 +159,35 @@ class Studio(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         self.send_bytes(200, (ROOT / name).read_bytes(), mimetypes.guess_type(name)[0] or "text/javascript")
+
+    def proxy_media(self, key):
+        """Forward byte ranges from googlevideo so one <video> can stream video and audio through MediaSource."""
+        with MEDIA_LOCK:
+            source = MEDIA.get(key)
+        span = self.headers.get("Range")
+        if not source or (span and not re.fullmatch(r"bytes=\d+-\d*", span)):
+            self.send_error(404 if not source else 416)
+            return
+        url, headers = source
+        try:
+            upstream = urlopen(Request(url, headers={**headers, **({"Range": span} if span else {})}), timeout=20)
+        except (OSError, http.client.HTTPException):
+            self.send_error(502, "Stream unavailable")
+            return
+        with upstream:
+            self.send_response(upstream.status)
+            kind = upstream.headers.get("Content-Type", "")
+            self.send_header("Content-Type", kind if kind.startswith(("video/", "audio/")) else "application/octet-stream")
+            for header in ("Content-Length", "Content-Range", "Accept-Ranges"):
+                if upstream.headers.get(header):
+                    self.send_header(header, upstream.headers[header])
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            try:
+                shutil.copyfileobj(upstream, self.wfile, 256 * 1024)
+            except (OSError, http.client.HTTPException):
+                pass  # the player aborted this range after a seek or quality change
 
     def do_POST(self):
         origin = f"http://127.0.0.1:{self.server.server_port}"
