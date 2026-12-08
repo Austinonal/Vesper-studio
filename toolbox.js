@@ -101,17 +101,15 @@ function vesperView(){
     frame.setAttribute("sandbox",target.video?"allow-scripts allow-same-origin allow-presentation":"allow-scripts allow-forms");
     frame.allow="encrypted-media; fullscreen; picture-in-picture";frame.allowFullscreen=true;
     frame.referrerPolicy="strict-origin-when-cross-origin";
-    frame.src=target.video?"https://www.youtube-nocookie.com/embed/"+target.video:target.url;
-    screen.append(frame);
     if(target.video&&location.origin==="http://127.0.0.1:48731"){
       const direct=action("เล่นแบบไม่มีโฆษณา",async()=>{
         direct.disabled=true;status.textContent="กำลังเตรียมวิดีโอ…";
         try{
           const response=await fetch("/api/clip/"+target.video,{headers:{"X-Vesper":"view"}});
           if(!response.ok)throw Error();
-          const {url,audio}=await response.json();if(!frame.isConnected)return;
+          const {url,audio}=await response.json();if(!direct.isConnected)return;
           const video=el("video");video.controls=true;video.playsInline=true;
-          video.onerror=()=>{screen.replaceChildren(frame,direct);status.textContent="เล่นสตรีมนี้ไม่ได้ ใช้เครื่องเล่น YouTube ได้ด้านบน";};
+          video.onerror=()=>{if(video.isConnected){screen.replaceChildren(direct);status.textContent="โหลดสตรีมไม่ได้ ลองอีกครั้งหรือเปิดคลิปบน YouTube";}};
           video.src=url;screen.replaceChildren(video);status.textContent="เครื่องเล่น Vesper";
           if(audio){
             const sound=el("audio");sound.src=audio;video.after(sound);
@@ -123,11 +121,13 @@ function vesperView(){
             sound.onerror=video.onerror;
           }
           video.play().catch(()=>{});
-        }catch{if(frame.isConnected)status.textContent="คลิปนี้ยังเปิดแบบไม่มีโฆษณาไม่ได้ ใช้เครื่องเล่น YouTube ด้านบนได้";}
+        }catch{if(direct.isConnected)status.textContent="โหลดสตรีมไม่ได้ ลองอีกครั้งหรือเปิดคลิปบน YouTube";}
         finally{direct.disabled=false;}
       });
-      screen.append(direct);
+      direct.textContent="ลองโหลดคลิปอีกครั้ง";screen.append(direct);direct.click();return;
     }
+    frame.src=target.video?"https://www.youtube-nocookie.com/embed/"+target.video:target.url;
+    screen.append(frame);
     status.textContent=target.video&&location.protocol==="file:"?"หากคลิปไม่เล่น ให้เปิด Vesper ผ่าน Start Vesper.cmd หรือดูในแท็บใหม่":"หากเว็บไซต์หรือเจ้าของคลิปจำกัดการแสดงบนจอนี้ ให้เปิดในแท็บใหม่";
   };
   dialog("Vesper View",form,screen,status,results,outside);input.focus();
