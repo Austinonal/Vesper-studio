@@ -31,7 +31,20 @@ notices = [p for p in (root/"vendor").rglob("*") if p.is_file() and p.suffix.low
 credits = "".join("<pre>" + escape(p.read_text(encoding="utf8")) + "</pre>" for p in notices)
 page = page.replace("</body>", '<template id="third-party-notices">' + credits + "</template>" + "".join(blocks) + "</body>")
 (dest/"Vesper-Studio-Web.html").write_bytes(page.encode())
-with ZipFile(dest/"Vesper-Studio-v0.5.zip", "w", ZIP_DEFLATED) as archive:
+version = (root / "VERSION").read_text().strip()
+portable = len(sys.argv) > 2
+suffix = "-Windows-x64" if portable else ""
+with ZipFile(dest/f"Vesper-Studio-v{version}{suffix}.zip", "w", ZIP_DEFLATED) as archive:
+    if portable:
+        runtime = Path(sys.argv[2]).read_bytes()
+        if hashlib.sha256(runtime).hexdigest() != "91d828c2da3a029b41699e918674a0cb379c02cf20dab9c501306885f837402a":
+            raise ValueError("Expected the official CPython 3.13.9 embeddable x64 ZIP")
+        with ZipFile(sys.argv[2]) as embedded:
+            for name in embedded.namelist():
+                data = embedded.read(name)
+                if name.endswith("._pth"):
+                    data += b"\n..\n../yt-dlp-runtime.whl\n"
+                archive.writestr("runtime/" + name, data)
     for p in sorted(root.rglob("*")):
         if p.is_file() and not set(p.parts).intersection({"__pycache__", ".git", "node_modules"}):
             archive.write(p, p.relative_to(root))

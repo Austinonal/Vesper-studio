@@ -168,6 +168,14 @@ if __name__ == "__main__":
     try:
         server = ThreadingHTTPServer(("127.0.0.1", PORT), Studio)
     except OSError as exc:
+        if not args.no_open:
+            try:
+                with urlopen(f"http://127.0.0.1:{PORT}/", timeout=2) as page:
+                    if b"<title>Vesper Studio</title>" in page.read(8192):
+                        open_window(f"http://127.0.0.1:{PORT}/")
+                        sys.exit(0)
+            except OSError:
+                pass
         raise SystemExit(f"Cannot open port {PORT}. Close the previous launcher and retry. {exc}")
     with server:
         address = f"http://127.0.0.1:{PORT}"

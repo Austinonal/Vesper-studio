@@ -1,0 +1,26 @@
+name: Windows portable release
+on:
+  push:
+    paths: ['VERSION']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $runtime = Join-Path $env:RUNNER_TEMP python-embed.zip
+          Invoke-WebRequest https://www.python.org/ftp/python/3.13.9/python-3.13.9-embed-amd64.zip -OutFile $runtime
+          python package_release.py $env:RUNNER_TEMP $runtime
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $zip = Join-Path $env:RUNNER_TEMP "Vesper-Studio-v$version-Windows-x64.zip"
+          gh release create "v$version" $zip --target $env:GITHUB_SHA --title "Vesper Studio v$version" --notes "Extract the Windows ZIP and open Vesper Studio.vbs."
