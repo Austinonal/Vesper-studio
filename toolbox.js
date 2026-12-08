@@ -110,7 +110,7 @@ async function dashPlay(video,tracks,at,signal,fail){
 function vesperView(initial){
   const local=location.origin==="http://127.0.0.1:48731";
   const root=el("div","vv"),bar=el("form","vv-bar"),logo=el("button","vv-logo"),box=el("span","vv-search"),input=field("",2048),go=el("button","primary","ค้นหา");
-  logo.type="button";logo.append(el("b","","▶"),"Vesper View");logo.setAttribute("aria-label","หน้าแรก Vesper View");
+  logo.type="button";logo.append(el("b","","▶"),"หน้าแรก");logo.setAttribute("aria-label","หน้าแรก Vesper View");
   input.type="search";input.placeholder="ค้นหา หรือวางลิงก์วิดีโอ/เว็บไซต์";input.setAttribute("aria-label",input.placeholder);
   box.append(input,go);bar.append(logo,box);
   const status=el("p","vv-status"),grid=el("div","vv-grid"),watch=el("div","vv-watch"),main=el("div","vv-main"),side=el("div","vv-side");
