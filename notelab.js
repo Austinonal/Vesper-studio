@@ -88,8 +88,8 @@ $("save").onclick=guarded(async()=>{
   const files=await imageForNote(o,f);if(o!==selected())return;
   edit(()=>{o.asset=files[0][0];o.title=title;o.body=body;opened=null;noteImage.value="";},files);
 });
-function newNote(){
-  const title=field("Untitled note",160),body=el("textarea"),photo=el("input");body.maxLength=60000;photo.type="file";photo.accept=noteImage.accept;
+function newNote(name){
+  const title=field(typeof name==="string"&&name.trim()||"Untitled note",160),body=el("textarea"),photo=el("input");body.maxLength=60000;photo.type="file";photo.accept=noteImage.accept;
   const create=action("Create note",guarded(async()=>{
     if(!title.value.trim())return title.focus();create.disabled=true;
     try{const files=await imageForNote(null,photo.files[0]);$("dialog").close();addObject("note",title.value.trim(),body.value,files[0]?.[0]||null,files);}

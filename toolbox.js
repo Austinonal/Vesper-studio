@@ -107,7 +107,7 @@ async function dashPlay(video,tracks,at,signal,fail){
   for(const name of ["timeupdate","seeking","play"])video.addEventListener(name,pump,{signal});
   pump();
 }
-function vesperView(){
+function vesperView(initial){
   const local=location.origin==="http://127.0.0.1:48731";
   const root=el("div","vv"),bar=el("form","vv-bar"),logo=el("button","vv-logo"),box=el("span","vv-search"),input=field("",2048),go=el("button","primary","ค้นหา");
   logo.type="button";logo.append(el("b","","▶"),"Vesper View");logo.setAttribute("aria-label","หน้าแรก Vesper View");
@@ -206,8 +206,9 @@ function vesperView(){
   };
   logo.onclick=()=>{home();status.textContent=rows.length?"":"ค้นหาคลิปหรือวางลิงก์";};
   dialog("Vesper View",root);input.focus();
-  const last=localStorage.getItem("vesper-view-query");
-  if(local&&last){input.value=last;search(last);}else status.textContent="ค้นหาคลิปหรือวางลิงก์";
+  const first=typeof initial==="string"&&initial.trim(),last=localStorage.getItem("vesper-view-query");
+  if(first){input.value=first;bar.requestSubmit();}
+  else if(local&&last){input.value=last;search(last);}else status.textContent="ค้นหาคลิปหรือวางลิงก์";
   $("dialog").addEventListener("close",()=>{request++;stop();screen.replaceChildren();},{once:true});
 }
 $("quickView").onclick=vesperView;

@@ -72,4 +72,13 @@ $("railWorkspaces").onclick=enterStudio;
 $("railCalendar").onclick=$("quickCalendar").onclick;
 $("railLibrary").onclick=()=>{enterStudio();tab("library");};
 $("railTools").onclick=toolShelf;
-$("homeCommand").onsubmit=e=>{e.preventDefault();enterStudio();copilot($("homePrompt").value);};
+$("homeCommand").onsubmit=e=>{
+  e.preventDefault();const text=$("homePrompt").value.trim();
+  const video=text.match(/^(?:ดู|เปิด|เล่น|ฟัง|หา|watch|play)?\s*(?:youtube|ยูทูป|ยูทูบ|คลิป|วิดีโอ|เพลง|vesper view)\s*(.*)$/iu);
+  if(video)return vesperView(video[1]);
+  const note=text.match(/^(?:สร้าง|จด|new)\s*(?:โน้ต|note)\s+(.+)$/iu);
+  if(note){enterStudio();tab("canvas");return newNote(note[1]);}
+  const tool=text.match(/^(?:เปิด|อ่าน|สร้าง|open|new)?\s*(pdf|ปฏิทิน|calendar|โน้ต|note)\s*$/iu)?.[1].toLowerCase();
+  if(tool)return $({pdf:"quickPDF",ปฏิทิน:"quickCalendar",calendar:"quickCalendar",โน้ต:"quickNote",note:"quickNote"}[tool]).click();
+  enterStudio();copilot(text);
+};

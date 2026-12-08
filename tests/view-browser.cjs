@@ -74,6 +74,8 @@ const clip={title:"Jazz test",channel:"Vesper Radio",duration:40,muxed:"/api/med
     await p.getByText("โหลดสตรีมไม่ได้ ลองอีกครั้งหรือเปิดคลิปบน YouTube",{exact:true}).waitFor();
     assert.equal(requested,before+1);assert.equal(await p.locator(".vv-main h3").innerText(),"Second clip");
     await p.click("#closeDialog");await p.locator(".view-screen > *").waitFor({state:"detached"});
+    await p.goto("http://127.0.0.1:48731/");await p.fill("#homePrompt","ดูคลิป piano");await p.press("#homePrompt","Enter");
+    await p.locator(".vv-grid .vv-card").first().waitFor();assert.equal(await address.inputValue(),"piano");
     assert.deepEqual(errors,[]);
   }finally{await browser.close();fs.rmSync(dir,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

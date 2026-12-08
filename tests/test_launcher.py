@@ -36,6 +36,8 @@ class LauncherTest(unittest.TestCase):
     def test_serves_only_app_assets(self):
         for path in ["/", "/app.js", "/model.js", "/style.css"]:
             self.assertIn(b"200 OK", self.request(path=path).splitlines()[0])
+        self.assertIn(b"Content-Type: text/javascript", self.request(path="/app.js"))
+        self.assertIn(b"Content-Type: text/javascript", self.request(path="/vendor/pdf.min.mjs"))
         for path in ["/../launch.py", "/.git/config"]:
             self.assertIn(b"404", self.request(path=path).splitlines()[0])
         self.assertIn(b"404", self.request(host="unknown.example").splitlines()[0])
