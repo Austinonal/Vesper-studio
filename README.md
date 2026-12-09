@@ -39,8 +39,9 @@ Launcher ใช้ Python standard library และให้บริการ�
 | พิมพ์ | ผล |
 |---|---|
 | `หาข้อมูล ดาวอังคาร` / `what is Fuse.js` | ดึงบทนำจาก Wikipedia (ภาษาไทยถ้ามีตัวอักษรไทย ไม่เช่นนั้นภาษาอังกฤษ) แล้วแสดงเป็นร่างที่บันทึกเป็นโน้ตได้ |
-| `เปิดเพลง lofi` / `play lofi` | เปิด Vesper View แล้วค้นคลิป |
+| `เปิดเพลง lofi` / `เปิด youtube lofi` / `play lofi` | เปิด Vesper View แล้วค้นคลิป (ในนั้นมีปุ่ม "เปิดบน YouTube ↗") |
 | `เปิด https://…` | เปิดลิงก์ในเบราว์เซอร์หลักของเครื่อง |
+| `เปิด google แมวส้ม` / `เปิด gmail` / `เปิด google maps ร้านกาแฟ` / `เปิด chrome` | เปิดเว็บนั้นในเบราว์เซอร์หลักของเครื่อง ถ้ามีคำต่อท้ายจะค้นหาให้เลย มี Google, Gmail, Google Maps, Google Drive, Google Calendar, Facebook, GitHub (`เปิด chrome` = เปิด Google ในเบราว์เซอร์หลัก ตั้ง Chrome เป็นเบราว์เซอร์หลักของ Windows ถ้าอยากให้เปิดใน Chrome) |
 | `จดโน้ต ไอเดีย` / `สรุป` | สร้างโน้ต / สรุปกระดานด้วย Project copilot |
 
 ต่อหลายคำสั่งด้วย `แล้ว`, `จากนั้น`, `then` หรือ `->` เช่น `หาข้อมูลดาวอังคาร แล้วสรุป แล้วจดโน้ต` คำสั่งถัดไปจะใช้ผลของคำสั่งก่อนหน้า การหาข้อมูลจาก Wikipedia ต้องเปิดผ่าน Start Vesper.cmd (`/api/wiki` และ `/api/open` ใน `launch.py` ใช้แค่ Python standard library)

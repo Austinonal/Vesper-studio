@@ -48,3 +48,20 @@ test("router switches the spoken voice", () => {
   assert.deepEqual(routeCommand("voice models"), [{intent:"voice",entity:""}]);
   assert.deepEqual(routeCommand("voiceover ideas"), [{intent:"copilot",entity:"voiceover ideas"}]);
 });
+
+test("named sites open in the browser, with an optional search", () => {
+  const {routeCommand, siteLink} = require("../copilot.js");
+  assert.deepEqual(routeCommand("เปิด gmail แล้วจดโน้ต"), [{intent:"site",entity:"gmail"},{intent:"note",entity:""}]);
+  assert.deepEqual(routeCommand("เปิดกูเกิลหาแมวส้ม"), [{intent:"site",entity:"กูเกิลหาแมวส้ม"}]);
+  assert.deepEqual(routeCommand("เปิด youtube lofi"), [{intent:"play",entity:"lofi"}]);
+  assert.deepEqual(routeCommand("เปิดยูทูบ"), [{intent:"play",entity:""}]);
+  assert.deepEqual(routeCommand("google แมวส้ม"), [{intent:"site",entity:"google แมวส้ม"}]);
+  assert.deepEqual(routeCommand("เปิดเพลง lofi"), [{intent:"play",entity:"lofi"}]);
+  assert.deepEqual(routeCommand("googled it"), [{intent:"copilot",entity:"googled it"}]);
+  assert.equal(siteLink("google lofi hip hop").url, "https://www.google.com/search?q=lofi%20hip%20hop");
+  assert.equal(siteLink("กูเกิลหาแมวส้ม").url, "https://www.google.com/search?q=" + encodeURIComponent("แมวส้ม"));
+  assert.equal(siteLink("Chrome").url, "https://www.google.com/");
+  assert.equal(siteLink("google maps ร้านกาแฟ").url, "https://www.google.com/maps/search/" + encodeURIComponent("ร้านกาแฟ"));
+  assert.equal(siteLink("gmail", "invoice").url, "https://mail.google.com/mail/u/0/#search/invoice");
+  assert.deepEqual(siteLink("google calendar meeting"), {label:"Google Calendar", query:"", url:"https://calendar.google.com/"});
+});

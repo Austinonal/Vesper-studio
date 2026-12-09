@@ -23,6 +23,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
     assert.match(await p.locator("dialog textarea").inputValue(),/ดาวเคราะห์.*\n\nที่มา: https:\/\/th\.wikipedia\.org/s);
     await p.click("#closeDialog");await p.click("#goHome");await run("เปิด https://example.org/page");
     await p.waitForFunction(()=>true);await p.waitForTimeout(200);assert.deepEqual(opened,["https://example.org/page"]);
-    assert.deepEqual(errors,[]);console.log("PASS router: wiki → note chain, wiki draft, open link");
+    await run("เปิด google maps ร้านกาแฟ");await p.waitForFunction(()=>true);await p.waitForTimeout(200);
+    assert.deepEqual(opened.at(-1),"https://www.google.com/maps/search/"+encodeURIComponent("ร้านกาแฟ"));
+    assert.deepEqual(errors,[]);console.log("PASS router: wiki → note chain, wiki draft, open link, named site");
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

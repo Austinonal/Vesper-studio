@@ -87,12 +87,36 @@ function copilot(query) {
   command.select();
 }
 
+// Sites the open command knows by name: [label, home page, search prefix]. They open in the default browser;
+// YouTube stays with the play intent, which opens Vesper View like the home prompt does.
+const SITES = {
+  google: ["Google", "https://www.google.com/", "https://www.google.com/search?q="],
+  gmail: ["Gmail", "https://mail.google.com/", "https://mail.google.com/mail/u/0/#search/"],
+  maps: ["Google Maps", "https://www.google.com/maps", "https://www.google.com/maps/search/"],
+  drive: ["Google Drive", "https://drive.google.com/", "https://drive.google.com/drive/search?q="],
+  calendar: ["Google Calendar", "https://calendar.google.com/", ""],
+  facebook: ["Facebook", "https://www.facebook.com/", "https://www.facebook.com/search/top?q="],
+  github: ["GitHub", "https://github.com/", "https://github.com/search?q="]
+};
+const SITE_ALIAS = {กูเกิล: "google", กูเกิ้ล: "google", chrome: "google", โครม: "google", จีเมล: "gmail",
+  googlemaps: "maps", แผนที่: "maps", googledrive: "drive", googlecalendar: "calendar", เฟซบุ๊ก: "facebook", เฟสบุ๊ค: "facebook"};
+const SITE_NAMES = "google\\s*(?:maps|drive|calendar)|google|กูเกิล|กูเกิ้ล|gmail|จีเมล|chrome|โครม|maps|แผนที่|facebook|เฟซบุ๊ก|เฟสบุ๊ค|github";
+
+// "google maps ร้านกาแฟ" -> a Maps search; a bare name searches the chained topic, else opens the home page.
+function siteLink(entity, topic = "") {
+  let [, said, query] = entity.match(new RegExp(`^(${SITE_NAMES})(?![a-z])\\s*(?:ค้นหา|หา|search(?:\\s+for)?(?![a-z]))?\\s*(.*)$`, "isu"));
+  query = query || topic;
+  const key = said.toLowerCase().replace(/\s+/g, ""), [label, home, search] = SITES[SITE_ALIAS[key] || key];
+  return {label, query: search ? query : "", url: query && search ? search + encodeURIComponent(query) : home};
+}
+
 // Rule-based command router: first matching pattern is the intent, the rest of the step is the entity.
 const INTENTS = [
   ["open", /^(?:เปิดเว็บ|เปิดลิงก์|เปิด|open)\s*(?=https?:\/\/)/iu],
+  ["site", new RegExp(`^(?:(?:เปิด|ไปที่|open|go\\s+to)\\s*)?(?=(?:${SITE_NAMES})(?![a-z]))`, "iu")],
   ["voice", /^(?:เปลี่ยนเสียง(?:เป็น)?|สลับเสียง(?:เป็น)?|ใช้เสียง|(?:ดู)?โมเดลเสียง|เสียงและโมเดล|(?:use|set|change)\s+(?:the\s+)?voice(?:\s+to)?|voice\s+models?)(?![a-z])\s*/iu],
   ["wiki", /^(?:หาข้อมูล(?:เกี่ยวกับ)?|ค้นข้อมูล(?:เกี่ยวกับ)?|ข้อมูลเกี่ยวกับ|วิกิ(?:พีเดีย)?|wiki(?:pedia)?|look\s*up|what\s+is|who\s+(?:is|was))(?![a-z])\s*/iu],
-  ["play", /^(?:เปิดเพลง|ฟังเพลง|เปิดคลิป|ดูคลิป|เล่นเพลง|เล่น|play|watch)(?![a-z])\s*/iu],
+  ["play", /^(?:(?:(?:เปิด|ดู|ไปที่|open|watch)\s*)?(?:youtube|ยูทูบ|ยูทูป)|เปิดเพลง|ฟังเพลง|เปิดคลิป|ดูคลิป|เล่นเพลง|เล่น|play|watch)(?![a-z])\s*/iu],
   ["schedule", /^(?:จัดตาราง|ลงตาราง|ลงปฏิทิน|นัดหมาย|schedule|add\s+to\s+(?:calendar|schedule))(?![a-z])\s*/iu],
   ["note", /^(?:จดโน้ต|สร้างการ์ด|เพิ่มการ์ด|(?:make|new|add)\s+(?:a\s+)?card|จดบันทึก|สร้างโน้ต|บันทึกเป็นโน้ต|บันทึก|จด|(?:make|new|save|take)\s+(?:a\s+)?note|note)(?![a-z])\s*/iu],
   ["summary", /^(?:สรุป(?:ให้)?|summari[sz]e|brief)(?![a-z])\s*/iu]
@@ -178,6 +202,10 @@ async function runCommand(input) {
       } else if (intent === "play") {
         vesperView(topic);
         return topic ? "เปิดคลิป " + topic : "เปิด Vesper View";
+      } else if (intent === "site") {
+        const site = siteLink(entity, carry?.title);
+        await openLink(site.url);
+        reply = "เปิด " + site.label + (site.query ? " ค้นหา " + site.query : "") + " แล้ว";
       } else if (intent === "open") {
         await openLink(entity);
         reply = "เปิดลิงก์แล้ว";
@@ -331,4 +359,4 @@ async function voiceCommand(button) {
   }
 }
 
-if (typeof module !== "undefined") module.exports = {copilotResult, findItems, routeCommand};
+if (typeof module !== "undefined") module.exports = {copilotResult, findItems, routeCommand, siteLink};
