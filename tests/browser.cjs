@@ -12,7 +12,7 @@ async function main(){
       const context=await browser.newContext({viewport:{width,height}});
       await context.route("http://localhost/**",route=>{
         const file=new URL(route.request().url()).pathname.slice(1)||"index.html";
-        return ['index.html', 'app.js', 'model.js', 'style.css', 'vendor/creative-tools.js', 'oss.js', 'media.js', 'copilot.js', 'toolbox.js','schedule.js','planner.js','notelab.js','pdf-reader.js','home.js','outings.js'].includes(file)?route.fulfill({path:path.join(root,file)}):route.abort();
+        return ['index.html', 'app.js', 'model.js', 'style.css', 'vendor/creative-tools.js', 'vendor/fuse.js', 'oss.js', 'media.js', 'copilot.js', 'toolbox.js','schedule.js','planner.js','notelab.js','pdf-reader.js','home.js','outings.js'].includes(file)?route.fulfill({path:path.join(root,file)}):route.abort();
       });
       const p=await context.newPage();p.setDefaultTimeout(6000);
       p.on("pageerror",e=>errors.push(e.message));await p.goto("http://localhost/");await p.click("#resumeProject");
@@ -40,7 +40,7 @@ async function main(){
     assert.equal(await p.locator(".card").count(),0);await p.locator("#projects button").first().click();assert.equal(await p.textContent("#zoom"),z);
     await p.setInputFiles("#file",{name:"research.txt",mimeType:"text/plain",buffer:Buffer.from("original asset")});
     await p.click("#closeEditor");await p.click("#libTab");await p.fill("#filter","copper rim");
-    assert.equal(await p.locator("#results button").count(),1);await p.click("#canvasTab");
+    assert.match(await p.locator("#results button").first().innerText(),/^Lens sketch/);await p.fill("#filter","coper rim");assert.match(await p.locator("#results button").first().innerText(),/^Lens sketch/);await p.click("#canvasTab");
     await p.click("#assist");assert.match(await p.locator("dialog textarea").first().inputValue(),/copper/i);
     await p.getByText("Add draft as note",{exact:true}).click();await p.click("#closeEditor");
     await p.keyboard.press("Control+k");await p.fill("dialog input","switch theme");await p.press("dialog input","Enter");

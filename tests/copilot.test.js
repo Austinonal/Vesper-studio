@@ -13,3 +13,10 @@ test("bilingual commands only read scoped matching objects", () => {
   assert.ok(copilotResult("find",items).hint);
   assert.ok(copilotResult("brief",[]).hint);
 });
+test("search tolerates typos, ranks titles first and keeps all items for an empty query", () => {
+  const {findItems} = require("../copilot.js");
+  const notes = [{title:"Notes", body:"palette for the poster"}, {title:"Palette", body:""}, {title:"Lens", body:""}];
+  assert.deepEqual(findItems(notes, "palete").map(o => o.title), ["Palette", "Notes"]);
+  assert.deepEqual(findItems(notes, "  "), notes);
+  assert.deepEqual(findItems(notes, "zzzz"), []);
+});

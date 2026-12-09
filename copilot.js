@@ -1,5 +1,13 @@
 "use strict";
 
+// Fuzzy, ranked search shared by the library, command palette and copilot; empty query keeps everything.
+function findItems(items, query, keys = [{name:"title", weight:2}, "body"]) {
+  query = query.trim();
+  if (!query) return items;
+  const Fuse = globalThis.Fuse || require("./vendor/fuse.js").Fuse;
+  return new Fuse(items, {keys, ignoreLocation:true, ignoreFieldNorm:true, threshold:0.3}).search(query).map(r => r.item);
+}
+
 function copilotResult(input, objects) {
   const command = input.trim();
   const commands = [
@@ -14,7 +22,7 @@ function copilotResult(input, objects) {
   const [mode, pattern] = match;
   const query = command.replace(pattern, "").replace(/^\s*[:：]\s*/u,"").trim().toLocaleLowerCase();
   if (mode === "find" && !query) return {hint:"ระบุคำค้น เช่น ค้นหา lens"};
-  const sources = objects.filter(o => (o.title + "\n" + o.body).toLocaleLowerCase().includes(query));
+  const sources = findItems(objects, query);
   if (!sources.length) return {hint:"ไม่มีรายการที่ตรงในขอบเขตนี้"};
   if (mode === "find") return {matches:sources};
   const titles = {brief:"สรุปโปรเจกต์", plan:"แผนตรวจงาน", checklist:"เช็กลิสต์จากโน้ต", links:"ลิงก์อ้างอิง"};
@@ -79,4 +87,4 @@ function copilot(query) {
   command.select();
 }
 
-if (typeof module !== "undefined") module.exports = {copilotResult};
+if (typeof module !== "undefined") module.exports = {copilotResult, findItems};
