@@ -44,5 +44,7 @@ test("router switches the spoken voice", () => {
   const {routeCommand} = require("../copilot.js");
   assert.deepEqual(routeCommand("เปลี่ยนเสียงเป็น Nara"), [{intent:"voice",entity:"Nara"}]);
   assert.deepEqual(routeCommand("use voice Alice"), [{intent:"voice",entity:"Alice"}]);
+  assert.deepEqual(routeCommand("ดูโมเดลเสียง"), [{intent:"voice",entity:""}]);
+  assert.deepEqual(routeCommand("voice models"), [{intent:"voice",entity:""}]);
   assert.deepEqual(routeCommand("voiceover ideas"), [{intent:"copilot",entity:"voiceover ideas"}]);
 });

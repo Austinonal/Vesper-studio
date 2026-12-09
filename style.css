@@ -131,3 +131,4 @@ button,input,textarea,select,dialog button,#editor button,.cal-nav button,summar
 :root.hud #editor .windowhead button{background:transparent;border-color:transparent;color:var(--base)}:root.hud #editor .windowhead button:hover:enabled{background:#07121a2e;border-color:#07121a66}
 /* Mic is live: coral so it reads as recording in every theme. */
 #homeCommand .mic.listening,.side.mic.listening{background:var(--amber);border-color:var(--amber);color:var(--base)}
+.engine-list{margin:4px 0 12px;padding-left:18px;line-height:1.5}.engine-list small{color:var(--sub)}.engine-list .active{color:var(--mint)}

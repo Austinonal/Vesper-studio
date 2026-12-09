@@ -126,6 +126,17 @@ def voice_call(path, body=None, content_type="application/json", limit=10_000_00
         return data, response.headers.get("Content-Type", "")
 
 
+def voice_engines(family):
+    """VoiceStudio's active model and each model's availability ("tts" or "asr"); None if it does not say."""
+    try:
+        data = json.loads(voice_call("/engines/" + family, timeout=5, limit=2_000_000)[0])
+        return {"active": data.get("active"), "engines": [
+            {"id": e["id"], "name": e.get("display_name") or e["id"], "available": bool(e.get("available")),
+             "reason": e.get("reason") or "", "device": e.get("effective_device") or ""} for e in data["backends"]]}
+    except (OSError, KeyError, TypeError, ValueError, AttributeError, http.client.HTTPException):
+        return None
+
+
 def multipart(fields, audio, kind):
     """Encode a transcription upload without third-party packages."""
     boundary = secrets.token_hex(16)
@@ -210,7 +221,8 @@ class Studio(BaseHTTPRequestHandler):
                 listed = json.loads(voice_call("/v1/audio/voices", timeout=5, limit=1_000_000)[0])["voices"]
                 profiles = [{"id": v["voice_id"], "name": v["name"], "language": v.get("language") or ""}
                             for v in listed if v.get("type") == "profile"]
-                self.send_bytes(200, json.dumps({"voices": profiles}).encode(), "application/json")
+                info = {"voices": profiles, "tts": voice_engines("tts"), "asr": voice_engines("asr")}
+                self.send_bytes(200, json.dumps(info).encode(), "application/json")
             except (OSError, KeyError, TypeError, ValueError, AttributeError, http.client.HTTPException):
                 self.send_error(502, "VoiceStudio unavailable")
             return

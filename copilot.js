@@ -90,7 +90,7 @@ function copilot(query) {
 // Rule-based command router: first matching pattern is the intent, the rest of the step is the entity.
 const INTENTS = [
   ["open", /^(?:เปิดเว็บ|เปิดลิงก์|เปิด|open)\s*(?=https?:\/\/)/iu],
-  ["voice", /^(?:เปลี่ยนเสียง(?:เป็น)?|สลับเสียง(?:เป็น)?|ใช้เสียง|(?:use|set|change)\s+(?:the\s+)?voice(?:\s+to)?)(?![a-z])\s*/iu],
+  ["voice", /^(?:เปลี่ยนเสียง(?:เป็น)?|สลับเสียง(?:เป็น)?|ใช้เสียง|(?:ดู)?โมเดลเสียง|เสียงและโมเดล|(?:use|set|change)\s+(?:the\s+)?voice(?:\s+to)?|voice\s+models?)(?![a-z])\s*/iu],
   ["wiki", /^(?:หาข้อมูล(?:เกี่ยวกับ)?|ค้นข้อมูล(?:เกี่ยวกับ)?|ข้อมูลเกี่ยวกับ|วิกิ(?:พีเดีย)?|wiki(?:pedia)?|look\s*up|what\s+is|who\s+(?:is|was))(?![a-z])\s*/iu],
   ["play", /^(?:เปิดเพลง|ฟังเพลง|เปิดคลิป|ดูคลิป|เล่นเพลง|เล่น|play|watch)(?![a-z])\s*/iu],
   ["schedule", /^(?:จัดตาราง|ลงตาราง|ลงปฏิทิน|นัดหมาย|schedule|add\s+to\s+(?:calendar|schedule))(?![a-z])\s*/iu],
@@ -166,8 +166,8 @@ async function runCommand(input) {
         reply = "บันทึกโน้ต " + title + " แล้ว";
       } else if (intent === "voice") {
         if (/^(?:default|ค่าเริ่มต้น)$/iu.test(entity)) { reply = useVoice(null); continue; }
-        const voices = await voiceList();
-        if (!entity) { pickVoice(voices); return "เลือกเสียงจากรายการได้เลย"; }
+        const info = await voiceStudioInfo(), voices = info.voices;
+        if (!entity) { pickVoice(info); return "นี่คือเสียงและโมเดลใน VoiceStudio"; }
         // Same match VoiceStudio uses for profile names: NFKC, trimmed, case-insensitive; an exact id also works.
         const key = name => name.normalize("NFKC").trim().toLocaleLowerCase();
         const found = voices.filter(v => v.id === entity || key(v.name) === key(entity));
@@ -216,18 +216,33 @@ function useVoice(voice) {
   return voice ? "ตอนนี้ใช้เสียง " + voice.name + " แล้ว" : "กลับไปใช้เสียงเริ่มต้นของโมเดลแล้ว";
 }
 
-async function voiceList() {
+async function voiceStudioInfo() {
   if (!(await voiceStudio())) throw Error("ยังไม่ได้ต่อ VoiceStudio · เปิด VoiceStudio ไว้ แล้วดูวิธีต่อในไฟล์ AI-HELP-TH.md");
   const response = await fetch("/api/voice/voices").catch(() => null);
   if (!response?.ok) throw Error("ดึงรายชื่อเสียงจาก VoiceStudio ไม่ได้ ลองใหม่อีกครั้ง");
-  return (await response.json()).voices;
+  return response.json();
 }
 
-function pickVoice(voices) {
+// Voices to pick from, plus VoiceStudio's speech and transcription models (switched inside VoiceStudio).
+function pickVoice({voices, tts, asr}) {
   const current = localStorage.getItem("vesper-voice");
   const choose = voice => action((voice ? voice.name + (voice.language ? " · " + voice.language : "") : "เสียงเริ่มต้นของโมเดล") + ((voice?.id || null) === current ? "  ✓" : ""),
     () => { $("dialog").close(); speak(useVoice(voice)); });
-  dialog("เลือกเสียงพูดตอบ", el("p", "", "เสียงโคลนจาก VoiceStudio · ใช้อยู่: " + (localStorage.getItem("vesper-voice-name") || "เสียงเริ่มต้นของโมเดล")), choose(null), ...voices.map(choose));
+  const models = (heading, family) => {
+    if (!family) return [el("h4", "", heading), el("p", "empty", "VoiceStudio ไม่ได้ส่งรายการโมเดลมา")];
+    const list = el("ul", "engine-list");
+    for (const engine of family.engines) {
+      const row = el("li", engine.id === family.active ? "active" : "", engine.name);
+      row.append(el("small", "", engine.id === family.active ? " · ใช้งานอยู่" : ""),
+        el("small", "", engine.available ? (engine.device ? " · " + engine.device : "") : " · ใช้ไม่ได้" + (engine.reason ? ": " + engine.reason : "")));
+      list.append(row);
+    }
+    return [el("h4", "", heading), list];
+  };
+  dialog("เสียงและโมเดล",
+    el("h4", "", "เสียงพูดตอบ · ใช้อยู่: " + (localStorage.getItem("vesper-voice-name") || "เสียงเริ่มต้นของโมเดล")), choose(null), ...voices.map(choose),
+    ...models("โมเดลพูด (TTS)", tts), ...models("โมเดลถอดเสียง (ASR)", asr),
+    el("p", "", "สลับโมเดลได้ที่หน้า \"โมเดล\" ใน VoiceStudio · Vesper ใช้โมเดลที่ใช้งานอยู่เสมอ"));
 }
 
 // Speech: VoiceStudio on this machine when the launcher reaches it, otherwise the browser's Web Speech API.

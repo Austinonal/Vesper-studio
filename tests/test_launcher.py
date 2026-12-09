@@ -140,13 +140,22 @@ class LauncherTest(unittest.TestCase):
             self.assertEqual(json.loads(sent.data)["voice"], "default")
             self.request(path="/api/voice/speech", data={"text": "hi", "voice": "Nara"}, **app)
             self.assertEqual(json.loads(urlopen.call_args[0][0].data)["voice"], "Nara")
-            reply.read.return_value = json.dumps({"voices": [
+            reply.read.side_effect = [json.dumps({"voices": [
                 {"voice_id": "alloy", "name": "Alloy", "type": "openai_alias"},
-                {"voice_id": "p1", "name": "Hanni (Korea)", "type": "profile", "language": "ko"}]}).encode()
-            listed = self.request(path="/api/voice/voices")
-            self.assertEqual(json.loads(listed.split(b"\r\n\r\n", 1)[1]),
-                             {"voices": [{"id": "p1", "name": "Hanni (Korea)", "language": "ko"}]})
-            self.assertEqual(urlopen.call_args[0][0].full_url, "http://127.0.0.1:9000/v1/audio/voices")
+                {"voice_id": "p1", "name": "Hanni (Korea)", "type": "profile", "language": "ko"}]}).encode(),
+                json.dumps({"active": "omnivoice", "backends": [
+                    {"id": "omnivoice", "display_name": "OmniVoice", "available": True, "effective_device": "cuda"},
+                    {"id": "voxcpm2", "display_name": "VoxCPM2", "available": False, "reason": "Not installed"}]}).encode(),
+                b"not json"]
+            listed = json.loads(self.request(path="/api/voice/voices").split(b"\r\n\r\n", 1)[1])
+            self.assertEqual(listed["voices"], [{"id": "p1", "name": "Hanni (Korea)", "language": "ko"}])
+            self.assertEqual(listed["tts"], {"active": "omnivoice", "engines": [
+                {"id": "omnivoice", "name": "OmniVoice", "available": True, "reason": "", "device": "cuda"},
+                {"id": "voxcpm2", "name": "VoxCPM2", "available": False, "reason": "Not installed", "device": ""}]})
+            self.assertIsNone(listed["asr"])  # a model list VoiceStudio cannot give does not hide the voices
+            self.assertEqual([c[0][0].full_url.rsplit("/", 2)[-2:] for c in urlopen.call_args_list[-3:]],
+                             [["audio", "voices"], ["engines", "tts"], ["engines", "asr"]])
+            reply.read.side_effect = None
             self.assertIn(b"400", self.request(path="/api/voice/speech", data=["text"], **app).splitlines()[0])
             reply.read.return_value = b'{"text": " note hello "}'
             audio = b"\x1aE\xdf\xa3webm"

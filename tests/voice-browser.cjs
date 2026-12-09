@@ -16,7 +16,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
         const r=route.request(),url=new URL(r.url());
         if(url.pathname==="/api/voice")return route.fulfill({json:{voicestudio:studio}});
         if(url.pathname==="/api/voice/transcribe"){assert.match(r.headers()["content-type"],/^audio\//);assert.ok(r.postDataBuffer().length>0);return route.fulfill({json:{text:heard}});}
-        if(url.pathname==="/api/voice/voices")return route.fulfill({json:{voices:[{id:"p1",name:"Hanni (Korea)",language:"ko"},{id:"p2",name:"Kim minji",language:"ko"}]}});
+        if(url.pathname==="/api/voice/voices")return route.fulfill({json:{voices:[{id:"p1",name:"Hanni (Korea)",language:"ko"},{id:"p2",name:"Kim minji",language:"ko"}],
+          tts:{active:"omnivoice",engines:[{id:"omnivoice",name:"OmniVoice",available:true,reason:"",device:"cuda"},{id:"voxcpm2",name:"VoxCPM2",available:false,reason:"Not installed",device:""}]},asr:null}});
         if(url.pathname==="/api/voice/speech"){const {text,voice}=r.postDataJSON();spoken.push([text,voice]);return route.fulfill({status:502});}
         return route.fulfill({path:process.argv[2],contentType:"text/html"});
       });
@@ -40,7 +41,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
     assert.match(await p.locator("#dialogBody").innerText(),/ไม่พบเสียงชื่อ Nobody ใน VoiceStudio · เสียงที่มี: Hanni \(Korea\), Kim minji/);
     assert.equal(await p.evaluate(()=>localStorage.getItem("vesper-voice")),"p1");
     await p.evaluate(()=>runCommand("เปลี่ยนเสียง"));
-    await p.getByRole("button",{name:"Hanni (Korea) · ko  ✓"}).waitFor();await p.getByRole("button",{name:/^Kim minji/}).click();
+    await p.getByRole("button",{name:"Hanni (Korea) · ko  ✓"}).waitFor();
+    assert.deepEqual(await p.locator(".engine-list li").allInnerTexts(),["OmniVoice · ใช้งานอยู่ · cuda","VoxCPM2 · ใช้ไม่ได้: Not installed"]);
+    assert.equal(await p.locator(".engine-list li.active").innerText(),"OmniVoice · ใช้งานอยู่ · cuda");
+    assert.match(await p.locator("#dialogBody").innerText(),/โมเดลถอดเสียง \(ASR\)\s+VoiceStudio ไม่ได้ส่งรายการโมเดลมา/);await p.getByRole("button",{name:/^Kim minji/}).click();
     await p.waitForFunction(()=>localStorage.getItem("vesper-voice")==="p2");
     await p.evaluate(()=>runCommand("เปลี่ยนเสียงเป็น ค่าเริ่มต้น"));assert.equal(await p.evaluate(()=>localStorage.getItem("vesper-voice")),null);
     // Web Speech fallback from the studio sidebar button.
