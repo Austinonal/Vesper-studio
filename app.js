@@ -224,6 +224,26 @@ function palette(){
   q.oninput=update;q.onkeydown=e=>{if(e.key==="Enter")list.querySelector("button")?.click();};update();dialog("Commands",label("Find a command or object",q),list);q.focus();
 }
 $("commands").onclick=palette;
+// AI key kept for later use. The provider is read from the key's prefix, and the key is sent only to that provider
+// (each host is listed in the page's connect-src). It stays in this browser's localStorage, outside workspace backups.
+const AI_PROVIDERS=[["anthropic","Claude (Anthropic)",/^sk-ant-/],["openrouter","OpenRouter",/^sk-or-/],["groq","Groq",/^gsk_/],["xai","xAI (Grok)",/^xai-/],["openai","OpenAI",/^sk-/],["gemini","Gemini (Google)",/^AIza/]];
+const AI_BASE={openai:"https://api.openai.com/v1",groq:"https://api.groq.com/openai/v1",xai:"https://api.x.ai/v1",openrouter:"https://openrouter.ai/api/v1"};
+const aiProvider=key=>AI_PROVIDERS.find(p=>p[2].test(key))||null;
+function aiStore(){try{const a=JSON.parse(localStorage.getItem("vesper.ai"));return a&&typeof a.key==="string"?a:null;}catch{return null;}}
+function aiSave(a){try{a?localStorage.setItem("vesper.ai",JSON.stringify(a)):localStorage.removeItem("vesper.ai");}catch{}}
+async function aiModels(id,key){
+  const [url,headers]=id==="gemini"?["https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",{"x-goog-api-key":key}]
+    :id==="anthropic"?["https://api.anthropic.com/v1/models?limit=1000",{"x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"}]
+    :[AI_BASE[id]+"/models",{Authorization:"Bearer "+key}];
+  const r=await fetch(url,{headers,signal:AbortSignal.timeout(12000)}).catch(()=>null);
+  if(!r)throw Error("ติดต่อผู้ให้บริการไม่ได้ · เช็กอินเทอร์เน็ต หรือเจ้านี้อาจไม่ให้เรียกจากเบราว์เซอร์");
+  if([400,401,403].includes(r.status))throw Error("คีย์ใช้ไม่ได้ หรือไม่มีสิทธิ์ดูรายชื่อโมเดล");
+  if(!r.ok)throw Error("ผู้ให้บริการตอบกลับ "+r.status+" · ลองใหม่อีกครั้ง");
+  const j=await r.json();
+  const ids=id==="gemini"?(j.models||[]).filter(m=>m.supportedGenerationMethods?.includes("generateContent")).map(m=>String(m.name).replace(/^models\//,"")):(j.data||[]).map(m=>m.id);
+  return ids.filter(x=>typeof x==="string"&&x.length<=200).slice(0,500).sort();
+}
+
 // Settings: one place for choices that otherwise live where they are used; each row writes the same key its feature reads.
 function settings(){
   const row=(title,note,...controls)=>{const r=el("div","set-row"),t=el("div","set-text"),c=el("div","set-ctl");t.append(el("b","",title));if(note)t.append(el("small","",note));c.append(...controls);r.append(t,c);return r;};
@@ -237,6 +257,32 @@ function settings(){
   // Asks the launcher live, so the line says whether replies really go through VoiceStudio right now.
   voiceStudio().then(ok=>{const n=voice.querySelector("small");n.classList.toggle("ok",ok);
     n.textContent=ok?"● เชื่อม VoiceStudio แล้ว · ใช้: "+(localStorage.getItem("vesper-voice-name")||"เสียงเริ่มต้นของโมเดล"):"○ ไม่ได้เชื่อม VoiceStudio · ตอนนี้ใช้เสียงของเบราว์เซอร์";});
+  const ai=aiStore(),key=el("input"),models=el("select"),aiNote=el("small",""),keyNote=el("small",""),reveal=action("แสดง",()=>{
+    const show=key.type==="password";key.type=show?"text":"password";reveal.textContent=show?"ซ่อน":"แสดง";reveal.setAttribute("aria-pressed",String(show));});
+  const aiName=id=>AI_PROVIDERS.find(p=>p[0]===id)?.[1]||"",say=(n,text,tone="")=>{n.textContent=text;n.dataset.tone=tone;};
+  const idle=a=>say(keyNote,a?"● "+aiName(a.provider)+" · คีย์ลงท้าย "+a.key.slice(-4):"วางคีย์ได้ทุกเจ้าในช่องเดียว Vesper ดูจากต้นคีย์เอง",a?"ok":"");
+  const fill=a=>{models.replaceChildren(...(a?.models||[]).map(m=>new Option(m,m)));models.value=a?.model||"";models.disabled=!a?.models?.length;idle(a);dropKey.hidden=!a;
+    say(aiNote,a?.models?.length?a.models.length+" โมเดลจาก "+aiName(a.provider):a?"ยังโหลดรายชื่อโมเดลไม่ได้":"ใส่คีย์ก่อน รายชื่อโมเดลจะขึ้นที่นี่",a?.models?.length?"ok":"");};
+  key.type="password";key.autocomplete="off";key.spellcheck=false;key.maxLength=300;key.placeholder=ai?"วางคีย์ใหม่เพื่อเปลี่ยน":"วางคีย์ AIza… หรือ sk-…";key.setAttribute("aria-label","API key");
+  reveal.setAttribute("aria-pressed","false");reveal.setAttribute("aria-label","แสดงคีย์");
+  for(const n of [keyNote,aiNote])n.setAttribute("role","status");
+  // Names the provider while typing, so a wrong paste shows before anything is saved or sent.
+  key.oninput=()=>{const k=key.value.trim(),p=aiProvider(k);saveKey.disabled=!p;
+    if(!k)return idle(aiStore());
+    say(keyNote,p?"ดูเหมือนคีย์ "+p[1]+" · กด Enter หรือ บันทึก":"ยังไม่รู้จักรูปแบบนี้ · รองรับคีย์ที่ขึ้นต้น AIza, sk-, sk-ant-, sk-or-, gsk_, xai-",p?"":"err");};
+  key.onkeydown=e=>{if(e.key==="Enter"&&!saveKey.disabled){e.preventDefault();saveKey.click();}};
+  models.setAttribute("aria-label","โมเดล");models.onchange=()=>{const a=aiStore();if(a)aiSave({...a,model:models.value});};
+  const saveKey=action("บันทึก",async()=>{
+    const k=key.value.trim(),p=aiProvider(k);if(!p)return;
+    key.value="";key.type="password";reveal.textContent="แสดง";reveal.setAttribute("aria-pressed","false");
+    aiSave({key:k,provider:p[0],models:[],model:""});fill(aiStore());say(aiNote,"กำลังโหลดโมเดลจาก "+p[1]+"…");saveKey.disabled=true;saveKey.textContent="กำลังโหลด…";
+    try{const list=await aiModels(p[0],k),old=aiStore();if(old?.key!==k)return;aiSave({...old,models:list,model:list.includes(ai?.model)?ai.model:list[0]||""});fill(aiStore());}
+    catch(e){say(aiNote,e.message,"err");}finally{saveKey.textContent="บันทึก";}
+  });
+  saveKey.disabled=true;saveKey.classList.add("set-save");
+  const dropKey=action("ลบคีย์",()=>{aiSave(null);fill(null);key.focus();});dropKey.classList.add("set-drop");
+  const keyRow=row("API key",null,key,reveal,saveKey,dropKey);keyRow.classList.add("set-wide");keyRow.firstChild.append(keyNote);
+  const modelRow=row("โมเดล",null,models);modelRow.firstChild.append(aiNote);fill(ai);
   dialog("ตั้งค่า",
     el("h4","","ทั่วไป"),
     row("ธีม","สีและตัวอักษรของทั้งแอป",seg("ธีม",[["hud","HUD"],["classic","Classic"],["light","Light"]],state.theme||"hud",k=>{state.theme=k;render();persist();})),
@@ -244,6 +290,7 @@ function settings(){
     row("ความละเอียดคลิป","Vesper View เริ่มที่ค่านี้ ถ้าคลิปไม่มีจะลดลงเอง",quality),
     el("h4","","เสียง"),
     voice,
+    el("h4","","AI · เก็บไว้ใช้ในอนาคต"),keyRow,modelRow,
     el("h4","","การเชื่อมต่อและข้อมูล"),
     row("แจ้งเตือน","YouTube "+channels+" ช่อง · ปฏิทิน"+(alertStore("calendar","")?"เชื่อมแล้ว":"ยังไม่เชื่อม"),action("จัดการ",()=>alertsCenter())),
     row("สำรอง workspace","ข้อมูลอยู่ในเครื่องนี้เท่านั้น",action("ส่งออก",()=>$("backup").click()),action("นำเข้า",()=>$("restore").click())));

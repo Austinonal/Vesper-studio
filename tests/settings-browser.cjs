@@ -17,11 +17,36 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
   assert.equal(await p.evaluate(()=>document.activeElement.textContent),"Light","focus stays on the pressed button");
   await dlg.getByRole("button",{name:"วงหมุน"}).click();
   assert.equal(await p.evaluate(()=>[localStorage.getItem("vesper.dayMode"),dayState.mode].join()),"wheel,wheel");
-  await dlg.locator("select").selectOption("720");
+  await dlg.getByLabel("ความละเอียดเริ่มต้นของคลิป").selectOption("720");
   assert.equal(await p.evaluate(()=>localStorage.getItem("vesper-view-quality")),"720");
+  // AI key: provider from the prefix, model list from that provider only, key kept out of the page after saving.
+  const asked=[];
+  await p.route("https://generativelanguage.googleapis.com/**",r=>{asked.push(r.request().headers()["x-goog-api-key"]);r.fulfill({json:{models:[
+    {name:"models/gemini-2.5-flash",supportedGenerationMethods:["generateContent"]},{name:"models/text-embedding-004",supportedGenerationMethods:["embedContent"]},{name:"models/gemini-2.5-pro",supportedGenerationMethods:["generateContent"]}]}});});
+  await p.route("https://api.openai.com/**",r=>r.fulfill({status:401,json:{}}));
+  const key=dlg.getByLabel("API key"),model=dlg.getByLabel("โมเดล");
+  assert.ok(await model.isDisabled(),"no models before a key");
+  assert.equal(await dlg.getByRole("button",{name:"ลบคีย์"}).count(),0,"nothing to remove yet");
+  await key.fill("hello-world");
+  await p.getByText("ยังไม่รู้จักรูปแบบนี้",{exact:false}).waitFor();
+  assert.ok(await dlg.getByRole("button",{name:"บันทึก"}).isDisabled(),"unknown key cannot be saved");
+  await key.fill("AIzaTEST1234");await p.getByText("ดูเหมือนคีย์ Gemini",{exact:false}).waitFor();
+  await dlg.getByRole("button",{name:"แสดงคีย์"}).click();assert.equal(await key.getAttribute("type"),"text");
+  assert.equal(await p.evaluate(()=>localStorage.getItem("vesper.ai")),null);
+  await key.press("Enter");
+  await p.getByText("2 โมเดลจาก Gemini",{exact:false}).waitFor();
+  assert.deepEqual(asked,["AIzaTEST1234"]);
+  assert.deepEqual(await model.locator("option").allTextContents(),["gemini-2.5-flash","gemini-2.5-pro"],"chat models only");
+  assert.deepEqual([await key.inputValue(),await key.getAttribute("type")],["","password"],"key cleared and hidden again");
+  await model.selectOption("gemini-2.5-pro");
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("vesper.ai")).model),"gemini-2.5-pro");
+  await key.fill("sk-proj-bad");await dlg.getByRole("button",{name:"บันทึก"}).click();
+  await p.getByText("คีย์ใช้ไม่ได้",{exact:false}).waitFor();
+  await dlg.getByRole("button",{name:"ลบคีย์"}).click();
+  assert.equal(await p.evaluate(()=>localStorage.getItem("vesper.ai")),null);
   await dlg.getByRole("button",{name:"จัดการ"}).click();
   assert.notEqual(await p.locator("#dialogTitle").textContent(),"ตั้งค่า","opens the alerts dialog");
   assert.deepEqual(errors,[]);
-  console.log("PASS settings: rail button, theme, day view mode, clip quality, VoiceStudio status, link to alerts");
+  console.log("PASS settings: rail button, theme, day view mode, clip quality, VoiceStudio status, AI key and models, link to alerts");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
