@@ -55,9 +55,15 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
   assert.equal(calls,3,"two retries, then stop");
   await dlg.getByRole("button",{name:"ลบคีย์"}).click();
   assert.equal(await p.evaluate(()=>localStorage.getItem("vesper.ai")),null);
+  const persona=dlg.getByLabel("บุคลิกของ AI");
+  assert.match(await persona.inputValue(),/ห้ามอ้างว่าเป็นเธอ/,"default persona never claims to be a real person");
+  await persona.fill("ตอบสั้นๆ");await persona.blur();
+  assert.equal(await p.evaluate(()=>personaStore()),"ตอบสั้นๆ");
+  await dlg.getByRole("button",{name:"คืนค่าเดิม"}).click();
+  assert.equal(await p.evaluate(()=>localStorage.getItem("vesper.persona")),null,"back to the built-in text");
   await dlg.getByRole("button",{name:"จัดการ"}).click();
   assert.notEqual(await p.locator("#dialogTitle").textContent(),"ตั้งค่า","opens the alerts dialog");
   assert.deepEqual(errors,[]);
-  console.log("PASS settings: rail button, theme, day view mode, clip quality, VoiceStudio status, AI key and models, busy retries, link to alerts");
+  console.log("PASS settings: rail button, theme, day view mode, clip quality, VoiceStudio status, AI key and models, busy retries, persona, link to alerts");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

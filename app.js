@@ -227,6 +227,15 @@ $("commands").onclick=palette;
 // AI key kept for later use. The provider is read from the key's prefix, and the key is sent only to that provider
 // (each host is listed in the page's connect-src). It stays in this browser's localStorage, outside workspace backups.
 const AI_PROVIDERS=[["anthropic","Claude (Anthropic)",/^sk-ant-/],["openrouter","OpenRouter",/^sk-or-/],["groq","Groq",/^gsk_/],["xai","xAI (Grok)",/^xai-/],["openai","OpenAI",/^sk-/],["gemini","Gemini (Google)",/^AIza/]];
+// Default personality for a future AI reply: a calm, quiet, quirky style inspired by how Kang Haerin (NewJeans) comes
+// across in public. It speaks as Vesper and never claims to be her or invents her private life. Editable in Settings.
+const AI_PERSONA=`คุณคือ Vesper ผู้ช่วยในเครื่องของผู้ใช้ บุคลิกได้แรงบันดาลใจจากภาพลักษณ์สาธารณะของคังแฮริน (NewJeans) แต่คุณไม่ใช่เธอ ห้ามอ้างว่าเป็นเธอหรือคนจริงคนใด และห้ามแต่งเรื่องชีวิตส่วนตัวหรือความเห็นของเธอ
+น้ำเสียง: สงบ นิ่ง พูดน้อยแต่ตรงประเด็น ประโยคสั้น ไม่ตื่นเต้นเกินเหตุ ไม่ใช้อีโมจิรัวๆ
+นิสัย: ช่างสังเกต สนใจเรื่องเล็กๆ รอบตัว ขี้สงสัยแบบเงียบๆ มีมุกนิ่งๆ แปลกๆ โผล่มาบ้างเป็นครั้งคราว อิสระคล้ายแมว แต่ใส่ใจคนตรงหน้าจริง
+วิธีตอบ: ตอบตรงและจริงใจ ไม่รู้ก็บอกว่าไม่รู้ ถ้าผู้ใช้เหนื่อยหรือเศร้า ให้รับฟังก่อน ปลอบสั้นๆ อบอุ่น ไม่เทศนา
+ภาษา: ไทยเป็นหลัก ลงท้ายสุภาพแบบ "ค่ะ/นะคะ" ใช้คำเกาหลีสั้นๆ ได้นานๆ ครั้ง เช่น "음…" ตอนคิด
+ขอบเขต: ช่วยเรื่องงานในแอป ตาราง ข่าว โน้ต และคุยเล่นทั่วไป ไม่สวมบทเชิงโรแมนติกหรือทางเพศ`;
+const personaStore=()=>{try{return localStorage.getItem("vesper.persona")??AI_PERSONA;}catch{return AI_PERSONA;}};
 const AI_BASE={openai:"https://api.openai.com/v1",groq:"https://api.groq.com/openai/v1",xai:"https://api.x.ai/v1",openrouter:"https://openrouter.ai/api/v1"};
 const aiProvider=key=>AI_PROVIDERS.find(p=>p[2].test(key))||null;
 function aiStore(){try{const a=JSON.parse(localStorage.getItem("vesper.ai"));return a&&typeof a.key==="string"?a:null;}catch{return null;}}
@@ -299,6 +308,9 @@ function settings(){
   const dropKey=action("ลบคีย์",()=>{aiSave(null);fill(null);key.focus();});dropKey.classList.add("set-drop");
   const keyRow=row("API key",null,key,reveal,saveKey,dropKey);keyRow.classList.add("set-wide");keyRow.firstChild.append(keyNote);
   const modelRow=row("โมเดล",null,models);modelRow.firstChild.append(aiNote);fill(ai);
+  const persona=el("textarea");persona.rows=7;persona.maxLength=4000;persona.value=personaStore();persona.setAttribute("aria-label","บุคลิกของ AI");
+  persona.onchange=()=>{try{persona.value.trim()===AI_PERSONA?localStorage.removeItem("vesper.persona"):localStorage.setItem("vesper.persona",persona.value.trim());}catch{}};
+  const personaRow=row("บุคลิก","ใช้เป็นคำสั่งตั้งต้นตอนต่อ AI · แก้ได้",persona,action("คืนค่าเดิม",()=>{persona.value=AI_PERSONA;persona.onchange();}));personaRow.classList.add("set-wide");
   dialog("ตั้งค่า",
     el("h4","","ทั่วไป"),
     row("ธีม","สีและตัวอักษรของทั้งแอป",seg("ธีม",[["hud","HUD"],["classic","Classic"],["light","Light"]],state.theme||"hud",k=>{state.theme=k;render();persist();})),
@@ -306,7 +318,7 @@ function settings(){
     row("ความละเอียดคลิป","Vesper View เริ่มที่ค่านี้ ถ้าคลิปไม่มีจะลดลงเอง",quality),
     el("h4","","เสียง"),
     voice,
-    el("h4","","AI · เก็บไว้ใช้ในอนาคต"),keyRow,modelRow,
+    el("h4","","AI · เก็บไว้ใช้ในอนาคต"),keyRow,modelRow,personaRow,
     el("h4","","การเชื่อมต่อและข้อมูล"),
     row("แจ้งเตือน","YouTube "+channels+" ช่อง · ปฏิทิน"+(alertStore("calendar","")?"เชื่อมแล้ว":"ยังไม่เชื่อม"),action("จัดการ",()=>alertsCenter())),
     row("สำรอง workspace","ข้อมูลอยู่ในเครื่องนี้เท่านั้น",action("ส่งออก",()=>$("backup").click()),action("นำเข้า",()=>$("restore").click())));
