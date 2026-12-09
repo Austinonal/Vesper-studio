@@ -8,6 +8,7 @@ const rss=items=>"<rss><channel>"+items.map(([title,link,date])=>"<item><title>"
   const p=await browser.newPage();let offline=false;
   const feeds={
     "www.thairath.co.th":rss([["Thai fixture","https://www.thairath.co.th/news/local/1",now],["Thai earlier","https://www.thairath.co.th/news/local/0",hourAgo],["Thai yesterday","https://www.thairath.co.th/news/local/9",yesterday],["Not Thairath","https://evil.example/news",now]]),
+    "www.matichon.co.th":rss([["Matichon fixture","https://www.matichon.co.th/region/news_1",new Date(now-120e3)],["Matichon off-section","https://www.matichon.co.th/politics/news_2",now]]),
     "feeds.bbci.co.uk":rss([["World fixture","https://www.bbc.com/news/articles/1",new Date("2026-12-07T01:00:00Z")]]),
     "en.yna.co.kr":rss([["Korea fixture","http://en.yna.co.kr/view/AEN1",now]]),
     "www.koreatimes.co.kr":rss([["Korea Times fixture","https://www.koreatimes.co.kr/southkorea/1",hourAgo]]),
@@ -22,7 +23,7 @@ const rss=items=>"<rss><channel>"+items.map(([title,link,date])=>"<item><title>"
   });
   await p.goto(require("node:url").pathToFileURL(require("node:path").resolve(process.argv[2])).href);
   await p.getByText("Thai fixture").waitFor();
-  assert.deepEqual(await p.locator("#stories a").allInnerTexts(),["Thai fixture","Thai earlier"],"today only, newest first, Thairath only");
+  assert.deepEqual(await p.locator("#stories a").allInnerTexts(),["Thai fixture","Thai earlier","Matichon fixture"],"today only, newest first, Thairath and Matichon region");
   await p.click("#koreaNews");await p.getByText("Korea Times fixture").waitFor();
   assert.deepEqual(await p.locator("#stories a").allInnerTexts(),["Korea fixture","Korea Times fixture"]);
   assert.match(await p.locator("#newsStatus").innerText(),/โหลดไม่ได้: KBS World/);
@@ -35,7 +36,7 @@ const rss=items=>"<rss><channel>"+items.map(([title,link,date])=>"<item><title>"
   await p.click("#newsArchive");await p.getByText("Japan fixture").waitFor();
   assert.equal(await p.locator("#dialogBody .news-archive article").count(),1,"liked tab");
   await p.locator(".seg-tabs button",{hasText:"ไทย"}).click();
-  assert.deepEqual(await p.locator(".news-archive a").allInnerTexts(),["Thai earlier","Thai fixture"],"day read from start to end");
+  assert.deepEqual(await p.locator(".news-archive a").allInnerTexts(),["Matichon fixture","Thai earlier","Thai fixture"],"day read from start to end");
   await p.locator("#dialogBody select").selectOption({index:1});
   assert.deepEqual(await p.locator(".news-archive a").allInnerTexts(),["Thai yesterday"]);
   await p.locator(".seg-tabs button",{hasText:"ถูกใจ"}).click();await p.locator(".news-archive .like").click();

@@ -224,6 +224,7 @@ def trace_site(site, username):
 
 NEWS_FEEDS = {  # keep in step with `sources` in home.js: api/news/<tab><index>
     'api/news/th0': 'https://www.thairath.co.th/rss/news',
+    'api/news/th1': 'https://www.matichon.co.th/region/feed',
     'api/news/world0': 'https://feeds.bbci.co.uk/news/world/rss.xml',
     'api/news/kr0': 'https://en.yna.co.kr/RSS/national.xml',
     'api/news/kr1': 'https://www.koreatimes.co.kr/www/rss/nation.xml',

@@ -78,7 +78,7 @@ Vesper View เล่นคลิปไม่ได้ทุกคลิปต�
 ```
 ข่าว [ญี่ปุ่น / เกาหลี / ไทย / โลก] โหลดไม่ได้ ขึ้นว่า "[ข้อความที่ขึ้น]"
 เปิดลิงก์ฟีดในเบราว์เซอร์แล้วเห็นแบบนี้: [ภาพหน้าจอ]
-(ฟีดที่ใช้อยู่: ไทย https://www.thairath.co.th/rss/news · โลก https://feeds.bbci.co.uk/news/world/rss.xml
+(ฟีดที่ใช้อยู่: ไทย https://www.thairath.co.th/rss/news , https://www.matichon.co.th/region/feed · โลก https://feeds.bbci.co.uk/news/world/rss.xml
  เกาหลี https://en.yna.co.kr/RSS/national.xml , https://www.koreatimes.co.kr/www/rss/nation.xml , https://world.kbs.co.kr/rss/rss_news.htm?lang=e
  ญี่ปุ่น https://japantoday.com/feed , https://www.japantimes.co.jp/feed/ , https://english.kyodonews.net/rss/all.xml
  ถ้าขึ้น "โหลดไม่ได้: ชื่อสำนัก" แปลว่าเฉพาะสำนักนั้นเสีย)
