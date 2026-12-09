@@ -1,0 +1,40 @@
+name: Pages with news snapshot
+# Browsers block most RSS feeds cross-site, so the Pages demo reads hourly copies served from its own site.
+# Needs Settings → Pages → Source: GitHub Actions.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy news feeds
+        run: |
+          python3 - <<'PY'
+          import pathlib, launch
+          out = pathlib.Path("news"); out.mkdir(exist_ok=True)
+          for name, url in launch.NEWS_FEEDS.items():
+              try:
+                  (out / (name.rsplit("/", 1)[1] + ".xml")).write_bytes(launch.fetch_url(url))
+              except Exception as error:  # one outlet down must not take the page down
+                  print("skip", name, error)
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4

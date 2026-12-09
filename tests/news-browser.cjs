@@ -51,6 +51,12 @@ const rss=items=>"<rss><channel>"+items.map(([title,link,date])=>"<item><title>"
   assert.equal(await p.locator("#stories .like[aria-pressed=true]").count(),0,"unlike persisted");
   await p.click("#resumeProject");await p.locator(".card").first().waitFor();
   await p.click("#goHome");assert.equal(await p.locator("#japanNews").getAttribute("aria-pressed"),"true");
-  console.log("PASS news: multi-outlet tabs, today's list, likes, archive by day, offline and navigation");
+  // Hosted on GitHub Pages: headlines come from the workflow's same-site copy, not the blocked outlet.
+  const h=await browser.newPage();
+  await h.route(/^https:\/\//,route=>{const path=new URL(route.request().url()).pathname;
+    return path==="/Vesper-studio/"?route.fulfill({path:process.argv[2],contentType:"text/html"})
+      :path==="/Vesper-studio/news/th0.xml"?route.fulfill({contentType:"application/xml",body:rss([["Pages snapshot","https://www.thairath.co.th/news/local/5",now]])}):route.abort();});
+  await h.goto("https://vesper.test/Vesper-studio/");await h.getByText("Pages snapshot").waitFor();
+  console.log("PASS news: multi-outlet tabs, today's list, likes, archive by day, offline, navigation and Pages snapshot");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -83,12 +83,10 @@ async function refreshFeed(force=false){
   lastAttempt=Date.now();
   if(!force&&at&&Date.now()-at<3600000){$("newsStatus").textContent="ดึงข่าวล่าสุด "+newsDate(at);return;}
   $("newsStatus").textContent="กำลังโหลดพาดหัวข่าว…";
-  const local=location.hostname==="127.0.0.1"&&location.port==="48731";
-  const results=await Promise.allSettled(list.map(async(s,i)=>{
-    const response=await fetch(local?"/api/news/"+key+i:s.feed,{credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000)});
-    if(!response.ok)throw Error("Feed unavailable");
-    return parseNews(await response.text(),key);
-  }));
+  const local=location.hostname==="127.0.0.1"&&location.port==="48731",hosted=!local&&location.protocol==="https:";
+  const get=async url=>{const response=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error("Feed unavailable");return response.text();};
+  // GitHub Pages: most outlets refuse cross-site reads, so the pages-news workflow copies each feed next to the page hourly.
+  const results=await Promise.allSettled(list.map(async(s,i)=>parseNews(await(local?get("/api/news/"+key+i):hosted?get("news/"+key+i+".xml").catch(()=>get(s.feed)):get(s.feed)),key)));
   const rows=results.flatMap(r=>r.status==="fulfilled"?r.value:[]),missed=[...new Set(list.filter((s,i)=>results[i].status==="rejected").map(s=>s.name))],now=Date.now();
   if(rows.length){rememberNews(rows,key);storeNews("fetched",{...stored("fetched"),[key]:now});}
   if(token!==generationNews)return;
