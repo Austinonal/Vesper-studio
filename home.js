@@ -72,6 +72,7 @@ $("railWorkspaces").onclick=enterStudio;
 $("railCalendar").onclick=$("quickCalendar").onclick;
 $("railLibrary").onclick=()=>{enterStudio();tab("library");};
 $("railTools").onclick=toolShelf;
+$("homeMic").onclick=e=>voiceCommand(e.currentTarget);
 $("homeCommand").onsubmit=e=>{
   e.preventDefault();const text=$("homePrompt").value.trim();
   if(routeCommand(text).length>1)return runCommand(text);

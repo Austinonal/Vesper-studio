@@ -129,3 +129,5 @@ button,input,textarea,select,dialog button,#editor button,.cal-nav button,summar
 /* HUD corner rule: frames, inputs, buttons and tags are square (FUI: 1px lines, 0–2px radius); only things whose shape means something stay round: color swatches and the picker knob. */
 :root.hud :is(#editor,#homeCommand) :is(button,input),:root.hud :is(#homeCommand,.vv-logo b,.vv-time,.color-plane){border-radius:2px}
 :root.hud #editor .windowhead button{background:transparent;border-color:transparent;color:var(--base)}:root.hud #editor .windowhead button:hover:enabled{background:#07121a2e;border-color:#07121a66}
+/* Mic is live: coral so it reads as recording in every theme. */
+#homeCommand .mic.listening,.side.mic.listening{background:var(--amber);border-color:var(--amber);color:var(--base)}

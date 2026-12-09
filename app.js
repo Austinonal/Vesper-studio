@@ -213,7 +213,7 @@ function assistant(){
     if(state.active!==pid||!draft.value.trim())return;$("dialog").close();addObject("note","Studio assistant draft",draft.value.slice(0,60000));
   }));
 }
-$("assist").onclick=assistant;
+$("assist").onclick=assistant;$("voice").onclick=e=>voiceCommand(e.currentTarget);
 function palette(){
   const q=field(),list=el("div");
   const commands=[["PDF reader · แปล PDF",pdfReader],["Studio tools",toolShelf],["Project copilot",copilot],["Image workshop",mediaLab],["Text and data",textLab],["QR and comparison",ossLab],["New note",()=>$("add").click()],["New workspace",newProject],["Add file",()=>$("file").click()],["Open canvas",()=>tab("canvas")],["Open library",()=>tab("library")],["Fit board",()=>{tab("canvas");fit();}],["Undo",()=>travel(false)],["Redo",()=>travel(true)],["Studio assistant",assistant],["Export workspace",()=>$("backup").click()],["Import workspace",()=>$("restore").click()],["Switch theme",()=>$("theme").click()],...project().objects.map(o=>["Open · "+o.title,()=>choose(o.id)])];

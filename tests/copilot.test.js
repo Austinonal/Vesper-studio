@@ -32,3 +32,11 @@ test("router splits intent from entity and chains steps", () => {
   assert.deepEqual(routeCommand("สรุป"), [{intent:"summary",entity:""}]);
   assert.deepEqual(routeCommand("  "), []);
 });
+test("router knows card and schedule commands", () => {
+  const {routeCommand} = require("../copilot.js");
+  assert.deepEqual(routeCommand("สร้างการ์ด ไอเดียปก"), [{intent:"note",entity:"ไอเดียปก"}]);
+  assert.deepEqual(routeCommand("new card moodboard"), [{intent:"note",entity:"moodboard"}]);
+  assert.deepEqual(routeCommand("จัดตาราง อ่านหนังสือ 45 นาที"), [{intent:"schedule",entity:"อ่านหนังสือ 45 นาที"}]);
+  assert.deepEqual(routeCommand("schedule gym"), [{intent:"schedule",entity:"gym"}]);
+  assert.deepEqual(routeCommand("scheduled posts"), [{intent:"copilot",entity:"scheduled posts"}]);
+});

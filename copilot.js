@@ -92,7 +92,8 @@ const INTENTS = [
   ["open", /^(?:เปิดเว็บ|เปิดลิงก์|เปิด|open)\s*(?=https?:\/\/)/iu],
   ["wiki", /^(?:หาข้อมูล(?:เกี่ยวกับ)?|ค้นข้อมูล(?:เกี่ยวกับ)?|ข้อมูลเกี่ยวกับ|วิกิ(?:พีเดีย)?|wiki(?:pedia)?|look\s*up|what\s+is|who\s+(?:is|was))(?![a-z])\s*/iu],
   ["play", /^(?:เปิดเพลง|ฟังเพลง|เปิดคลิป|ดูคลิป|เล่นเพลง|เล่น|play|watch)(?![a-z])\s*/iu],
-  ["note", /^(?:จดโน้ต|จดบันทึก|สร้างโน้ต|บันทึกเป็นโน้ต|บันทึก|จด|(?:make|new|save|take)\s+(?:a\s+)?note|note)(?![a-z])\s*/iu],
+  ["schedule", /^(?:จัดตาราง|ลงตาราง|ลงปฏิทิน|นัดหมาย|schedule|add\s+to\s+(?:calendar|schedule))(?![a-z])\s*/iu],
+  ["note", /^(?:จดโน้ต|สร้างการ์ด|เพิ่มการ์ด|(?:make|new|add)\s+(?:a\s+)?card|จดบันทึก|สร้างโน้ต|บันทึกเป็นโน้ต|บันทึก|จด|(?:make|new|save|take)\s+(?:a\s+)?note|note)(?![a-z])\s*/iu],
   ["summary", /^(?:สรุป(?:ให้)?|summari[sz]e|brief)(?![a-z])\s*/iu]
 ];
 // shortcut: "แล้ว" inside a topic also splits the chain; add quoting if real topics hit this.
@@ -132,8 +133,9 @@ function showDraft(page) {
 }
 
 // Runs each step in order; a step without its own entity uses the previous step's result (command chaining).
+// Resolves to a short reply that voice commands speak back.
 async function runCommand(input) {
-  let carry = null;
+  let carry = null, reply = "";
   try {
     const steps = routeCommand(input);
     if (!steps.length) steps.push({intent: "copilot", entity: ""});
@@ -147,27 +149,123 @@ async function runCommand(input) {
         if (!response.ok) throw Error(response.status === 404 ? "ไม่พบบทความเรื่อง " + topic : "ดึงข้อมูลจาก Wikipedia ไม่ได้ ลองใหม่อีกครั้ง");
         const page = await response.json();
         carry = {title: page.title, text: page.extract, url: page.url};
+        reply = "ได้ข้อมูลเรื่อง " + page.title + " แล้ว";
       } else if (intent === "summary") {
-        if (!carry) { enterStudio(); return copilot("สรุป " + entity); }
+        if (!carry) { enterStudio(); copilot("สรุป " + entity); return "สรุปกระดานให้แล้ว"; }
         carry = {...carry, text: shorten(carry.text)};
+        reply = "สรุปเรื่อง " + carry.title + " แล้ว";
       } else if (intent === "note") {
         enterStudio();
         tab("canvas");
-        if (!carry) return newNote(entity);
-        addObject("note", (entity || carry.title).slice(0, 120), carry.text + (carry.url ? "\n\nที่มา: " + carry.url : ""));
+        if (!carry && !entity) { newNote(); return "เปิดฟอร์มโน้ตใหม่"; }
+        if (!carry) { addObject("note", entity.slice(0, 120), ""); return "สร้างการ์ด " + entity.slice(0, 120) + " แล้ว"; }
+        const title = (entity || carry.title).slice(0, 120);
+        addObject("note", title, carry.text + (carry.url ? "\n\nที่มา: " + carry.url : ""));
         carry = null;
+        reply = "บันทึกโน้ต " + title + " แล้ว";
+      } else if (intent === "schedule") {
+        reply = scheduleToday(topic);
       } else if (intent === "play") {
-        return vesperView(topic);
+        vesperView(topic);
+        return topic ? "เปิดคลิป " + topic : "เปิด Vesper View";
       } else if (intent === "open") {
         await openLink(entity);
+        reply = "เปิดลิงก์แล้ว";
       } else {
         enterStudio();
-        return copilot(entity);
+        copilot(entity);
+        return "เปิด Project copilot";
       }
     }
     if (carry) showDraft(carry);
+    return reply;
   } catch (error) {
     dialog("คำสั่ง", el("p", "", error.message));
+    return error.message;
+  }
+}
+
+// "จัดตาราง อ่านหนังสือ 45 นาที": a flexible task today, placed by the calendar's own planner.
+function scheduleToday(topic) {
+  if (!topic) throw Error("บอกชื่องาน เช่น จัดตาราง อ่านหนังสือ 45 นาที");
+  const minutes = /(\d{1,4})\s*(?:นาที|minutes?|mins?)/iu, dur = Math.min(Number(topic.match(minutes)?.[1]) || 30, 1440);
+  const title = (topic.replace(minutes, "").trim() || topic).slice(0, 160), today = localDay();
+  if ((project().events || []).length >= 2000) throw Error("Calendar limit is 2000 events.");
+  const task = {id: M.id(), title, date: today, start: null, dur, prio: 2, fixed: false, energy: "lo", deadline: null, done: false, brk: false, ord: Date.now()};
+  enterStudio();
+  calendarCommit(E.replanDay([...(project().events || []), task], today, contextFor(today)).tasks);
+  $("calendarTab").click();
+  const placed = project().events.find(e => e.id === task.id);
+  return placed?.start != null ? "จัด " + title + " ไว้ " + E.hm(placed.start) + " วันนี้" : "เพิ่ม " + title + " ลงตารางวันนี้ แต่ยังไม่มีช่วงว่าง";
+}
+
+// Speech: VoiceStudio on this machine when the launcher reaches it, otherwise the browser's Web Speech API.
+let voiceStudioReady = null, stopListening = null;
+async function voiceStudio() {
+  if (voiceStudioReady === null) voiceStudioReady = location.protocol !== "file:" && await fetch("/api/voice").then(r => r.json()).then(j => j.voicestudio === true).catch(() => false);
+  return voiceStudioReady;
+}
+
+async function speak(text) {
+  if (!text) return;
+  if (await voiceStudio()) {
+    const response = await fetch("/api/voice/speech", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: text.slice(0, 4096)})}).catch(() => null);
+    if (response?.ok) {
+      const url = URL.createObjectURL(await response.blob()), audio = new Audio(url);
+      audio.onended = () => URL.revokeObjectURL(url);
+      return audio.play().catch(() => {});
+    }
+  }
+  if (!("speechSynthesis" in window)) return;
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = /[฀-๿]/u.test(text) ? "th-TH" : "en-US";
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utterance);
+}
+
+// Mic button: first press listens, a second press stops early; the words run through runCommand.
+async function voiceCommand(button) {
+  if (stopListening) return stopListening();
+  const on = state => { button.classList.toggle("listening", state); button.setAttribute("aria-pressed", String(state)); };
+  const finish = async text => {
+    stopListening = null;
+    on(false);
+    text = (text || "").trim();
+    if (!text) return;
+    if ($("homePrompt")) $("homePrompt").value = text.slice(0, 256);
+    speak(await runCommand(text));
+  };
+  on(true);
+  try {
+    if (await voiceStudio()) {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: true}), recorder = new MediaRecorder(stream), chunks = [];
+      recorder.ondataavailable = e => chunks.push(e.data);
+      recorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, {type: recorder.mimeType || "audio/webm"});
+        const response = await fetch("/api/voice/transcribe", {method: "POST", headers: {"Content-Type": blob.type.split(";")[0]}, body: blob}).catch(() => null);
+        if (!response?.ok) { finish(""); return speak("ถอดเสียงไม่สำเร็จ"); }
+        finish((await response.json()).text);
+      };
+      recorder.start();
+      stopListening = () => recorder.stop();
+      setTimeout(() => recorder.state === "recording" && recorder.stop(), 15000);
+      return;
+    }
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) throw Error("เบราว์เซอร์นี้ไม่รองรับการสั่งงานด้วยเสียง ลองเปิดด้วย Edge หรือ Chrome");
+    const recognition = new Recognition();
+    let heard = "";
+    recognition.lang = "th-TH";  // Thai recognition still picks up common English words
+    recognition.onresult = e => { heard = e.results[0][0].transcript; };
+    recognition.onerror = e => { if (e.error === "not-allowed") dialog("คำสั่งเสียง", el("p", "", "อนุญาตให้ Vesper ใช้ไมโครโฟนก่อน แล้วกดปุ่มอีกครั้ง")); };
+    recognition.onend = () => finish(heard);
+    recognition.start();
+    stopListening = () => recognition.stop();
+  } catch (error) {
+    stopListening = null;
+    on(false);
+    dialog("คำสั่งเสียง", el("p", "", error.name === "NotAllowedError" ? "อนุญาตให้ Vesper ใช้ไมโครโฟนก่อน แล้วกดปุ่มอีกครั้ง" : error.message));
   }
 }
 

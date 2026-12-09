@@ -121,6 +121,36 @@ class LauncherTest(unittest.TestCase):
         self.assertIn(b"200", self.request(**args, data={"url": "https://www.youtube.com/watch?v=abc"}).splitlines()[0])
         opener.assert_called_once_with("https://www.youtube.com/watch?v=abc")
 
+    @patch("launch.urlopen")
+    def test_voice_endpoints_proxy_voicestudio(self, urlopen):
+        app = dict(method="POST", origin="http://127.0.0.1:48731")
+        self.assertIn(b'"voicestudio": false', self.request(path="/api/voice"))
+        self.assertIn(b"400", self.request(path="/api/voice/speech", data={"text": "hi"}, **app).splitlines()[0])
+        urlopen.assert_not_called()
+        reply = urlopen.return_value.__enter__.return_value
+        reply.headers = {"Content-Type": "audio/mpeg"}
+        with patch.object(launch, "VOICESTUDIO", "http://127.0.0.1:9000"):
+            reply.read.return_value = b"ID3audio"
+            spoken = self.request(path="/api/voice/speech", data={"text": "บันทึกแล้ว"}, **app)
+            self.assertTrue(spoken.endswith(b"ID3audio"))
+            sent = urlopen.call_args[0][0]
+            self.assertEqual(sent.full_url, "http://127.0.0.1:9000/v1/audio/speech")
+            self.assertEqual(json.loads(sent.data)["language"], "th")
+            self.assertIn(b"400", self.request(path="/api/voice/speech", data={"text": ""}, **app).splitlines()[0])
+            reply.read.return_value = b'{"text": " note hello "}'
+            audio = b"\x1aE\xdf\xa3webm"
+            head = (f"POST /api/voice/transcribe HTTP/1.0\r\nHost: 127.0.0.1:48731\r\nOrigin: http://127.0.0.1:48731\r\n"
+                    f"Content-Type: audio/webm\r\nContent-Length: {len(audio)}\r\n\r\n").encode()
+            connection = Request(head + audio)
+            with patch.object(Studio, "log_message"):
+                Studio(connection, ("127.0.0.1", 10000), SimpleNamespace(server_port=48731))
+            self.assertTrue(connection.output.getvalue().endswith(b'{"text": "note hello"}'))
+            sent = urlopen.call_args[0][0]
+            self.assertTrue(sent.get_header("Content-type").startswith("multipart/form-data; boundary="))
+            self.assertIn(audio, sent.data)
+            self.assertIn(b'name="model"\r\n\r\nwhisper-1', sent.data)
+            self.assertIn(b"400", self.request(path="/api/voice/transcribe", data={"x": 1}, **app).splitlines()[0])
+
     def test_sidebar_shows_current_version(self):
         root = Path(launch.__file__).parent
         self.assertIn("v" + (root / "VERSION").read_text().strip() + "</small>", (root / "index.html").read_text(encoding="utf-8"))

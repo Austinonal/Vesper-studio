@@ -112,6 +112,29 @@ def wiki_summary(query, lang):
     return {"title": page["title"], "extract": page.get("extract", "")[:4000], "url": page["fullurl"]}
 
 
+# VoiceStudio (OpenAI-compatible /v1/audio/*) on this machine; empty means the browser's own speech APIs.
+VOICESTUDIO = ""
+
+
+def voice_call(path, body=None, content_type="application/json", limit=10_000_000, timeout=60):
+    """Call the local VoiceStudio API; returns (bytes, content type)."""
+    headers = {"Content-Type": content_type} if body is not None else {}
+    with urlopen(Request(VOICESTUDIO + path, data=body, headers=headers), timeout=timeout) as response:
+        data = response.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError("VoiceStudio reply too large")
+        return data, response.headers.get("Content-Type", "")
+
+
+def multipart(fields, audio, kind):
+    """Encode a transcription upload without third-party packages."""
+    boundary = secrets.token_hex(16)
+    parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items()]
+    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="voice.webm"\r\n'
+                 f"Content-Type: {kind}\r\n\r\n".encode() + audio + f"\r\n--{boundary}--\r\n".encode())
+    return b"".join(parts), "multipart/form-data; boundary=" + boundary
+
+
 NEWS_FEEDS = {'api/news/th': 'https://www.matichon.co.th/region/feed', 'api/news/world': 'https://feeds.bbci.co.uk/news/world/rss.xml', 'api/news/kr': 'https://en.yna.co.kr/RSS/national.xml', 'api/news/jp': 'https://japantoday.com/feed'}
 
 
@@ -175,6 +198,13 @@ class Studio(BaseHTTPRequestHandler):
                 return
             self.send_bytes(200, json.dumps(result).encode(), "application/json")
             return
+        if self.valid_host() and name == "api/voice":
+            try:
+                ready = bool(VOICESTUDIO) and voice_call("/health", timeout=2) is not None
+            except (OSError, ValueError, http.client.HTTPException):
+                ready = False
+            self.send_bytes(200, json.dumps({"voicestudio": ready}).encode(), "application/json")
+            return
         if self.valid_host() and name in NEWS_FEEDS:
             from urllib.request import Request, urlopen
             feed = NEWS_FEEDS[name]
@@ -229,6 +259,9 @@ class Studio(BaseHTTPRequestHandler):
         if self.path == "/api/open":
             self.open_link()
             return
+        if self.path in ("/api/voice/speech", "/api/voice/transcribe"):
+            self.voice(self.path.rsplit("/", 1)[1])
+            return
         if self.path != "/api/local-draft":
             self.send_error(404)
             return
@@ -277,6 +310,39 @@ class Studio(BaseHTTPRequestHandler):
         webbrowser.open(url)
         self.send_bytes(200, b'{"opened":true}', "application/json")
 
+    def voice(self, task):
+        """Speech through VoiceStudio: text -> audio (speech) or recorded audio -> text (transcribe)."""
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            kind = self.headers.get_content_type()
+            if not VOICESTUDIO or not 0 < size <= 10_000_000:
+                raise ValueError()
+            if task == "speech":
+                text = json.loads(self.rfile.read(size))["text"] if kind == "application/json" and size <= 20000 else None
+                if not isinstance(text, str) or not 0 < len(text) <= 4096:
+                    raise ValueError()
+                lang = "th" if re.search("[\u0e00-\u0e7f]", text) else "en"
+                request = json.dumps({"model": "tts-1", "input": text, "voice": "default", "response_format": "mp3", "language": lang}).encode()
+            else:
+                if not kind.startswith("audio/"):
+                    raise ValueError()
+                request, upload = multipart({"model": "whisper-1", "response_format": "json"}, self.rfile.read(size), kind)
+        except (KeyError, TypeError, ValueError):
+            self.send_error(400)
+            return
+        try:
+            if task == "speech":
+                audio, _ = voice_call("/v1/audio/speech", request)
+                self.send_bytes(200, audio, "audio/mpeg")
+            else:
+                reply, _ = voice_call("/v1/audio/transcriptions", request, upload, limit=1_000_000)
+                text = json.loads(reply)["text"]
+                if not isinstance(text, str):
+                    raise ValueError()
+                self.send_bytes(200, json.dumps({"text": text.strip()}).encode(), "application/json")
+        except (OSError, KeyError, TypeError, ValueError, http.client.HTTPException):
+            self.send_error(502, "VoiceStudio unavailable")
+
 
 def open_window(url):
     if os.name == "nt":
@@ -292,7 +358,14 @@ def open_window(url):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-open", action="store_true")
+    parser.add_argument("--voicestudio", default=os.environ.get("VOICESTUDIO_URL", ""),
+                        help="VoiceStudio API on this machine, e.g. http://127.0.0.1:PORT")
     args = parser.parse_args()
+    if args.voicestudio:
+        parts = urlsplit(args.voicestudio)
+        if parts.scheme != "http" or parts.hostname not in ("127.0.0.1", "localhost") or not parts.port:
+            raise SystemExit("--voicestudio must be http://127.0.0.1:PORT (VoiceStudio skips authentication only on loopback)")
+        VOICESTUDIO = args.voicestudio.rstrip("/")
     try:
         server = ThreadingHTTPServer(("127.0.0.1", PORT), Studio)
     except OSError as exc:
