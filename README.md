@@ -4,6 +4,8 @@ Creative workspace แบบ local-first สำหรับคนที่เร
 
 ![Vesper Studio เปิดกระดาน Optics lab](docs/workspace.png)
 
+> เจอปัญหาตอนใช้งาน ดู [AI-HELP-TH.md](AI-HELP-TH.md) ว่าต้องพิมพ์บอก AI ว่าอะไร
+
 ## เปิดบน Windows
 
 1. แตก ZIP ลงโฟลเดอร์ที่เขียนไฟล์ได้
