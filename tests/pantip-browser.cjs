@@ -35,6 +35,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
   assert.equal(await p.getByRole("button",{name:"เลิกถูกใจ รีวิวเที่ยวโอซาก้า"}).count(),1,"like persisted");
   await p.click("#railHome");assert.ok(await p.locator(".news-column").isVisible());assert.ok(!(await p.locator("#pantipPage").isVisible()));
   assert.deepEqual(opened,["https://pantip.com/search?q=%E0%B9%80%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%A2%E0%B8%A7%20%E0%B8%8D%E0%B8%B5%E0%B9%88%E0%B8%9B%E0%B8%B8%E0%B9%88%E0%B8%99","https://pantip.com/forum/chalermthai","https://pantip.com/topic/43123456"]);
-  console.log("PASS pantip: rail order, full page, search link, rooms, save/validate/dedupe, like, filters, delete, persistence, back home");
+  await p.click("#railPantip");await p.evaluate(()=>openHome());
+  assert.deepEqual(await p.evaluate(()=>[document.body.classList.contains("at-pantip"),!!$("homePrompt").offsetParent]),[false,true],"going Home from code closes Pantip");
+  console.log("PASS pantip: rail order, full page, search link, rooms, save/validate/dedupe, like, filters, delete, persistence, back home, Home from code");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
