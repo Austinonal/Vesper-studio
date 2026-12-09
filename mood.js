@@ -87,13 +87,15 @@ function paintMood() {
   title.id = "moodTitle"; head.append(title, paletteToggle(data));
   const nav = el("div", "mood-nav"), prev = el("button", "", "‹"), next = el("button", "", "›");
   prev.setAttribute("aria-label", "สัปดาห์ก่อน"); next.setAttribute("aria-label", "สัปดาห์ถัดไป");
-  prev.onclick = () => { moodState.week++; paintMood(); }; next.onclick = () => { moodState.week--; paintMood(); };
+  prev.onclick = () => { moodState.week++; moodState.slide = "from-left"; paintMood(); }; next.onclick = () => { moodState.week--; moodState.slide = "from-right"; paintMood(); };
   next.disabled = moodState.week === 0;
   const range = el("strong", "", moodState.week ? fmt.format(days[0]) + " – " + fmt.format(days[6]) : "สัปดาห์นี้");
   range.setAttribute("aria-live", "polite"); nav.append(range, prev, next);
   const open = el("button", "mood-open", "ทั้งปี ↗"); open.onclick = () => moodYear();
   const foot = el("div", "mood-foot"); foot.append(el("small", "", "คลิกขวาที่กรอบเพื่อดูทั้งปี"), open);
-  card.replaceChildren(head, moodPicker(data, key), nav, weekChart(data, days), foot);
+  const chart = weekChart(data, days);
+  if (moodState.slide) { chart.classList.add(moodState.slide); moodState.slide = ""; }  // the week slides in from the side it came from
+  card.replaceChildren(head, moodPicker(data, key), nav, chart, foot);
 }
 
 // Year wheel: each week is a spoke of seven days fanned around a centre below the frame, like a dial.

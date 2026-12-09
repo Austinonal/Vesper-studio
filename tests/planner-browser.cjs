@@ -5,7 +5,8 @@ const fs=require("node:fs/promises");
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER});
  try{
- const page=await browser.newPage({viewport:{width:1300,height:820}});page.setDefaultTimeout(5000);
+ const page=await browser.newPage({viewport:{width:1300,height:820},reducedMotion:"reduce"});  // reads pixels right after dialogs open
+page.setDefaultTimeout(5000);
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.goto(pathToFileURL(require("node:path").resolve(process.argv[2])).href);await page.click("#resumeProject");
  const img={name:"pic.png",mimeType:"image/png",buffer:Buffer.from(await page.evaluate(()=>document.createElement("canvas").toDataURL().split(",")[1]),"base64")};

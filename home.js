@@ -68,6 +68,7 @@ function storyRow(row,showDay,redraw){
 }
 // The column shows today's headlines for the tab (scroll for earlier ones); before any arrive today, the latest five.
 function listNews(key){
+  $("stories").classList.toggle("enter",$("stories").dataset.key!==key);$("stories").dataset.key=key;  // stagger only when the tab changes, not on a like
   const pool=newsArchive().filter(r=>r.key===key),rows=(pool.length?pool:(bundledNews[key]?.rows||[]).map(r=>({...r,key}))).filter(r=>storySource(r.url,key)&&Number.isFinite(r.date)).sort((a,b)=>b.date-a.date),today=rows.filter(r=>newsDay(r.date)===newsDay(Date.now()));
   const latest=today.length?today:rows.filter(r=>rows[0]&&newsDay(r.date)===newsDay(rows[0].date));  // no headline yet today: the newest day in full
   if(!latest.length){  // nothing fetched or bundled yet: offer the outlets themselves rather than a blank column

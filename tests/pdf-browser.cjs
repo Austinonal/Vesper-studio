@@ -3,7 +3,7 @@ const assert=require("node:assert/strict"),path=require("node:path"),{pathToFile
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER});
  try{
-  const p=await browser.newPage();p.setDefaultTimeout(12000);
+  const p=await browser.newPage({reducedMotion:"reduce"});p.setDefaultTimeout(12000);  // measures dialogs right after they open
   const png=await p.evaluate(()=>{const c=document.createElement("canvas");c.width=160;c.height=90;const x=c.getContext("2d");for(let i=0;i<160;i+=8)for(let j=0;j<90;j+=6){x.fillStyle=`hsl(${i*2+j},70%,50%)`;x.fillRect(i,j,8,6);}return c.toDataURL();});
   await p.setContent('<img width="160" height="90" src="'+png+'"><p style="break-after:page">Rainwater supports the garden. Garden roots store moisture. This is the first page.</p><p>Solar panels power the studio. Solar storage improves reliability.</p>');
   const pdf=await p.pdf();await p.goto(pathToFileURL(path.resolve(process.argv[2])).href);await p.click("#resumeProject");
