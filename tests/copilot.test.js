@@ -77,4 +77,13 @@ test("keyword intents (Adapt style) find vocabulary anywhere and keep the rest a
   assert.deepEqual(routeCommand("find: note"), [{intent:"copilot",entity:"find: note"}]);
   assert.deepEqual(routeCommand("newsletter draft"), [{intent:"copilot",entity:"newsletter draft"}], "latin words must stand alone");
   assert.deepEqual(routeCommand("หาข้อมูลดาวอังคาร"), [{intent:"wiki",entity:"ดาวอังคาร"}], "prefix rules still win");
+  // Speech-to-text spellings and spaces.
+  assert.deepEqual(routeCommand("เปิดข่าวนิวจีนหน่อย"), [{intent:"news",entity:"",topic:"nj"}]);
+  assert.deepEqual(routeCommand("ข่าว นิว จีนส์"), [{intent:"news",entity:"",topic:"nj"}]);
+  assert.deepEqual(routeCommand("new jeans news"), [{intent:"news",entity:"",topic:"nj"}]);
+  assert.deepEqual(routeCommand("ข่าวญี่ปุน"), [{intent:"news",entity:"",topic:"jp"}]);
+  assert.deepEqual(routeCommand("ค้นพันทิพ รีวิวมือถือ"), [{intent:"pantip",entity:"รีวิวมือถือ"}]);
+  assert.deepEqual(routeCommand("หา ข้อมูล ดาวอังคาร"), [{intent:"wiki",entity:"ดาวอังคาร"}]);
+  assert.deepEqual(routeCommand("จดโน๊ต ซื้อนม"), [{intent:"note",entity:"ซื้อนม"}]);
+  assert.deepEqual(routeCommand("เสื้อสีขาว"), [{intent:"copilot",entity:"เสื้อสีขาว"}], "ขาว is not ข่าว");
 });

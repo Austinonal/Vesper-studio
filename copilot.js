@@ -118,7 +118,7 @@ const INTENTS = [
   ["wiki", /^(?:หาข้อมูล(?:เกี่ยวกับ)?|ค้นข้อมูล(?:เกี่ยวกับ)?|ข้อมูลเกี่ยวกับ|วิกิ(?:พีเดีย)?|wiki(?:pedia)?|look\s*up|what\s+is|who\s+(?:is|was))(?![a-z])\s*/iu],
   ["play", /^(?:(?:(?:เปิด|ดู|ไปที่|open|watch)\s*)?(?:youtube|ยูทูบ|ยูทูป)|เปิดเพลง|ฟังเพลง|เปิดคลิป|ดูคลิป|เล่นเพลง|เล่น|play|watch)(?![a-z])\s*/iu],
   ["schedule", /^(?:จัดตาราง|ลงตาราง|ลงปฏิทิน|นัดหมาย|schedule|add\s+to\s+(?:calendar|schedule))(?![a-z])\s*/iu],
-  ["note", /^(?:จดโน้ต|สร้างการ์ด|เพิ่มการ์ด|(?:make|new|add)\s+(?:a\s+)?card|จดบันทึก|สร้างโน้ต|บันทึกเป็นโน้ต|บันทึก|จด|(?:make|new|save|take)\s+(?:a\s+)?note|note)(?![a-z])\s*/iu],
+  ["note", /^(?:จดโน[้๊]ต|สร้างการ์ด|เพิ่มการ์ด|(?:make|new|add)\s+(?:a\s+)?card|จดบันทึก|สร้างโน[้๊]ต|บันทึกเป็นโน้ต|บันทึก|จด|(?:make|new|save|take)\s+(?:a\s+)?note|note)(?![a-z])\s*/iu],
   ["summary", /^(?:สรุป(?:ให้)?|summari[sz]e|brief)(?![a-z])\s*/iu]
 ];
 // shortcut: "แล้ว" inside a topic also splits the chain; add quoting if real topics hit this.
@@ -127,17 +127,24 @@ const CHAIN = /\s*(?:แล้วก็|แล้ว|จากนั้น|->|�
 // Keyword intents in the style of MycroftAI/adapt (Apache-2.0): each intent requires vocabulary that may sit
 // anywhere in the step ("ช่วยหาข่าวการเงินหน่อย"), optional vocabulary raises its confidence, and the best-covered
 // intent wins. The words no vocabulary claims are the entity. Prefix commands above still win first.
+// Misspellings are listed on purpose: speech-to-text and quick typing rarely spell names the official way.
 const VOCAB = {
-  News: ["ข่าว", "news", "headlines"],
-  Pantip: ["พันทิป", "pantip"],
-  Trace: ["ตามหาชื่อผู้ใช้", "ตามหาชื่อ", "ค้นชื่อผู้ใช้", "สืบชื่อ", "trace"],
-  Wiki: ["หาข้อมูลเกี่ยวกับ", "หาข้อมูล", "ค้นข้อมูล", "ข้อมูลเกี่ยวกับ", "wikipedia", "wiki"],
-  Note: ["จดโน้ต", "สร้างโน้ต", "บันทึกโน้ต"],
+  News: ["ข่าว", "นิวส์", "news", "headlines", "headline"],
+  Pantip: ["พันทิป", "พันทิพ", "พันธิป", "พันธ์ทิป", "พันทิบ", "แพนทิป", "pantip", "pan tip"],
+  Trace: ["ตามหาชื่อผู้ใช้", "ตามหาชื่อ", "ค้นชื่อผู้ใช้", "สืบชื่อ", "เทรซ", "เทรส", "trace"],
+  Wiki: ["หาข้อมูลเกี่ยวกับ", "หาข้อมูล", "หาข้อมุล", "ค้นข้อมูล", "ข้อมูลเกี่ยวกับ", "วิกิพีเดีย", "วิกิพิเดีย", "วิกิ", "วิกี้", "wikipedia", "wiki"],
+  Note: ["จดโน้ต", "จดโน๊ต", "สร้างโน้ต", "สร้างโน๊ต", "บันทึกโน้ต", "บันทึกโน๊ต"],
   Search: ["ค้นหา", "ค้น", "หา", "search", "find", "เปิด", "ดู", "open", "show"],
   Filler: ["ช่วย", "ให้หน่อย", "หน่อย", "ที", "ครับ", "ค่ะ", "คะ", "นะ", "please", "for me", "me", "ใน", "เรื่อง", "about", "on"]
 };
-const NEWS_TOPICS = {th: ["ไทย", "thai"], world: ["ต่างประเทศ", "โลก", "world"], kr: ["เกาหลี", "korea"], jp: ["ญี่ปุ่น", "japan"],
-  fin: ["การเงิน", "เศรษฐกิจ", "หุ้น", "finance", "business", "market"], nj: ["newjeans", "นิวจีนส์", "뉴진스"]};
+const NEWS_TOPICS = {th: ["ไทย", "thai", "thailand"],
+  world: ["ต่างประเทศ", "ต่างประเทส", "ตปท", "โลก", "world", "international", "global"],
+  kr: ["เกาหลี", "เกาลี", "โคเรีย", "korea", "korean"],
+  jp: ["ญี่ปุ่น", "ญี่ปุน", "ยี่ปุ่น", "ยี่ปุน", "ยุ่น", "เจแปน", "japan", "japanese"],
+  fin: ["การเงิน", "เศรษฐกิจ", "เศรษฐกิด", "เศรฐกิจ", "หุ้น", "ลงทุน", "ไฟแนนซ์", "ไฟแนนซ", "finance", "financial", "business",
+    "market", "markets", "stock", "stocks", "economy"],
+  nj: ["newjeans", "new jeans", "newjean", "new jean", "นิวจีนส์", "นิวจีนซ์", "นิวจีนส", "นิวจีน", "นิวยีนส์", "นิวยีน", "นิวจินส์",
+    "นิวจิน", "뉴진스", "뉴진", "ニュージーンズ"]};
 const KEYWORD_INTENTS = [
   {intent: "news", require: ["News"], optionally: ["NewsTopic", "Search"]},
   {intent: "pantip", require: ["Pantip"], optionally: ["Search"]},
@@ -147,13 +154,15 @@ const KEYWORD_INTENTS = [
 ];
 
 // Every occurrence of a vocabulary word; latin words must stand alone, Thai has no spaces so substrings count.
+// Speech-to-text often splits Thai words ("นิว จีนส์"), so a Thai word may carry one space between its letters.
 function findVocab(step, words) {
-  const lower = step.toLocaleLowerCase(), hits = [];
+  const lower = step.toLocaleLowerCase(), hits = [], edge = i => !/[a-z0-9]/.test(lower[i] || "");
   for (const word of words) {
-    for (let at = lower.indexOf(word); at >= 0; at = lower.indexOf(word, at + 1)) {
-      const edge = i => !/[a-z0-9]/.test(lower[i] || "");
-      if (/[a-z]/.test(word) && !(edge(at - 1) && edge(at + word.length))) continue;
-      hits.push({at, end: at + word.length, word});
+    const latin = /[a-z]/.test(word), escape = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    for (const m of lower.matchAll(new RegExp(latin ? escape(word) : [...word].map(escape).join("\\s?"), "gu"))) {
+      const at = m.index, end = at + m[0].length;
+      if (latin && !(edge(at - 1) && edge(end))) continue;
+      hits.push({at, end, word});
     }
   }
   return hits;
@@ -170,7 +179,7 @@ function keywordIntent(step) {
     const claimed = [];
     for (const hit of [...needed.flat(), ...optionally.flatMap(vocab), ...findVocab(step, VOCAB.Filler)].sort((a, b) => (b.end - b.at) - (a.end - a.at)))
       if (!claimed.some(c => hit.at < c.end && c.at < hit.end)) claimed.push(hit);
-    const covered = claimed.reduce((n, c) => n + c.end - c.at, 0), confidence = covered / step.replace(/\s/g, "").length;
+    const covered = claimed.reduce((n, c) => n + step.slice(c.at, c.end).replace(/\s/g, "").length, 0), confidence = covered / step.replace(/\s/g, "").length;
     if (!best || confidence > best.confidence) {
       let entity = step;
       for (const c of [...claimed].sort((a, b) => b.at - a.at)) entity = entity.slice(0, c.at) + " " + entity.slice(c.end);
