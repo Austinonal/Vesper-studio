@@ -37,6 +37,7 @@ function travel(reverse){
   to.push(project().objects);project().objects=from.pop();project().view.selected=null;persist();render();
 }
 function dialog(title,...children){$("dialogTitle").textContent=title;$("dialogBody").replaceChildren(...children);if(!$("dialog").open)$("dialog").showModal();}
+function foot(...buttons){const d=el("div","dialog-foot");buttons.at(-1).classList.add("primary");d.append(...buttons);return d;}
 function label(text,input){const l=el("label","",text);l.append(input);return l;}
 function field(value="",max=80){const i=el("input");i.value=value;i.maxLength=max;return i;}
 function canLeave(){const o=selected();return !o || opened!==o.id || (!noteImage.files.length && $("title").value===o.title && $("body").value===o.body) || confirm("Discard unsaved editor changes?");}

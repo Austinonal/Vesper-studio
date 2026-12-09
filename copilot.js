@@ -62,9 +62,9 @@ function copilot(query) {
       addObject("note",result.title,preview.value);
       if (workspace.objects.length > count) $("dialog").close();
     }));
-    output.append(label("ร่างที่แก้ไขได้ · " + result.title,preview),save);
+    output.append(label("ร่างที่แก้ไขได้ · " + result.title,preview),foot(save));
   }
-  const examples = el("div","actions");
+  const examples = el("div","chips");
   for (const sample of ["สรุป","วางแผน","เช็กลิสต์","ลิงก์","ค้นหา "]) {
     const b = el("button","",sample.trim());
     b.onclick = () => { command.value = sample; run(); command.focus(); };

@@ -199,6 +199,6 @@ function pdfReader(){
   nav.append(back,position,forward);controls.append(label("ภาษาต้นฉบับ",source),label("แปลเป็น",target),translate,stop);
   const picked=selected(),use=action("อ่าน PDF จากการ์ดที่เปิดอยู่",guarded(async()=>{await tail;const f=await read("assets",picked.asset);await open(f,picked.title);}));
   nav.append(edit);
-  dialog("PDF reader",label("เปิด PDF จากเครื่อง",chooser),...(picked?.kind==="file"?[use]:[]),controls,status,nav,pane,save,download);show();
+  dialog("PDF reader",label("เปิด PDF จากเครื่อง",chooser),...(picked?.kind==="file"?[use]:[]),controls,status,nav,pane,foot(download,save));show();
   $("dialog").addEventListener("close",()=>{generation++;job?.abort();loading?.destroy();},{once:true});
 }

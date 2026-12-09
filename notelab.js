@@ -95,7 +95,7 @@ function newNote(name){
     try{const files=await imageForNote(null,photo.files[0]);$("dialog").close();addObject("note",title.value.trim(),body.value,files[0]?.[0]||null,files);}
     finally{create.disabled=false;}
   }));
-  dialog("New note",label("Title",title),label("Notes",body),label("Attach image (optional)",photo),create);title.select();
+  dialog("New note",label("Title",title),label("Notes",body),label("Attach image (optional)",photo),foot(create));title.select();
 }
 $("add").onclick=newNote;
 $("noteOptions").onclick=()=>{

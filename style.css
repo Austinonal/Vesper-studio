@@ -68,7 +68,7 @@ main.panel-open {
   }
   .panel-open > #editor { grid-area: 4 / 1; }
 }
-dialog:has(.pdf-content){width:min(760px,94vw)}.pdf-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.pdf-controls>button{width:auto}.pdf-controls label{flex:1;min-width:120px}.pdf-content{border-block:1px solid var(--edge);margin:10px 0;line-height:1.65}.pdf-content h3{color:var(--sub);font-size:14px}.pdf-text{white-space:pre-wrap;overflow-wrap:anywhere}.pdf-summary{border-inline-start:3px solid var(--mint);padding-inline-start:12px}.pdf-content mark{background:var(--active);color:var(--mint)}
+dialog:has(.pdf-content){width:min(760px,94vw)}.pdf-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.pdf-controls label{margin-bottom:0}.pdf-controls>button{width:auto}.pdf-controls label{flex:1;min-width:120px}.pdf-content{border-block:1px solid var(--edge);margin:10px 0;line-height:1.65}.pdf-content h3{color:var(--sub);font-size:14px}.pdf-text{white-space:pre-wrap;overflow-wrap:anywhere}.pdf-summary{border-inline-start:3px solid var(--mint);padding-inline-start:12px}.pdf-content mark{background:var(--active);color:var(--mint)}
 
 header .brand{border:0;justify-content:flex-start}.at-home main,.at-home aside,.at-home .breadcrumb,.at-home #commands,.at-home #toolShelf{display:none}
 #homePage{grid-column:1/-1;grid-row:2/-1;display:grid;grid-template-columns:100px minmax(0,1.65fr) minmax(300px,1fr);align-items:start;gap:clamp(16px,2.5vw,44px);overflow:auto;background:var(--base);color:var(--text)}
@@ -94,3 +94,6 @@ dialog:has(.vv){width:min(1440px,97vw);max-height:94dvh}.vv-bar{position:sticky;
 /* Controls need 3:1 against their surface (WCAG 1.4.11); --edge stays for quiet dividers and cards. */
 :root{--control:#668a93}:root.light{--control:#647f80}
 button,input,textarea,select,dialog button,#editor button,.cal-nav button,summary,input::file-selector-button{border-color:var(--control)}
+/* Dialog footers: secondary left of primary, right-aligned; chips wrap from the left. */
+.dialog-foot{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--edge)}dialog .dialog-foot .command{width:auto;margin:0;text-align:center}dialog .dialog-foot .primary{background:var(--mint);color:var(--base);border-color:var(--mint);font-weight:650}dialog .dialog-foot .primary:hover:enabled{background:var(--text)}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pdf-content:empty{display:none}

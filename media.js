@@ -96,7 +96,7 @@ function mediaLab() {
   }
   source.onchange = guarded(()=>source.files[0] && load(source.files[0],source.files[0].name));
   const current = selected();
-  dialog("Image lab",label("Source image",source),canvas,info,grid,save,download);
+  dialog("Image lab",label("Source image",source),canvas,info,grid,foot(download,save));
   if(current?.kind==="file") guarded(async()=>{
     const blob = await read("assets",current.asset);
     if (!request && blob?.type.match(/^image\/(png|jpeg|webp)$/)) await load(blob,current.title);
