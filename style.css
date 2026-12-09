@@ -299,15 +299,15 @@ dialog:not([open])::backdrop{opacity:0;transition-duration:130ms}
 .radial{position:fixed;z-index:60;width:400px;height:400px;outline:none!important;user-select:none;animation:radial-in 140ms var(--ease-out);transform-origin:center}
 @keyframes radial-in{from{opacity:0;transform:scale(.92)}}.radial.leaving{opacity:0;transform:scale(.96);transition:opacity 100ms ease-in,transform 100ms ease-in}
 .radial svg{display:block;overflow:visible;filter:drop-shadow(0 14px 28px #000a)}
-.radial-item path,.radial-sub path{fill:color-mix(in srgb,var(--panel) 94%,transparent);stroke:var(--edge);stroke-width:1;transition:fill 90ms}
-.radial-item .ico{fill:none;stroke:var(--sub);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.radial .slice{fill:color-mix(in srgb,var(--panel) 94%,transparent);stroke:var(--edge);stroke-width:1;transition:fill 90ms}
+.radial-item .ico{fill:none;stroke:var(--text);stroke-width:1.7;opacity:.85;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .radial text{fill:var(--sub);font:600 10px var(--mono,monospace);letter-spacing:.04em;text-anchor:middle;dominant-baseline:central;pointer-events:none;text-transform:uppercase}
 .radial-dot{fill:var(--amber)}
-.radial-item.on path{fill:var(--mint);stroke:var(--mint)}.radial-item.on text{fill:var(--base)}.radial-item.on .ico{stroke:var(--base)}.radial-item.on .radial-dot{fill:var(--base)}
+.radial-item.on .slice{fill:var(--mint);stroke:var(--mint)}.radial-item.on text{fill:var(--base)}.radial-item.on .ico{stroke:var(--base);opacity:1}.radial-item.on .radial-dot{fill:var(--base)}
 .radial-sub{animation:radial-sub-in 120ms var(--ease-out);transform-origin:200px 200px}@keyframes radial-sub-in{from{opacity:0;transform:scale(.96)}}
-.radial-sub.on path{fill:var(--amber);stroke:var(--amber)}.radial-sub.on text{fill:var(--base)}.radial-sub text{text-transform:none;font:600 11px "Segoe UI",Tahoma,sans-serif}
+.radial-sub.on .slice{fill:var(--amber);stroke:var(--amber)}.radial-sub.on text{fill:var(--base)}.radial-sub text{fill:var(--text);text-transform:none;font:600 12px "Segoe UI",Tahoma,sans-serif}
 .radial-center{position:absolute;left:50%;top:50%;width:122px;height:122px;translate:-50% -50%;display:grid;place-content:center;gap:2px;text-align:center;border-radius:50%;border:1px solid var(--edge);background:var(--base);pointer-events:none}
-.radial:focus-visible .radial-center{border-color:var(--mint)}.radial-center b{font-size:13px;line-height:1.2;padding:0 6px}.radial-center small{font-size:9px;line-height:1.25;color:var(--sub);padding:0 8px}
+.radial:focus-visible .radial-center{border-color:var(--mint)}.radial-center b{font-size:14px;color:var(--text);line-height:1.2;padding:0 6px}.radial-center small{font-size:9px;line-height:1.25;color:var(--sub);padding:0 8px}
 /* A floating Vesper View or Trace: non-modal, bottom right, drag by the title, resize by the corner */
 #dialog.floating{position:fixed;inset:auto 24px 24px auto;z-index:50;margin:0;width:min(560px,92vw);max-height:min(72vh,640px);overflow:auto;resize:both;box-shadow:0 24px 60px #000c}
 #dialog.floating[style*="left"]{right:auto;bottom:auto}#dialog.floating .windowhead{cursor:move;touch-action:none}

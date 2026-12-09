@@ -34,10 +34,11 @@ function openRadial(x, y) {
   center.append(name, hint); svgNode.append(outer);
   items.forEach((it, i) => {
     const c = i * step, g = svg("g", {class: "radial-item", role: "menuitem", id: "radial-" + it.id, "aria-label": it.label + (it.float ? " · เปิดซ้อนได้" : "")});
-    g.append(svg("path", {d: sector(IN, MID, c - step / 2 + .8, c + step / 2 - .8)}));
+    g.append(svg("path", {d: sector(IN, MID, c - step / 2 + .8, c + step / 2 - .8), class: "slice"}));
     const [ix, iy] = rpt(109, c);
-    if (it.icon) { const ic = it.icon.cloneNode(true); ic.setAttribute("x", ix - 12); ic.setAttribute("y", iy - 20); ic.setAttribute("width", 24); ic.setAttribute("height", 24); g.append(ic); }
-    const t = svg("text", {x: ix, y: iy + 19}); t.textContent = it.label; g.append(t);
+    // Icons only on the ring, so it stays calm; the name shows in the centre as you aim.
+    if (it.icon) { const ic = it.icon.cloneNode(true); ic.setAttribute("x", ix - 15); ic.setAttribute("y", iy - 15); ic.setAttribute("width", 30); ic.setAttribute("height", 30); g.append(ic); }
+    else { const t = svg("text", {x: ix, y: iy}); t.textContent = it.label.slice(0, 2); g.append(t); }
     if (it.float) g.append(svg("circle", {cx: rpt(MID - 9, c)[0], cy: rpt(MID - 9, c)[1], r: 2.5, class: "radial-dot"}));  // marks the ones that can float
     svgNode.append(g); it.g = g; it.c = c;
   });
@@ -72,7 +73,7 @@ function pickRadial(at, sub) {
     radial.outer.replaceChildren();
     if (it?.float) for (const [k, text, a, b] of [[0, "เปิดเต็ม", it.c - 45, it.c], [1, "เปิดซ้อน", it.c, it.c + 45]]) {
       const g = svg("g", {class: "radial-sub", "data-sub": k}), [tx, ty] = rpt((MID + OUT) / 2 + 2, (a + b) / 2), t = svg("text", {x: tx, y: ty});
-      g.append(svg("path", {d: sector(MID + 4, OUT, a + .8, b - .8)})); t.textContent = text; g.append(t); radial.outer.append(g);
+      g.append(svg("path", {d: sector(MID + 4, OUT, a + .8, b - .8), class: "slice"})); t.textContent = text; g.append(t); radial.outer.append(g);
     }
   }
   radial.outer.querySelectorAll(".radial-sub").forEach(g => g.classList.toggle("on", Number(g.dataset.sub) === sub));
