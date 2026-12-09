@@ -97,3 +97,32 @@ button,input,textarea,select,dialog button,#editor button,.cal-nav button,summar
 /* Dialog footers: secondary left of primary, right-aligned; chips wrap from the left. */
 .dialog-foot{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--edge)}dialog .dialog-foot .command{width:auto;margin:0;text-align:center}dialog .dialog-foot .primary{background:var(--mint);color:var(--base);border-color:var(--mint);font-weight:650}dialog .dialog-foot .primary:hover:enabled{background:var(--text)}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .pdf-content:empty{display:none}
+
+/* HUD theme (default): navy glass, cyan instrument lines, coral alerts, pale title strips.
+   Classic dark (no class) and Classic light (.light) above stay available from Switch theme. */
+:root.hud{--base:#07121a;--side:#0a1923;--panel:#0e202c;--edge:#24465a;--control:#4d8aa6;--text:#d4ecf6;--sub:#8db5c7;--mint:#5ccbeb;--amber:#ff6f5b;--active:#123349;--scroll-thumb:#3d7590;
+  --mono:Consolas,"Cascadia Mono",Menlo,monospace;--glow:0 0 14px #5ccbeb40;--strip:linear-gradient(90deg,#8fb9cb,#6a97ab 70%,#3f6c80);
+  --brackets:linear-gradient(var(--mint),var(--mint)) 0 0/14px 1px no-repeat,linear-gradient(var(--mint),var(--mint)) 0 0/1px 14px no-repeat,linear-gradient(var(--mint),var(--mint)) 100% 0/14px 1px no-repeat,linear-gradient(var(--mint),var(--mint)) 100% 0/1px 14px no-repeat,linear-gradient(var(--mint),var(--mint)) 0 100%/14px 1px no-repeat,linear-gradient(var(--mint),var(--mint)) 0 100%/1px 14px no-repeat,linear-gradient(var(--mint),var(--mint)) 100% 100%/14px 1px no-repeat,linear-gradient(var(--mint),var(--mint)) 100% 100%/1px 14px no-repeat;
+  background:radial-gradient(ellipse at 50% -10%,#123447 0,var(--base) 65%) fixed}
+:root.hud :is(button,input,textarea,select,dialog,pre,summary,img,.card,.news-column,.view-screen,.note-menu){border-radius:2px}
+:root.hud #editor,:root.hud #zoombar{border-radius:2px}
+:root.hud header{background:linear-gradient(#0f2533,var(--side));border-bottom-color:#3d7590;box-shadow:0 1px 0 #5ccbeb1f}
+:root.hud :is(.tabs button,.sidehead,header #toolShelf,header #commands,.home-rail button,.heading small){font-family:var(--mono);text-transform:uppercase;letter-spacing:.1em}
+:root.hud .tabs button{font-size:13px}
+:root.hud .heading h1{font-family:var(--mono);font-weight:500;text-transform:uppercase;letter-spacing:.05em;text-shadow:var(--glow)}
+:root.hud .home-work h1{text-shadow:var(--glow)}
+:root.hud .current{box-shadow:inset 2px 0 0 var(--mint)}
+:root.hud .tabs .active{text-shadow:var(--glow)}
+:root.hud #board{background-image:linear-gradient(#5ccbeb12 1px,transparent 1px),linear-gradient(90deg,#5ccbeb12 1px,transparent 1px);background-size:40px 40px}
+:root.hud :is(.card,.news-column,#resumeProject){background:var(--brackets),var(--panel)}
+:root.hud .card:hover{box-shadow:var(--glow)}
+:root.hud :is(dialog,#editor){border-color:#3d7590;box-shadow:0 0 0 1px #000,0 20px 60px #000b,var(--glow)}
+:root.hud :is(dialog,#editor)>.windowhead{margin:-15px -15px 14px;padding:3px 4px 3px 12px;background:var(--strip);color:var(--base)}
+:root.hud .windowhead :is(h2,strong){font:600 12px/1.8 var(--mono);letter-spacing:.16em;text-transform:uppercase}
+:root.hud .windowhead button{background:transparent;border-color:transparent;color:var(--base);padding:0 9px}
+:root.hud .windowhead button:hover:enabled{background:#07121a2e;border-color:#07121a66}
+:root.hud .primary,:root.hud dialog .dialog-foot .primary{box-shadow:var(--glow)}
+:root.hud footer{border-top-color:#3d7590;text-transform:uppercase}
+:root.hud .note-swatches button{border-radius:50%}
+:root.hud .home-rail button{letter-spacing:.02em}
+:root.hud .sidehead{letter-spacing:.06em;gap:8px}

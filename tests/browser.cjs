@@ -44,6 +44,8 @@ async function main(){
     await p.click("#assist");assert.match(await p.locator("dialog textarea").first().inputValue(),/copper/i);
     await p.getByText("Add draft as note",{exact:true}).click();await p.click("#closeEditor");
     await p.keyboard.press("Control+k");await p.fill("dialog input","switch theme");await p.press("dialog input","Enter");
+    assert.equal(await p.locator("html").getAttribute("class"),"");assert.match(await p.textContent("#theme"),/Classic$/);
+    await p.keyboard.press("Control+k");await p.fill("dialog input","switch theme");await p.press("dialog input","Enter");
     assert.equal(await p.locator("html").getAttribute("class"),"light");
     await p.waitForFunction(()=>document.querySelector("#status").textContent==="Saved locally");await p.reload();await p.click("#resumeProject");
     await p.waitForSelector(".card");assert.equal(await p.locator(".card").count(),6);

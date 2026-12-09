@@ -14,7 +14,7 @@ const Vesper = (() => {
     p.objects.push(object("study","Aperture assembly","An exploded optical study. Follow the light path through the lens stack.",0,0),
       object("note","Material direction","Explore smoked glass, brushed titanium and a warm copper finish. Keep the optical path visible.",390,12),
       object("note","Next experiment","Compare the spacing between lens elements. Record the change in silhouette.",390,224));
-    return {rev:0,active:p.id,projects:[p],theme:"dark"};
+    return {rev:0,active:p.id,projects:[p],theme:"hud"};
   }
   function assert(ok,msg) { if(!ok) throw Error(msg); }
   const str = (s, max) => typeof s === "string" && s.length <= max;

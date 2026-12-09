@@ -115,7 +115,9 @@ function editor(){
 }
 function render(){
   const p=project(),canvas=p.view.tab==="canvas";
-  document.documentElement.classList.toggle("light",state.theme==="light");$("crumb").textContent=$("name").textContent=p.name;
+  const theme=state.theme==="light"||state.theme==="classic"?state.theme:"hud",root=document.documentElement;
+  root.classList.toggle("light",theme==="light");root.classList.toggle("hud",theme==="hud");$("theme").textContent="◐\u00a0 Theme · "+{hud:"HUD",classic:"Classic",light:"Classic light"}[theme];
+  $("crumb").textContent=$("name").textContent=p.name;
   $("projects").replaceChildren(...state.projects.map(item=>{const b=action("◇  "+item.name,()=>{if(!canLeave())return;state.active=item.id;opened=null;$("filter").value="";render();persist();});b.className=item.id===p.id?"current":"";return b;}));
   $("board").hidden=!canvas;$("library").hidden=p.view.tab!=="library";$("calendar").hidden=p.view.tab!=="calendar";$("calendarTab").classList.toggle("active",!$("calendar").hidden);if(!$("calendar").hidden)drawCalendar();$("canvasTab").classList.toggle("active",canvas);$("libTab").classList.toggle("active",p.view.tab==="library");
   $("world").replaceChildren(...p.objects.map(card));$("board").querySelector(".empty")?.remove();
@@ -152,7 +154,7 @@ $("delete").onclick=()=>{const o=selected();if(confirm("Delete “"+o.title+"”
 $("closeEditor").onclick=()=>choose(null);$("dock").onclick=()=>{project().view.dock=!project().view.dock;editor();persist();};
 $("newProject").onclick=newProject;$("canvasTab").onclick=()=>tab("canvas");$("libTab").onclick=()=>tab("library");$("filter").oninput=library;
 $("add").onclick=()=>addObject("note","Untitled note");$("plus").onclick=()=>zoom(1.2);$("minus").onclick=()=>zoom(1/1.2);$("fit").onclick=()=>fit();
-$("theme").onclick=()=>{state.theme=state.theme==="dark"?"light":"dark";render();persist();};
+$("theme").onclick=()=>{const order=["hud","classic","light"];state.theme=order[(Math.max(0,order.indexOf(state.theme))+1)%3];render();persist();};
 $("closeDialog").onclick=()=>$("dialog").close();
 
 function guarded(fn){return async(...args)=>{try{await fn(...args);}catch(e){message(e.message);alert(e.message);}};}
