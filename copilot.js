@@ -196,9 +196,80 @@ function routeCommand(text) {
       const match = step.match(pattern);
       if (match) return {intent, entity: step.slice(match[0].length).replace(/[?？]+$/u, "").trim()};
     }
+    const talk = talkIntent(step);
+    if (talk) return {intent: "talk", entity: talk};
     return keywordIntent(step) || {intent: "copilot", entity: step};
   });
 }
+
+// Small talk: whole short sentences only (optional lead-in and polite endings), so real commands never land here.
+// Checked in order; the reply in talkReply reads the user's own calendar, mood and news.
+const TALK_LEAD = "(?:(?:hey\\s+)?vesper|เวสเปอร์|วันนี้|ตอนนี้|ผม|ฉัน|เรา|คุณ|เธอ|นาย)";
+const TALK_END = "(?:\\s*(?:ครับ|คับ|ค่ะ|คะ|นะ|จ้า|จ๊ะ|จัง|เลย|หน่อย|มั้ย|ไหม|บ้าง|ล่ะ|vesper|เวสเปอร์|[?!？.]))*";
+const TALK = [
+  ["greet", "สวัสดี|หวัดดี|ดีจ้า|ดีครับ|ดีค่ะ|hello|hi|hey|good\\s+(?:morning|afternoon|evening)"],
+  ["mood", "(?:อารมณ์|รู้สึก)\\s*(?:ก็)?\\s*(ดีมาก|ดี|เฉย\\s?ๆ|เฉยๆ|แย่มาก|แย่)"],
+  ["tired", "(?:เหนื่อย|เครียด|ง่วง|ท้อ|เบื่อ|ไม่ไหว|หมดแรง|tired|stressed|exhausted)(?:\\s*(?:มาก|แล้ว|สุดๆ))*"],
+  ["date", "วันอะไร|วันที่เท่า(?:ไร|ไหร่)|วันที่อะไร|what\\s+day(?:\\s+is\\s+(?:it|today))?|what'?s\\s+the\\s+date"],
+  ["time", "กี่โมง(?:แล้ว)?|เวลาเท่า(?:ไร|ไหร่)|what\\s+time(?:\\s+is\\s+it)?"],
+  ["news", "(?:มี|ขอ|อ่าน)?\\s*(?:ข่าวอะไร|หัวข่าว|ข่าวล่าสุด|ข่าวเด่น)|what'?s\\s+(?:the\\s+)?news"],
+  ["today", "(?:มี)?(?:อะไร(?:ต้องทำ)?|นัด(?:อะไร)?|งานอะไร|ตาราง(?:วันนี้)?|แผน(?:วันนี้)?)|what'?s\\s+(?:on\\s+)?(?:today|my\\s+day)"],
+  ["thanks", "ขอบคุณ(?:มาก)?|ขอบใจ|thanks?(?:\\s+you)?|thx"],
+  ["praise", "เก่ง(?:มาก)?|เยี่ยม(?:มาก)?|สุดยอด|good\\s+job|nice|great"],
+  ["help", "(?:ทำ|ช่วย|สั่ง|ใช้)อะไรได้|what\\s+can\\s+you\\s+do|help"],
+  ["who", "(?:เป็น)?ใคร|ชื่ออะไร|who\\s+are\\s+you|what'?s\\s+your\\s+name"],
+  ["bye", "ฝันดี|ราตรีสวัสดิ์|บาย(?:\\s?ๆ)?|ไปก่อน|good\\s*night|bye"]
+].map(([key, body]) => [key, new RegExp(`^(?:${TALK_LEAD}\\s*)*(?:${body})${TALK_END}\\s*$`, "iu")]);
+const MOOD_WORDS = {แย่มาก: 1, แย่: 2, เฉย: 3, ดี: 4, ดีมาก: 5};
+
+// "talk key", or "mood:N" for a mood sentence; null when the step is not small talk.
+function talkIntent(step) {
+  for (const [key, pattern] of TALK) {
+    const m = step.trim().match(pattern);
+    if (m) return key === "mood" ? "mood:" + MOOD_WORDS[m[1].replace(/\s?ๆ/u, "")] : key;
+  }
+  return null;
+}
+
+const pickOne = list => list[Math.floor(Math.random() * list.length)];
+// Today's not-done Vesper tasks plus Google Calendar events, soonest first; next is the first still ahead.
+function todayPlan() {
+  const now = new Date(), min = now.getHours() * 60 + now.getMinutes(), day = localDay();
+  const mine = (project().events || []).filter(e => e.date === day && !e.done && !e.brk).map(e => ({title: e.title, start: e.start}));
+  const google = alertStore("events", []).filter(e => !e.allDay && dayKey(new Date(e.start)) === day)
+    .map(e => { const d = new Date(e.start); return {title: e.title, start: d.getHours() * 60 + d.getMinutes()}; });
+  const all = [...mine, ...google].sort((a, b) => (a.start ?? 1e9) - (b.start ?? 1e9));
+  return {all, next: all.find(e => e.start != null && e.start >= min)};
+}
+const planLine = ({all, next}) => !all.length ? "วันนี้ยังไม่มีนัดหรืองานในตารางครับ"
+  : "วันนี้มี " + all.length + " รายการ" + (next ? " ถัดไปคือ " + next.title + " ตอน " + E.hm(next.start) : " ที่ลงเวลาไว้ผ่านไปหมดแล้ว");
+
+function talkReply(key) {
+  const h = new Date().getHours(), plan = todayPlan();
+  if (key.startsWith("mood:")) {
+    const level = +key.slice(5), today = dayKey(new Date());
+    if (moodOf(moodData(), today) !== level) setMood(today, level);  // setMood clears on a repeat pick
+    return "บันทึกอารมณ์วันนี้ว่า " + MOOD_NAMES[level - 1] + " แล้วครับ" + (level >= 4 ? " ดีใจด้วยครับ" : level <= 2 ? " ถ้าอยากเล่าอะไร จดไว้ในเล่มได้นะครับ" : "");
+  }
+  switch (key) {
+    case "greet": return (h < 5 ? "ดึกแล้วนะครับ" : h < 12 ? "สวัสดีตอนเช้าครับ" : h < 17 ? "สวัสดีตอนบ่ายครับ" : h < 21 ? "สวัสดีตอนเย็นครับ" : "สวัสดีครับ ดึกแล้วนะ") + " " + planLine(plan);
+    case "today": return plan.all.length ? planLine(plan) + " ทั้งหมดมี " + plan.all.map(e => (e.start == null ? "" : E.hm(e.start) + " ") + e.title).join(", ") : planLine(plan);
+    case "time": return "ตอนนี้ " + new Intl.DateTimeFormat("th-TH", {hour: "2-digit", minute: "2-digit"}).format(new Date()) + " น. ครับ";
+    case "date": return "วันนี้" + new Intl.DateTimeFormat("th-TH", {dateStyle: "full"}).format(new Date()) + "ครับ";
+    case "tired": return pickOne(["พักหน่อยไหมครับ", "เหนื่อยก็พักก่อนนะครับ", "หายใจลึกๆ ก่อนครับ"]) + " " + (plan.next ? "นัดถัดไป " + E.hm(plan.next.start) + " ยังพอมีเวลา" : "วันนี้ไม่มีนัดแล้ว พักได้เต็มที่") + " ถ้าอยากบันทึก พูดว่า รู้สึกแย่ ได้เลยครับ";
+    case "news": {
+      const rows = newsArchive().filter(r => r.key === category).sort((a, b) => b.date - a.date).slice(0, 3);
+      return rows.length ? "ข่าว" + newsNames[category] + "ล่าสุด " + rows.map((r, i) => (i + 1) + ". " + r.title).join(" ") : "ยังไม่มีข่าวในเครื่องครับ เปิดหน้า Home ให้โหลดข่าวก่อนนะครับ";
+    }
+    case "thanks": return pickOne(["ยินดีครับ", "ด้วยความยินดีครับ", "ได้เสมอครับ"]);
+    case "praise": return pickOne(["ขอบคุณครับ", "ดีใจที่ช่วยได้ครับ", "เขินเลยครับ"]);
+    case "help": return "ลองพูดว่า วันนี้มีอะไรบ้าง, มีข่าวอะไรบ้าง, จัดตาราง อ่านหนังสือ 30 นาที, หาข้อมูล ดาวอังคาร, จดโน้ต ไอเดีย, เปิดเพลง lofi หรือ รู้สึกดี ก็ได้ครับ";
+    case "who": return "ผมชื่อ Vesper ครับ ผู้ช่วยที่ทำงานอยู่ในเครื่องนี้ ดูตาราง ข่าว อารมณ์ และสั่งงานในแอปให้ได้ครับ";
+    case "bye": return h >= 20 || h < 5 ? "ฝันดีครับ พรุ่งนี้เจอกัน" : "แล้วเจอกันครับ";
+  }
+  return "";
+}
+const NOT_UNDERSTOOD = "ยังไม่เข้าใจครับ ลองพูดว่า วันนี้มีอะไรบ้าง, มีข่าวอะไรบ้าง หรือ ทำอะไรได้บ้าง";
 
 // A message with one clear way out.
 function notice(title, text) {
@@ -270,6 +341,9 @@ async function runCommand(input) {
         const found = voices.filter(v => v.id === entity || key(v.name) === key(entity));
         if (found.length !== 1) throw Error((found.length ? "มีหลายเสียงชื่อ " : "ไม่พบเสียงชื่อ ") + entity + " ใน VoiceStudio · เสียงที่มี: " + (voices.map(v => v.name).join(", ") || "ยังไม่มีเสียงโคลน"));
         reply = useVoice(found[0]);
+      } else if (intent === "talk") {
+        reply = talkReply(entity);
+        voiceLine(reply, 12000);  // typed small talk has no speech, so the answer shows under the prompt
       } else if (intent === "schedule") {
         reply = scheduleToday(topic);
       } else if (intent === "play") {
@@ -408,7 +482,8 @@ async function voiceCommand(button) {
     text = (text || "").trim();
     if (!text) return voiceLine("");
     if ($("homePrompt")) $("homePrompt").value = text.slice(0, 256);
-    const reply = await runCommand(text);
+    // Spoken words that match nothing get a hint instead of opening Project copilot; typed text still opens it.
+    const steps = routeCommand(text), reply = steps.every(st => st.intent === "copilot") ? NOT_UNDERSTOOD : await runCommand(text);
     voiceLine("READY · " + (reply || text), 6000);
     speak(reply);
   };
@@ -448,4 +523,4 @@ async function voiceCommand(button) {
   }
 }
 
-if (typeof module !== "undefined") module.exports = {copilotResult, findItems, routeCommand, siteLink};
+if (typeof module !== "undefined") module.exports = {copilotResult, findItems, routeCommand, siteLink, talkIntent};

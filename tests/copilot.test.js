@@ -87,3 +87,21 @@ test("keyword intents (Adapt style) find vocabulary anywhere and keep the rest a
   assert.deepEqual(routeCommand("จดโน๊ต ซื้อนม"), [{intent:"note",entity:"ซื้อนม"}]);
   assert.deepEqual(routeCommand("เสื้อสีขาว"), [{intent:"copilot",entity:"เสื้อสีขาว"}], "ขาว is not ข่าว");
 });
+test("small talk is recognised only as a whole short sentence", () => {
+  const {routeCommand} = require("../copilot.js");
+  const talk = t => routeCommand(t).map(s => s.intent === "talk" ? s.entity : s.intent).join();
+  assert.equal(talk("สวัสดีครับ"), "greet");
+  assert.equal(talk("วันนี้มีอะไรบ้าง"), "today");
+  assert.equal(talk("กี่โมงแล้ว"), "time");
+  assert.equal(talk("วันนี้วันอะไร"), "date");
+  assert.equal(talk("วันนี้เหนื่อยจัง"), "tired");
+  assert.equal(talk("วันนี้อารมณ์ดีมาก"), "mood:5");
+  assert.equal(talk("รู้สึกเฉย ๆ"), "mood:3");
+  assert.equal(talk("มีข่าวอะไรบ้าง"), "news");
+  assert.equal(talk("what can you do?"), "help");
+  // Real commands keep their own intent.
+  assert.equal(talk("ข่าวการเงิน"), "news");
+  assert.equal(talk("หาข้อมูล ความเหนื่อย"), "wiki");
+  assert.equal(talk("จดโน้ต สวัสดี"), "note");
+  assert.equal(talk("ดีใจ"), "copilot");
+});
