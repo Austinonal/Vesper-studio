@@ -81,6 +81,9 @@ Vesper View เล่นคลิปไม่ได้ทุกคลิปต�
 (ฟีดที่ใช้อยู่: ไทย https://www.thairath.co.th/rss/news , https://www.matichon.co.th/region/feed · โลก https://feeds.bbci.co.uk/news/world/rss.xml
  เกาหลี https://en.yna.co.kr/RSS/national.xml , https://www.koreatimes.co.kr/www/rss/nation.xml , https://world.kbs.co.kr/rss/rss_news.htm?lang=e
  ญี่ปุ่น https://japantoday.com/feed , https://www.japantimes.co.jp/feed/ , https://english.kyodonews.net/rss/all.xml
+ ต่างประเทศเพิ่ม https://www.theguardian.com/world/rss , https://www.aljazeera.com/xml/rss/all.xml
+ การเงิน https://www.cnbc.com/id/100003114/device/rss/rss.html , https://feeds.content.dowjones.io/public/rss/mw_topstories , https://finance.yahoo.com/news/rssindex , https://www.theguardian.com/uk/business/rss
+ NewJeans https://news.google.com/rss/search?q=NewJeans&hl=en-US&gl=US&ceid=US:en
  ถ้าขึ้น "โหลดไม่ได้: ชื่อสำนัก" แปลว่าเฉพาะสำนักนั้นเสีย)
 ช่วยแก้ หรือเปลี่ยนไปใช้ฟีดอื่นที่ใช้ได้
 ```

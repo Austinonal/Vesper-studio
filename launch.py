@@ -226,12 +226,20 @@ NEWS_FEEDS = {  # keep in step with `sources` in home.js: api/news/<tab><index>
     'api/news/th0': 'https://www.thairath.co.th/rss/news',
     'api/news/th1': 'https://www.matichon.co.th/region/feed',
     'api/news/world0': 'https://feeds.bbci.co.uk/news/world/rss.xml',
+    'api/news/world1': 'https://www.theguardian.com/world/rss',
+    'api/news/world2': 'https://www.aljazeera.com/xml/rss/all.xml',
     'api/news/kr0': 'https://en.yna.co.kr/RSS/national.xml',
     'api/news/kr1': 'https://www.koreatimes.co.kr/www/rss/nation.xml',
     'api/news/kr2': 'https://world.kbs.co.kr/rss/rss_news.htm?lang=e',
     'api/news/jp0': 'https://japantoday.com/feed',
     'api/news/jp1': 'https://www.japantimes.co.jp/feed/',
     'api/news/jp2': 'https://english.kyodonews.net/rss/all.xml',
+    'api/news/fin0': 'https://www.cnbc.com/id/100003114/device/rss/rss.html',
+    'api/news/fin1': 'https://feeds.content.dowjones.io/public/rss/mw_topstories',
+    'api/news/fin2': 'https://finance.yahoo.com/news/rssindex',
+    'api/news/fin3': 'https://www.theguardian.com/uk/business/rss',
+    'api/news/nj0': 'https://news.google.com/rss/search?q=NewJeans&hl=en-US&gl=US&ceid=US:en',
+    'api/news/nj1': 'https://news.google.com/rss/search?q=NewJeans&hl=th&gl=TH&ceid=TH:th',
 }
 
 

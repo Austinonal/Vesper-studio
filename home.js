@@ -3,17 +3,26 @@
 const sources={
   th:[{feed:"https://www.thairath.co.th/rss/news",site:"https://www.thairath.co.th/news",name:"ไทยรัฐ",host:/^www\.thairath\.co\.th$/},
     {feed:"https://www.matichon.co.th/region/feed",site:"https://www.matichon.co.th/region",name:"มติชน",host:/^www\.matichon\.co\.th$/,path:/^\/region\//}],
-  world:[{feed:"https://feeds.bbci.co.uk/news/world/rss.xml",site:"https://www.bbc.com/news/world",name:"BBC News",host:/^(www\.)?bbc\.(com|co\.uk)$/}],
+  world:[{feed:"https://feeds.bbci.co.uk/news/world/rss.xml",site:"https://www.bbc.com/news/world",name:"BBC News",host:/^(www\.)?bbc\.(com|co\.uk)$/},
+    {feed:"https://www.theguardian.com/world/rss",site:"https://www.theguardian.com/world",name:"The Guardian",host:/^www\.theguardian\.com$/},
+    {feed:"https://www.aljazeera.com/xml/rss/all.xml",site:"https://www.aljazeera.com/news/",name:"Al Jazeera",host:/^www\.aljazeera\.com$/}],
   kr:[{feed:"https://en.yna.co.kr/RSS/national.xml",site:"https://en.yna.co.kr/national/index",name:"Yonhap",host:/^en\.yna\.co\.kr$/,path:/^\/view\//},
     {feed:"https://www.koreatimes.co.kr/www/rss/nation.xml",site:"https://www.koreatimes.co.kr",name:"The Korea Times",host:/^www\.koreatimes\.co\.kr$/},
     {feed:"https://world.kbs.co.kr/rss/rss_news.htm?lang=e",site:"https://world.kbs.co.kr/service/news_list.htm?lang=e",name:"KBS World",host:/^world\.kbs\.co\.kr$/}],
   jp:[{feed:"https://japantoday.com/feed",site:"https://japantoday.com/category/national",name:"Japan Today",host:/^japantoday\.com$/,path:/^\/category\//},
     {feed:"https://www.japantimes.co.jp/feed/",site:"https://www.japantimes.co.jp/news/",name:"The Japan Times",host:/^www\.japantimes\.co\.jp$/},
-    {feed:"https://english.kyodonews.net/rss/all.xml",site:"https://english.kyodonews.net",name:"Kyodo News",host:/^english\.kyodonews\.net$/}]
+    {feed:"https://english.kyodonews.net/rss/all.xml",site:"https://english.kyodonews.net",name:"Kyodo News",host:/^english\.kyodonews\.net$/}],
+  fin:[{feed:"https://www.cnbc.com/id/100003114/device/rss/rss.html",site:"https://www.cnbc.com/world-markets/",name:"CNBC",host:/^www\.cnbc\.com$/},
+    {feed:"https://feeds.content.dowjones.io/public/rss/mw_topstories",site:"https://www.marketwatch.com",name:"MarketWatch",host:/^www\.marketwatch\.com$/},
+    {feed:"https://finance.yahoo.com/news/rssindex",site:"https://finance.yahoo.com/news/",name:"Yahoo Finance",host:/^finance\.yahoo\.com$/},
+    {feed:"https://www.theguardian.com/uk/business/rss",site:"https://www.theguardian.com/business",name:"The Guardian",host:/^www\.theguardian\.com$/}],
+  // Google News search gathers NewJeans stories from every outlet; its links go through news.google.com.
+  nj:[{feed:"https://news.google.com/rss/search?q=NewJeans&hl=en-US&gl=US&ceid=US:en",site:"https://news.google.com/search?q=NewJeans",name:"Google News",host:/^news\.google\.com$/,path:/^\/rss\/articles\//},
+    {feed:"https://news.google.com/rss/search?q=NewJeans&hl=th&gl=TH&ceid=TH:th",site:"https://news.google.com/search?q=NewJeans&hl=th",name:"Google News",host:/^news\.google\.com$/,path:/^\/rss\/articles\//}]
 };
 const bundledNews={"th": {"at": 1796629890000, "rows": [{"title": "ชาวบ้าน เล่า นาทีกระสุนข้ามแดน เด็ก 14 ถูกลูกหลง ทหารลงตรวจ พบกระสุนตกใส่โรงเรียน-บ้านชาวบ้าน", "url": "https://www.matichon.co.th/region/news_6005707", "date": 1796629890000}, {"title": "เร่งสูบน้ำกู้ เรือบรรทุกก๊าซแอมโมเนียเกยหินโสโครกเกาะพะลวย", "url": "https://www.matichon.co.th/region/news_6005703", "date": 1796628807000}, {"title": "รถตู้พาแรงงานเมียนมาต่อพาสปอร์ต เบรกแตก เสียหลักพุ่งชนต้นไม้ ดับ 2 เจ็บ 12", "url": "https://www.matichon.co.th/region/news_6005678", "date": 1796626699000}, {"title": "ผู้ว่าฯตาก นำทีมมอบเงินช่วยเด็ก 14 ถูกลูกหลงสู้รบเมียนมา มอบรพ.-สสจ.ดูแลอย่างดี", "url": "https://www.matichon.co.th/region/news_6005604", "date": 1796624515000}, {"title": "เชียงรายเร่งหาแหล่งน้ำดิบใหม่ 2 พื้นที่ ทุ่มงบกว่า 1,910 ล้าน ย้ายระบบผลิตประปาหนีน้ำปนเปื้อน", "url": "https://www.matichon.co.th/region/news_6005560", "date": 1796622919000}]}, "world": {"at": 1796629317000, "rows": [{"title": "Eisenkot says he has formed a government to replace Netanyahu as Israeli PM", "url": "https://www.bbc.co.uk/news/articles/c6z9d0gqe2pno?at_medium=RSS&at_campaign=rss", "date": 1796607152000}, {"title": "Zelensky warns UK that Russia 'hates you'", "url": "https://www.bbc.co.uk/news/articles/crwy4j7yvw4do?at_medium=RSS&at_campaign=rss", "date": 1796629317000}, {"title": "Fighter jet downed near Hormuz was 'friendly fire' incident, US military says", "url": "https://www.bbc.co.uk/news/articles/cje39dnq1lplo?at_medium=RSS&at_campaign=rss", "date": 1796604321000}, {"title": "New 23-hour-a-day Wall Street trading kicks off in Asia", "url": "https://www.bbc.co.uk/news/articles/cm7025epy6n3o?at_medium=RSS&at_campaign=rss", "date": 1796617500000}, {"title": "New Yorkers march to honour immigrant chef killed in subway attack", "url": "https://www.bbc.co.uk/news/articles/cr782l5pwg94o?at_medium=RSS&at_campaign=rss", "date": 1796575533000}]}, "kr": {"at": 1796634883000, "rows": [{"url": "https://en.yna.co.kr/view/AEN20261207007851315", "title": "(LEAD) Lee says capital region alone cannot meet growing travel demand for S. Korea", "date": 1796634883000}, {"url": "https://en.yna.co.kr/view/AEN20261207009400315", "title": "New Army chief visits front-line unit to inspect military readiness", "date": 1796631750000}, {"url": "https://en.yna.co.kr/view/AEN20261207008300315", "title": "S. Korea seeks stronger Chinese efforts to curb illegal fishing in Yellow Sea", "date": 1796630912000}, {"url": "https://en.yna.co.kr/view/AEN20261207006900320", "title": "S. Korea issues guidelines to curb AI-aided cheating on public recruitment exams", "date": 1796630401000}, {"url": "https://en.yna.co.kr/view/AEN20261207008500315", "title": "Yonhap News Summary", "date": 1796630400000}]}, "jp": {"at": 1796629163000, "rows": [{"url": "https://japantoday.com/category/crime/Man-arrested-on-suspicion-of-murder-after-allegedly-drowning-74-year-old-father-in-bathtub", "title": "Man arrested on suspicion of murder after allegedly drowning 74-year-old father in bathtub", "date": 1796629163000}, {"url": "https://japantoday.com/category/national/china-coast-guard-expels-japanese-fishing-boat-from-disputed-waters-says-xinhua", "title": "China coast guard expels Japanese fishing boat from disputed waters, says Xinhua", "date": 1796628965000}, {"url": "https://japantoday.com/category/politics/u.s.-denied-japan-call-for-approval-to-boost-patriot-missile-output-report", "title": "U.S. denies Japan call for approval to boost Patriot missile output: report", "date": 1796628907000}, {"url": "https://japantoday.com/category/national/update2-christel-takigawa-defense-chief%27s-wife-injures-2-in-parking-lot-accident", "title": "Christel Takigawa, defense chief's wife, injures 2 in parking lot accident", "date": 1796594831000}, {"url": "https://japantoday.com/category/crime/u.s.-marine-arrested-in-okinawa-for-allegedly-driving-under-influence", "title": "U.S. Marine arrested in Okinawa for allegedly driving under influence", "date": 1796592308000}]}};
-const newsTabs=[["thaiNews","th"],["worldNews","world"],["koreaNews","kr"],["japanNews","jp"]];
-const newsNames={th:"ไทย",world:"ต่างประเทศ",kr:"เกาหลีใต้",jp:"ญี่ปุ่น"};
+const newsTabs=[["thaiNews","th"],["worldNews","world"],["koreaNews","kr"],["japanNews","jp"],["financeNews","fin"],["newjeansNews","nj"]];
+const newsNames={th:"ไทย",world:"ต่างประเทศ",kr:"เกาหลีใต้",jp:"ญี่ปุ่น",fin:"การเงิน",nj:"NewJeans"};
 let category="th", generationNews=0, lastAttempt=0;
 function stored(key){try{return JSON.parse(localStorage.getItem("vesper.news."+key));}catch{return null;}}
 function storeNews(key,value){try{localStorage.setItem("vesper.news."+key,JSON.stringify(value));}catch{}}
@@ -56,7 +65,8 @@ function storyRow(row,showDay,redraw){
 // The column shows today's headlines for the tab (scroll for earlier ones); before any arrive today, the latest five.
 function listNews(key){
   const pool=newsArchive().filter(r=>r.key===key),rows=(pool.length?pool:(bundledNews[key]?.rows||[]).map(r=>({...r,key}))).filter(r=>storySource(r.url,key)&&Number.isFinite(r.date)).sort((a,b)=>b.date-a.date),today=rows.filter(r=>newsDay(r.date)===newsDay(Date.now()));
-  $("stories").replaceChildren(...(today.length?today:rows.slice(0,5)).map(r=>storyRow(r,!today.length,()=>listNews(key))));
+  const latest=today.length?today:rows.filter(r=>rows[0]&&newsDay(r.date)===newsDay(rows[0].date));  // no headline yet today: the newest day in full
+  $("stories").replaceChildren(...latest.map(r=>storyRow(r,!today.length,()=>listNews(key))));
 }
 async function refreshFeed(force=false){
   const key=category,list=sources[key],token=++generationNews,at=stored("fetched")?.[key];
@@ -71,7 +81,7 @@ async function refreshFeed(force=false){
     if(!response.ok)throw Error("Feed unavailable");
     return parseNews(await response.text(),key);
   }));
-  const rows=results.flatMap(r=>r.status==="fulfilled"?r.value:[]),missed=list.filter((s,i)=>results[i].status==="rejected").map(s=>s.name),now=Date.now();
+  const rows=results.flatMap(r=>r.status==="fulfilled"?r.value:[]),missed=[...new Set(list.filter((s,i)=>results[i].status==="rejected").map(s=>s.name))],now=Date.now();
   if(rows.length){rememberNews(rows,key);storeNews("fetched",{...stored("fetched"),[key]:now});}
   if(token!==generationNews)return;
   listNews(key);

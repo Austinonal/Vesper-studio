@@ -14,7 +14,9 @@ const rss=items=>"<rss><channel>"+items.map(([title,link,date])=>"<item><title>"
     "www.koreatimes.co.kr":rss([["Korea Times fixture","https://www.koreatimes.co.kr/southkorea/1",hourAgo]]),
     "japantoday.com":'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Japan fixture</title><link href="https://japantoday.com/category/business/x"/><updated>'+now.toISOString()+'</updated></entry></feed>',
     "www.japantimes.co.jp":rss([["Japan Times fixture","https://www.japantimes.co.jp/news/1",now]]),
-    "english.kyodonews.net":rss([["Kyodo fixture","https://english.kyodonews.net/news/1",hourAgo]])
+    "english.kyodonews.net":rss([["Kyodo fixture","https://english.kyodonews.net/news/1",hourAgo]]),
+    "www.cnbc.com":rss([["Markets fixture","https://www.cnbc.com/2026/12/09/stocks.html",now]]),
+    "news.google.com":rss([["NewJeans fixture - Soompi","https://news.google.com/rss/articles/CBMiAbc?oc=5",now],["Not an article","https://news.google.com/topics/x",now]])
   };
   await p.route(/^https:\/\//,route=>{
     const body=feeds[new URL(route.request().url()).hostname];
@@ -31,6 +33,10 @@ const rss=items=>"<rss><channel>"+items.map(([title,link,date])=>"<item><title>"
   await p.click("#japanNews");await p.getByText("Kyodo fixture").waitFor();assert.equal(await p.locator("#stories article").count(),3);
   await p.locator("#stories .like").first().click();
   assert.equal(await p.locator("#stories .like").first().getAttribute("aria-pressed"),"true");
+  await p.click("#financeNews");await p.getByText("Markets fixture").waitFor();
+  assert.match(await p.locator("#newsStatus").innerText(),/โหลดไม่ได้: MarketWatch, Yahoo Finance, The Guardian/);
+  await p.click("#newjeansNews");await p.getByText("NewJeans fixture - Soompi").waitFor();
+  assert.deepEqual(await p.locator("#stories a").allInnerTexts(),["NewJeans fixture - Soompi"],"two Google News queries merge into one story");
   await p.click("#worldNews");await p.getByText("World fixture").waitFor();
   offline=true;await p.click("#refreshNews");await p.getByText(/แสดงชุดที่เก็บไว้/).waitFor();assert.equal(await p.locator("#stories a").innerText(),"World fixture");
   await p.click("#newsArchive");await p.getByText("Japan fixture").waitFor();
