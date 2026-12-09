@@ -1,0 +1,93 @@
+// Pantip: a full page on Home to search Pantip (opens pantip.com) and keep topics you want to read again.
+// Nothing is fetched from Pantip; the topic list is only what you saved, kept in this browser.
+const PANTIP_ROOMS = [["chalermthai", "เฉลิมไทย"], ["rajdumnern", "ราชดำเนิน"], ["blueplanet", "บลูแพลนเน็ต"], ["food", "ก้นครัว"], ["siam", "สยามสแควร์"], ["mbk", "มาบุญครอง"], ["sinthorn", "สินธร"], ["klaibann", "ไกลบ้าน"]];
+const pantipState = {view: "all"};
+
+function pantipSaved() {
+  try { return (JSON.parse(localStorage.getItem("vesper.pantip.saved")) || []).filter(t => /^\d{5,10}$/.test(t?.id) && typeof t.title === "string"); } catch { return []; }
+}
+function storePantip(list) {
+  try { localStorage.setItem("vesper.pantip.saved", JSON.stringify(list)); return true; } catch { message("บันทึกไม่ได้ · พื้นที่ในเบราว์เซอร์เต็ม"); return false; }
+}
+const pantipOpen = url => openLink(url).catch(e => message(e.message));
+const roomName = slug => PANTIP_ROOMS.find(([s]) => s === slug)?.[1] || "";
+
+function pantipPage() {
+  document.body.classList.add("at-pantip");
+  $("railPantip").setAttribute("aria-current", "page");
+  let page = $("pantipPage");
+  if (!page) { page = el("section", "pantip"); page.id = "pantipPage"; page.setAttribute("aria-labelledby", "pantipTitle"); $("homePage").append(page); }
+  page.hidden = false;
+  paintPantip();
+  $("pantipQuery").focus();
+}
+function closePantip() {
+  document.body.classList.remove("at-pantip");
+  $("railPantip")?.removeAttribute("aria-current");
+  if ($("pantipPage")) $("pantipPage").hidden = true;
+}
+
+function paintPantip() {
+  const page = $("pantipPage"), head = el("div", "pantip-head"), title = el("h1", "", "Pantip");
+  title.id = "pantipTitle";
+  head.append(el("small", "", "PANTIP · ค้นกระทู้และเก็บไว้อ่าน"), title);
+
+  const query = field("", 200), go = el("button", "command primary", "ค้นในพันทิป"), search = el("form", "input-row");
+  query.id = "pantipQuery"; query.type = "search"; query.placeholder = "เช่น รีวิวมือถือ หรือ เที่ยวญี่ปุ่นครั้งแรก";
+  search.append(label("ค้นหา · เปิดผลบน pantip.com", query), go);
+  search.onsubmit = e => {
+    e.preventDefault();
+    const q = query.value.trim();
+    if (!q) return query.focus();
+    pantipOpen("https://pantip.com/search?q=" + encodeURIComponent(q));
+  };
+  const rooms = el("div", "chips");
+  rooms.setAttribute("role", "group"); rooms.setAttribute("aria-label", "ห้องในพันทิป");
+  rooms.append(...PANTIP_ROOMS.map(([slug, name]) => action(name, () => pantipOpen("https://pantip.com/forum/" + slug))), action("หน้าแรกพันทิป ↗", () => pantipOpen("https://pantip.com/")));
+
+  const link = field("", 300), name = field("", 160), room = el("select"), keep = el("button", "command", "เก็บกระทู้"), add = el("form", "pantip-add"), note = el("p", "alert-note");
+  link.id = "pantipLink"; link.type = "url"; link.placeholder = "https://pantip.com/topic/43000000";
+  name.placeholder = "ชื่อกระทู้ (ไม่ใส่ก็ได้)";
+  room.append(new Option("ไม่ระบุห้อง", ""), ...PANTIP_ROOMS.map(([slug, label]) => new Option(label, slug)));
+  note.setAttribute("role", "status");
+  add.append(label("ลิงก์กระทู้", link), label("ชื่อกระทู้", name), label("ห้อง", room), keep);
+  add.onsubmit = e => {
+    e.preventDefault();
+    const id = link.value.trim().match(/^https?:\/\/(?:m\.)?pantip\.com\/topic\/(\d{5,10})(?:[/?#]|$)/)?.[1];
+    if (!id) { note.textContent = "ใช้ลิงก์กระทู้ของพันทิป เช่น https://pantip.com/topic/43000000"; return link.focus(); }
+    const list = pantipSaved();
+    if (list.some(t => t.id === id)) { note.textContent = "กระทู้นี้อยู่ในคลังแล้ว"; return; }
+    list.unshift({id, title: name.value.trim() || "กระทู้ " + id, room: room.value, liked: false, at: Date.now()});
+    if (storePantip(list)) { pantipState.view = "all"; paintPantip(); $("pantipNote").textContent = "เก็บแล้ว"; }
+  };
+
+  const saved = pantipSaved(), used = PANTIP_ROOMS.filter(([slug]) => saved.some(t => t.room === slug));
+  if (!["all", "liked", ...used.map(([s]) => s)].includes(pantipState.view)) pantipState.view = "all";
+  const tabs = segTabs("กรองคลังกระทู้", [["all", "ทั้งหมด " + saved.length], ["liked", "♥ ถูกใจ"], ...used], pantipState.view, v => { pantipState.view = v; paintPantip(); });
+  const shown = saved.filter(t => pantipState.view === "all" || (pantipState.view === "liked" ? t.liked : t.room === pantipState.view));
+  const list = el("ul", "pantip-list");
+  list.append(...shown.map(t => {
+    const row = el("li"), open = el("a", "", t.title), meta = el("small", "", ["#" + t.id, roomName(t.room), "เก็บเมื่อ " + newsDate(t.at)].filter(Boolean).join(" · "));
+    open.href = "https://pantip.com/topic/" + t.id; open.target = "_blank"; open.rel = "noopener noreferrer";
+    open.onclick = e => { e.preventDefault(); pantipOpen(open.href); };
+    const like = el("button", "like", t.liked ? "♥" : "♡"), drop = el("button", "pantip-drop", "ลบ");
+    like.setAttribute("aria-pressed", String(!!t.liked)); like.setAttribute("aria-label", (t.liked ? "เลิกถูกใจ " : "ถูกใจ ") + t.title);
+    drop.setAttribute("aria-label", "ลบ " + t.title);
+    const change = fn => { const all = pantipSaved(), i = all.findIndex(x => x.id === t.id); if (i >= 0) { fn(all, i); if (storePantip(all)) paintPantip(); } };
+    like.onclick = () => change((all, i) => { all[i].liked = !all[i].liked; });
+    drop.onclick = () => confirm("ลบกระทู้นี้ออกจากคลัง?") && change((all, i) => all.splice(i, 1));
+    const text = el("div");
+    text.append(open, meta);
+    row.append(like, text, drop);
+    return row;
+  }));
+  const empty = el("p", "empty", saved.length ? "ยังไม่มีกระทู้ในหมวดนี้" : "ยังไม่มีกระทู้ที่เก็บไว้ · ค้นในพันทิป เจอกระทู้ที่ชอบแล้วคัดลอกลิงก์มาวางด้านบน");
+  note.id = "pantipNote";
+
+  page.replaceChildren(head, search, rooms,
+    el("h2", "", "คลังกระทู้"), add, note, tabs, shown.length ? list : empty,
+    el("p", "alert-hint", "Vesper ไม่ได้ดึงข้อมูลจากพันทิป ผลค้นหาและกระทู้เปิดในเบราว์เซอร์ · คลังเก็บไว้ในเครื่องนี้เท่านั้น"));
+}
+
+$("railPantip").onclick = pantipPage;
+for (const id of ["railHome", "goHome", "railWorkspaces", "railCalendar", "railLibrary"]) $(id)?.addEventListener("click", closePantip);

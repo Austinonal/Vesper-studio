@@ -21,8 +21,8 @@ const opened=[];
     });
     await p.route(/^https:/,route=>route.abort());
     await p.goto("http://localhost/");
-    // Trace sits between Vesper View and Alerts on the home rail.
-    assert.deepEqual(await p.$$eval(".home-rail button",b=>b.map(x=>x.id).slice(-3)),["quickView","railTrace","railAlerts"]);
+    // Trace sits after Vesper View; Pantip comes next, then Alerts.
+    assert.deepEqual(await p.$$eval(".home-rail button",b=>b.map(x=>x.id).slice(-4)),["quickView","railTrace","railPantip","railAlerts"]);
     await p.click("#railTrace");
     await p.getByLabel("ชื่อผู้ใช้ที่จะตามหา").fill("bad name");await p.getByRole("button",{name:"ค้นหา"}).click();
     assert.match(await p.locator("#traceLine").innerText(),/ใช้ได้เฉพาะ/);
