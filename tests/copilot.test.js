@@ -65,3 +65,16 @@ test("named sites open in the browser, with an optional search", () => {
   assert.equal(siteLink("gmail", "invoice").url, "https://mail.google.com/mail/u/0/#search/invoice");
   assert.deepEqual(siteLink("google calendar meeting"), {label:"Google Calendar", query:"", url:"https://calendar.google.com/"});
 });
+
+test("keyword intents (Adapt style) find vocabulary anywhere and keep the rest as the entity", () => {
+  const {routeCommand} = require("../copilot.js");
+  assert.deepEqual(routeCommand("ช่วยหาข่าวการเงินหน่อย"), [{intent:"news",entity:"",topic:"fin"}]);
+  assert.deepEqual(routeCommand("show me NewJeans news"), [{intent:"news",entity:"",topic:"nj"}]);
+  assert.deepEqual(routeCommand("ข่าว"), [{intent:"news",entity:""}]);
+  assert.deepEqual(routeCommand("ค้นพันทิป รีวิวมือถือ"), [{intent:"pantip",entity:"รีวิวมือถือ"}]);
+  assert.deepEqual(routeCommand("ช่วยตามหาชื่อผู้ใช้ johndoe ที"), [{intent:"trace",entity:"johndoe"}]);
+  assert.deepEqual(routeCommand("ดาวอังคาร หาข้อมูลหน่อย แล้วจดโน้ต"), [{intent:"wiki",entity:"ดาวอังคาร"},{intent:"note",entity:""}]);
+  assert.deepEqual(routeCommand("find: note"), [{intent:"copilot",entity:"find: note"}]);
+  assert.deepEqual(routeCommand("newsletter draft"), [{intent:"copilot",entity:"newsletter draft"}], "latin words must stand alone");
+  assert.deepEqual(routeCommand("หาข้อมูลดาวอังคาร"), [{intent:"wiki",entity:"ดาวอังคาร"}], "prefix rules still win");
+});

@@ -25,6 +25,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
     await p.waitForFunction(()=>true);await p.waitForTimeout(200);assert.deepEqual(opened,["https://example.org/page"]);
     await run("เปิด google maps ร้านกาแฟ");await p.waitForFunction(()=>true);await p.waitForTimeout(200);
     assert.deepEqual(opened.at(-1),"https://www.google.com/maps/search/"+encodeURIComponent("ร้านกาแฟ"));
-    assert.deepEqual(errors,[]);console.log("PASS router: wiki → note chain, wiki draft, open link, named site");
+    await run("ช่วยเปิดข่าวการเงินหน่อย");assert.equal(await p.locator("#financeNews").getAttribute("aria-pressed"),"true");
+    await run("ค้นพันทิป รีวิวมือถือ");await p.locator("#pantipPage").waitFor();await p.waitForTimeout(200);
+    assert.equal(opened.at(-1),"https://pantip.com/search?q="+encodeURIComponent("รีวิวมือถือ"));
+    await p.click("#railHome");
+    assert.deepEqual(errors,[]);console.log("PASS router: wiki → note chain, wiki draft, open link, named site, keyword intents (news, pantip)");
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

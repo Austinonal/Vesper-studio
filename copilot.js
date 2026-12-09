@@ -124,13 +124,70 @@ const INTENTS = [
 // shortcut: "แล้ว" inside a topic also splits the chain; add quoting if real topics hit this.
 const CHAIN = /\s*(?:แล้วก็|แล้ว|จากนั้น|->|→)\s*|\s+(?:and\s+)?then\s+/iu;
 
+// Keyword intents in the style of MycroftAI/adapt (Apache-2.0): each intent requires vocabulary that may sit
+// anywhere in the step ("ช่วยหาข่าวการเงินหน่อย"), optional vocabulary raises its confidence, and the best-covered
+// intent wins. The words no vocabulary claims are the entity. Prefix commands above still win first.
+const VOCAB = {
+  News: ["ข่าว", "news", "headlines"],
+  Pantip: ["พันทิป", "pantip"],
+  Trace: ["ตามหาชื่อผู้ใช้", "ตามหาชื่อ", "ค้นชื่อผู้ใช้", "สืบชื่อ", "trace"],
+  Wiki: ["หาข้อมูลเกี่ยวกับ", "หาข้อมูล", "ค้นข้อมูล", "ข้อมูลเกี่ยวกับ", "wikipedia", "wiki"],
+  Note: ["จดโน้ต", "สร้างโน้ต", "บันทึกโน้ต"],
+  Search: ["ค้นหา", "ค้น", "หา", "search", "find", "เปิด", "ดู", "open", "show"],
+  Filler: ["ช่วย", "ให้หน่อย", "หน่อย", "ที", "ครับ", "ค่ะ", "คะ", "นะ", "please", "for me", "me", "ใน", "เรื่อง", "about", "on"]
+};
+const NEWS_TOPICS = {th: ["ไทย", "thai"], world: ["ต่างประเทศ", "โลก", "world"], kr: ["เกาหลี", "korea"], jp: ["ญี่ปุ่น", "japan"],
+  fin: ["การเงิน", "เศรษฐกิจ", "หุ้น", "finance", "business", "market"], nj: ["newjeans", "นิวจีนส์", "뉴진스"]};
+const KEYWORD_INTENTS = [
+  {intent: "news", require: ["News"], optionally: ["NewsTopic", "Search"]},
+  {intent: "pantip", require: ["Pantip"], optionally: ["Search"]},
+  {intent: "trace", require: ["Trace"], optionally: ["Search"]},
+  {intent: "wiki", require: ["Wiki"], optionally: ["Search"]},
+  {intent: "note", require: ["Note"]}
+];
+
+// Every occurrence of a vocabulary word; latin words must stand alone, Thai has no spaces so substrings count.
+function findVocab(step, words) {
+  const lower = step.toLocaleLowerCase(), hits = [];
+  for (const word of words) {
+    for (let at = lower.indexOf(word); at >= 0; at = lower.indexOf(word, at + 1)) {
+      const edge = i => !/[a-z0-9]/.test(lower[i] || "");
+      if (/[a-z]/.test(word) && !(edge(at - 1) && edge(at + word.length))) continue;
+      hits.push({at, end: at + word.length, word});
+    }
+  }
+  return hits;
+}
+
+function keywordIntent(step) {
+  const topics = Object.entries(NEWS_TOPICS).flatMap(([key, words]) => findVocab(step, words).map(h => ({...h, key})));
+  const vocab = name => name === "NewsTopic" ? topics : findVocab(step, VOCAB[name]);
+  let best = null;
+  for (const {intent, require, optionally = []} of KEYWORD_INTENTS) {
+    const needed = require.map(vocab);
+    if (needed.some(hits => !hits.length)) continue;
+    // Claim the longest words first so "หาข้อมูล" is not also read as "หา"; overlapping hits are dropped.
+    const claimed = [];
+    for (const hit of [...needed.flat(), ...optionally.flatMap(vocab), ...findVocab(step, VOCAB.Filler)].sort((a, b) => (b.end - b.at) - (a.end - a.at)))
+      if (!claimed.some(c => hit.at < c.end && c.at < hit.end)) claimed.push(hit);
+    const covered = claimed.reduce((n, c) => n + c.end - c.at, 0), confidence = covered / step.replace(/\s/g, "").length;
+    if (!best || confidence > best.confidence) {
+      let entity = step;
+      for (const c of [...claimed].sort((a, b) => b.at - a.at)) entity = entity.slice(0, c.at) + " " + entity.slice(c.end);
+      best = {intent, entity: entity.replace(/[?？]+/gu, "").replace(/\s+/g, " ").trim(), confidence,
+        ...(intent === "news" && {topic: claimed.find(c => c.key)?.key})};
+    }
+  }
+  return best && {intent: best.intent, entity: best.entity, ...(best.topic && {topic: best.topic})};
+}
+
 function routeCommand(text) {
   return text.split(CHAIN).map(step => step.trim()).filter(Boolean).map(step => {
     for (const [intent, pattern] of INTENTS) {
       const match = step.match(pattern);
       if (match) return {intent, entity: step.slice(match[0].length).replace(/[?？]+$/u, "").trim()};
     }
-    return {intent: "copilot", entity: step};
+    return keywordIntent(step) || {intent: "copilot", entity: step};
   });
 }
 
@@ -171,7 +228,7 @@ async function runCommand(input) {
   try {
     const steps = routeCommand(input);
     if (!steps.length) steps.push({intent: "copilot", entity: ""});
-    for (const {intent, entity} of steps) {
+    for (const {intent, entity, topic: newsTopic} of steps) {
       const topic = entity || carry?.title || "";
       if (intent === "wiki") {
         if (!topic) throw Error("ระบุหัวข้อ เช่น หาข้อมูล ดาวอังคาร");
@@ -213,6 +270,22 @@ async function runCommand(input) {
         const site = siteLink(entity, carry?.title);
         await openLink(site.url);
         reply = "เปิด " + site.label + (site.query ? " ค้นหา " + site.query : "") + " แล้ว";
+      } else if (intent === "news") {
+        openHome();
+        const tab = newsTabs.find(([, key]) => key === (newsTopic || category));
+        $(tab[0]).click();
+        return "เปิดข่าว" + newsNames[tab[1]];
+      } else if (intent === "pantip") {
+        openHome();
+        pantipPage();
+        if (!topic) return "เปิดหน้า Pantip";
+        await openLink("https://pantip.com/search?q=" + encodeURIComponent(topic));
+        return "ค้นพันทิปเรื่อง " + topic;
+      } else if (intent === "trace") {
+        const name = topic.replace(/^@/, "");
+        if (!/^[A-Za-z0-9._-]{1,50}$/.test(name)) { traceDialog("username"); return "เปิด Trace · พิมพ์ชื่อผู้ใช้ที่จะตามหา"; }
+        traceScan(name);
+        return "กำลังตามหาชื่อ " + name;
       } else if (intent === "open") {
         await openLink(entity);
         reply = "เปิดลิงก์แล้ว";
