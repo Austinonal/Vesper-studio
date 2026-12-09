@@ -19,6 +19,15 @@ const Vesper = (() => {
   function assert(ok,msg) { if(!ok) throw Error(msg); }
   const str = (s, max) => typeof s === "string" && s.length <= max;
   const coord = n => Number.isFinite(n) && Math.abs(n) <= 1e9;
+  const color = c => /^#[0-9a-f]{6}$/i.test(c), pct = n => Number.isFinite(n) && n >= 0 && n <= 100;
+  const jpeg = s => typeof s === "string" && s.length <= 300000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(s);
+  // A book: cover, title and text colours, a font and spine height, then pages of placed text and photo blocks.
+  function book(k) {
+    const blocks = Array.isArray(k?.pages) ? k.pages.flatMap(p => Array.isArray(p?.blocks) ? p.blocks : [null]) : [];
+    return !!k && typeof k === "object" && Array.isArray(k.pages) && k.pages.every(p => p && Array.isArray(p.blocks)) && color(k.cover) && color(k.ink) && color(k.text) && ["sans","serif","mono","display","narrow","hand"].includes(k.font) && ["s","m","l"].includes(k.size)
+      && k.pages.length >= 1 && k.pages.length <= 200 && k.pages.every(p => p.blocks.length <= 40) && blocks.filter(b => b?.type === "image").length <= 60
+      && blocks.every(b => b && str(b.id,100) && pct(b.x) && pct(b.y) && pct(b.w) && (b.type === "body" || b.type === "text" && str(b.text,20000) || b.type === "image" && jpeg(b.src)));
+  }
   function validate(b) {
     assert(b && b.version===1 && b.project && Array.isArray(b.files),"Unsupported backup format.");
     const p=b.project;
@@ -39,6 +48,7 @@ const Vesper = (() => {
     for(const o of p.objects){
       assert(!o.color||/^#[a-f0-9]{6}$/i.test(o.color),"Invalid color.");
       assert(!o.asset||files.has(o.asset),"Missing image.");
+      assert(o.book===undefined||book(o.book),"Invalid book.");
       assert(!o.links||(Array.isArray(o.links)&&o.links.length<=500&&o.links.every(l=>l&&notes.has(l.to)&&l.to!==o.id&&["end","start","both","none"].includes(l.head))),"Invalid arrow.");
     }
     if(p.events!==undefined){

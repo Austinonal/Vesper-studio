@@ -104,7 +104,8 @@ function card(o){
 }
 function library(){
   const items=findItems(project().objects,$("filter").value);
-  $("results").replaceChildren(...items.map(o=>action(o.title+"  ·  "+o.kind,()=>choose(o.id))));if(!items.length)$("results").append(el("p","empty","No matching objects."));
+  $("results").replaceChildren(bookShelf(items));if(!items.length)$("results").append(el("p","empty","No matching objects."));
+  if(bookState)drawBook();
 }
 function editor(){
   const o=selected(),v=project().view,win=$("editor"),main=win.parentElement;

@@ -19,7 +19,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parent
-PUBLIC = {"index.html", "style.css", "app.js", "model.js", "vendor/creative-tools.js", "vendor/fuse.js", "oss.js", "media.js", "copilot.js", "toolbox.js","schedule.js","planner.js","dayview.js","notelab.js","pdf-reader.js","home.js","vendor/pdf.min.mjs","vendor/pdf.worker.min.mjs"}
+PUBLIC = {"index.html", "style.css", "app.js", "model.js", "vendor/creative-tools.js", "vendor/fuse.js", "oss.js", "media.js", "copilot.js", "toolbox.js","schedule.js","planner.js","dayview.js","book.js","notelab.js","pdf-reader.js","home.js","vendor/pdf.min.mjs","vendor/pdf.worker.min.mjs"}
 PORT = 48731
 for _ext, _kind in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".html", "text/html")):
     mimetypes.add_type(_kind, _ext)  # the Windows registry can map these to text/plain, which nosniff then blocks

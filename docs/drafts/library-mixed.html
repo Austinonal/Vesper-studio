@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vesper Library — ต้นแบบ</title>
+<style>
+:root{--base:#07121a;--side:#0a1923;--panel:#0e202c;--edge:#24465a;--control:#4d8aa6;--text:#d4ecf6;--sub:#8db5c7;--mint:#5ccbeb;--amber:#ff6f5b;--paper:#e9f1f4;--ink:#0c1b24;--mono:Consolas,"Cascadia Mono",Menlo,monospace;--ease-out:cubic-bezier(.23,1,.32,1);
+  font:15px "Segoe UI",Tahoma,sans-serif;color:var(--text);background:var(--base)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 20% 0%,#0f2a3a 0,transparent 55%),var(--base)}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--edge);border-radius:2px;padding:6px 12px;cursor:pointer}
+button:focus-visible,.spine:focus-visible,.cover:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.wrap{max-width:1360px;margin:0 auto;padding:28px 32px 48px}
+.top{display:flex;align-items:end;gap:24px;flex-wrap:wrap}
+.top small{font:600 12px var(--mono);letter-spacing:.14em;color:var(--mint)}.top h1{margin:4px 0 0;font-size:30px;font-weight:560}
+.search{flex:1;min-width:260px;max-width:520px;margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 16px;height:44px;border:1px solid var(--edge);border-radius:999px;background:var(--panel)}
+.search input{flex:1;background:none;border:0;color:var(--text);font:inherit;outline:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 6px}
+.chips button{border-radius:999px;font-size:13px;padding:5px 14px;color:var(--sub)}.chips button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--ink);font-weight:600}
+.chips b{font:600 11px var(--mono);margin-left:6px;opacity:.7}
+h2{display:flex;align-items:baseline;gap:12px;margin:30px 0 14px;font:600 13px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--sub)}h2 span{font:12px "Segoe UI",sans-serif;letter-spacing:0;text-transform:none;opacity:.8}
+h2::after{content:"";flex:1;height:1px;background:var(--edge)}
+/* face-out covers: the recent picks, from idea 1 */
+.covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px}
+.cover{all:unset;cursor:pointer;display:grid;gap:8px;transition:transform 200ms var(--ease-out)}
+.cover .face{position:relative;aspect-ratio:2/3;border:1px solid var(--edge);background:var(--c);color:var(--fg);padding:14px 12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 24px #0007}
+.cover .face::before{content:"";position:absolute;inset:0 auto 0 0;width:7px;background:#0003}
+.cover .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover .face em{font:600 10px var(--mono);letter-spacing:.14em;font-style:normal;opacity:.75}
+.cover .face strong{margin-top:10px;font-size:19px;line-height:1.15;overflow-wrap:anywhere}
+.cover .face .bars{margin-top:auto}
+.cover .t{font-size:13px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cover .m{font:11px var(--mono);color:var(--sub)}
+@media(hover:hover){.cover:hover{transform:translateY(-6px)}}
+.bars{display:flex;align-items:end;gap:1.5px;height:22px}.bars i{display:block;width:var(--w);height:var(--h);background:currentColor;opacity:.85}
+/* the shelf of spines, from idea 3 */
+/* one long shelf that wraps; every row is 250px with a 12px board under it */
+.shelf{display:flex;flex-wrap:wrap;align-items:end;gap:12px 5px;padding:0 18px 12px;background:repeating-linear-gradient(transparent 0 250px,#173a4c 250px 254px,#0f2a38 254px 262px)}
+.shelf>*{margin-bottom:0}.cell{height:250px;display:flex;align-items:end}
+.end{width:30px;height:120px;display:flex;align-items:center;justify-content:center;margin:0 10px;border-left:2px solid var(--edge);color:var(--sub);font:600 10px var(--mono);letter-spacing:.14em;writing-mode:vertical-rl}
+.spine{flex:none;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:var(--w);height:var(--h);padding:12px 0 8px;border:1px solid var(--edge);border-bottom:0;background:var(--c);color:var(--fg);cursor:pointer;transition:transform 220ms var(--ease-out),box-shadow 220ms var(--ease-out);transform-origin:bottom center}
+.spine span{writing-mode:vertical-rl;font-size:14px;font-weight:600;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-height:calc(100% - 52px)}
+.spine small{writing-mode:vertical-rl;font:600 9px var(--mono);letter-spacing:.14em;opacity:.7}
+.spine .bars{margin-top:auto;height:16px;flex-direction:column;align-items:stretch;width:60%}.spine .bars i{width:auto;height:1.5px}
+@media(hover:hover){.spine:hover{transform:translateY(-14px);box-shadow:0 12px 20px #0009}}
+.spine.on{transform:translateY(-14px) rotate(-2deg);box-shadow:0 0 0 2px var(--mint)}
+.empty{color:var(--sub);padding:30px 0}
+/* the open book, from the journal picture */
+.book{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:24px;background:#020a10d9;opacity:0;pointer-events:none;transition:opacity 200ms var(--ease-out)}
+.book.open{opacity:1;pointer-events:auto}
+.spread{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(1080px,96vw);height:min(680px,88vh);padding:12px;border:1px solid var(--mint);border-radius:14px;background:color-mix(in srgb,var(--mint) 14%,var(--side));box-shadow:0 30px 80px #000b;transform:scale(.96) translateY(10px);transition:transform 260ms var(--ease-out)}
+.book.open .spread{transform:none}
+.page{position:relative;overflow:auto;padding:30px 34px;background:var(--paper);color:var(--ink)}
+.page.l{border-radius:8px 2px 2px 8px;display:flex;flex-direction:column}.page.r{border-radius:2px 8px 8px 2px}
+.rings{position:absolute;left:50%;top:12px;bottom:12px;display:flex;flex-direction:column;justify-content:space-around;translate:-50% 0;pointer-events:none}
+.rings i{width:30px;height:13px;border:3px solid #33454f;border-radius:999px;background:var(--paper)}
+.close{position:absolute;top:-14px;right:-14px;z-index:1;width:40px;height:40px;padding:0;border-radius:50%;background:var(--mint);border-color:var(--mint);color:var(--ink);font-size:20px}
+.flip{position:absolute;top:50%;translate:0 -50%;width:42px;height:42px;padding:0;border-radius:50%;background:var(--panel);font-size:18px}.flip.prev{left:-58px}.flip.next{right:-58px}
+.kicker{font:600 11px var(--mono);letter-spacing:.14em;color:#3a6a80}
+.page h3{margin:8px 0 18px;font-size:26px;line-height:1.2;overflow-wrap:anywhere}
+.art{flex:1;min-height:140px;display:grid;place-items:center;margin:0 auto 18px;width:min(100%,280px);border-radius:6px;overflow:hidden;background:var(--c);color:var(--fg);box-shadow:0 8px 20px #0003}
+.art img{width:100%;height:100%;object-fit:cover}.art strong{padding:18px;font-size:22px;text-align:center}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px}.meta dt{color:#557383;font:11px var(--mono);letter-spacing:.08em;padding-top:2px}.meta dd{margin:0}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.links button{padding:2px 10px;border-color:#9fb8c4;border-radius:999px;font-size:12px;color:var(--ink)}
+.lined{min-height:70%;font-size:15px;line-height:32px;background:repeating-linear-gradient(transparent 0 31px,#c5d5dc 31px 32px);white-space:pre-wrap}
+.acts{display:flex;gap:8px;margin-top:18px}.acts button{border-color:#7fa0af;color:var(--ink);font-size:13px}.acts button:first-child{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.spread.turn-next .page{animation:in-next 240ms var(--ease-out)}.spread.turn-prev .page{animation:in-prev 240ms var(--ease-out)}
+@keyframes in-next{from{opacity:0;transform:translateX(18px)}}@keyframes in-prev{from{opacity:0;transform:translateX(-18px)}}
+.note{position:fixed;right:16px;bottom:12px;font:11px var(--mono);color:var(--sub);opacity:.7}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:800px){.spread{grid-template-columns:1fr;height:auto;max-height:92vh;overflow:auto}.rings,.flip{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><small>PROJECT LIBRARY</small><h1>ห้องสมุด</h1></div>
+    <label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="ค้นชื่อ เนื้อหา หรือประเภท…" aria-label="ค้นในห้องสมุด"></label>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="ประเภท"></div>
+  <h2>หยิบล่าสุด <span>5 ชิ้นที่แก้ล่าสุด</span></h2>
+  <div class="covers" id="covers"></div>
+  <h2>ชั้นหนังสือ <span>สันหนา = เนื้อหายาว · สันสูง = เก่ากว่า · ชี้เพื่อดึงออก กดเพื่อเปิด</span></h2>
+  <div id="shelves"></div>
+</div>
+<div class="book" id="book" role="dialog" aria-modal="true" aria-label="เปิดดู">
+  <div class="spread" id="spread"></div>
+</div>
+<p class="note">ต้นแบบ · ข้อมูลตัวอย่าง · ยังไม่ต่อกับแอป</p>
+<script>
+"use strict";
+const KIND={note:["โน้ต","NOTE","#0e3446","#d4ecf6"],pdf:["PDF","PDF","#ff6f5b","#1a0a07"],image:["รูป","IMAGE","#e9f1f4","#0c1b24"],file:["ไฟล์","FILE","#24465a","#d4ecf6"],study:["Study","STUDY","#5ccbeb","#06202b"]};
+// Sample objects shaped like the app's: kind, title, body, edited days ago, links.
+const art=(a,b)=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300'><defs><linearGradient id='g' x2='0' y2='1'><stop offset='0' stop-color='${a}'/><stop offset='1' stop-color='${b}'/></linearGradient></defs><rect width='200' height='300' fill='url(#g)'/><circle cx='140' cy='90' r='34' fill='#fff8'/><path d='M0 220 Q60 170 110 210 T200 190 V300 H0Z' fill='#0006'/></svg>`);
+const ITEMS=[
+ ["note","ไอเดียหน้า Home ใหม่","อยากให้หน้าแรกมีข่าว อารมณ์วันนี้ และปฏิทินเล็ก ๆ\nลองวางการ์ดอารมณ์ใต้ข่าว\nสีแดงไปเขียว ปรับให้ไม่สว่างเกิน",1,["Mood palette","Roadmap Q1"]],
+ ["pdf","Thinking, Fast and Slow — สรุปบทที่ 1–5","ระบบ 1 คิดเร็ว อัตโนมัติ\nระบบ 2 คิดช้า ใช้พลังงาน\nไฮไลต์หน้า 21, 44, 63",2,["อ่านเดือนนี้"]],
+ ["image","มู้ดบอร์ดทะเลเกาหลี","ภาพแรงบันดาลใจโทนฟ้าครีม สำหรับธีมใหม่",3,["ไอเดียหน้า Home ใหม่"],art("#5ccbeb","#e9f1f4")],
+ ["study","ญี่ปุ่น N4 — คำกริยากลุ่ม 2","食べる たべる กิน\n見る みる ดู\n起きる おきる ตื่น",4,["คำศัพท์รายวัน"]],
+ ["note","Roadmap Q1","1. Library ใหม่\n2. วงหมุนในปฏิทิน ✓\n3. ข่าวสำรองผ่าน Pages ✓",5,["ไอเดียหน้า Home ใหม่"]],
+ ["file","budget-2027.xlsx","ไฟล์งบประมาณ 12 แท็บ",8,[]],
+ ["note","Mood palette","#e03434 #d6bd2d #cfe034 #87cc47 #358f1f",9,["ไอเดียหน้า Home ใหม่"]],
+ ["pdf","คู่มือภาษี 2569","ลดหย่อน ประกันสังคม กองทุน",12,[]],
+ ["note","บันทึกประชุมทีม 3 ธ.ค.","สรุป: เลื่อนเปิดตัวไป ม.ค.\nคนรับผิดชอบหน้า Library: ผม",6,["Roadmap Q1"]],
+ ["image","ภาพหน้าจอ Vesper View","เทียบก่อน/หลังปรับให้แคบลง",14,[],art("#ff6f5b","#07121a")],
+ ["note","คำศัพท์รายวัน","serendipity — ความบังเอิญที่ดี\nephemeral — ชั่วครู่",15,["ญี่ปุ่น N4 — คำกริยากลุ่ม 2"]],
+ ["study","สถิติเบื้องต้น","ค่าเฉลี่ย มัธยฐาน ฐานนิยม",18,[]],
+ ["note","อ่านเดือนนี้","Thinking, Fast and Slow\nAtomic Habits\nโคตรคนเล่นแร่แปรธาตุ",20,["Thinking, Fast and Slow — สรุปบทที่ 1–5"]],
+ ["pdf","NewJeans — บทสัมภาษณ์แปล","บทสัมภาษณ์นิตยสาร แปลไทย 8 หน้า",22,[]],
+ ["file","logo-vesper.svg","โลโก้เวอร์ชันล่าสุด",25,[]],
+ ["note","สูตรกาแฟเย็น","ช็อต 2 นม 120 น้ำเชื่อม 15",30,[]],
+ ["image","รูปทริปเชียงใหม่","ดอยสุเทพตอนเช้า",34,[],art("#24465a","#ffcf9e")],
+ ["note","ตั้งเป้าปีหน้า","อ่านหนังสือ 24 เล่ม\nวิ่งให้ได้ 10 กม.",40,[]],
+ ["pdf","Paper: Attention Is All You Need","Transformer, self-attention, positional encoding",45,[]],
+ ["study","ประวัติศาสตร์ศิลป์ยุคเรอเนซองส์","ดาวินชี มีเกลันเจโล ราฟาเอล",52,[]],
+ ["note","รายการซื้อของ","ไข่ นม ขนมปัง",60,[]],
+ ["file","resume-2026.pdf","เรซูเม่ภาษาอังกฤษ 2 หน้า",70,[]],
+ ["note","ไอเดียเพลย์ลิสต์","city pop ตอนเย็น",80,[]],
+ ["note","บันทึกความฝัน","อยู่ในห้องสมุดที่ชั้นหนังสือสูงไม่มีที่สิ้นสุด",95,[]],
+].map(([kind,title,body,days,links,img],i)=>({id:"o"+i,kind,title,body,days,links,img,words:body.split(/\s+/).length+((i*37)%90)}));
+const state={kind:"all",q:"",open:null};
+const $=id=>document.getElementById(id),el=(t,c="",x="")=>{const n=document.createElement(t);if(c)n.className=c;if(x)n.textContent=x;return n;};
+const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
+// A barcode made from the title, so every book has its own and it never changes.
+function bars(title){const b=el("div","bars");let h=hash(title);for(let i=0;i<22;i++){h=(h*1103515245+12345)>>>0;const i_=el("i");i_.style.setProperty("--w",(1+h%3)+"px");i_.style.setProperty("--h",(40+h%60)+"%");b.append(i_);}b.setAttribute("aria-hidden","true");return b;}
+const ago=d=>d<1?"วันนี้":d<30?d+" วันก่อน":Math.round(d/30)+" เดือนก่อน";
+const shown=()=>ITEMS.filter(o=>(state.kind==="all"||o.kind===state.kind)&&(o.title+" "+o.body+" "+KIND[o.kind][0]).toLowerCase().includes(state.q.toLowerCase()));
+function paint(o,n){const [,,c,fg]=KIND[o.kind];n.style.setProperty("--c",c);n.style.setProperty("--fg",fg);}
+function chips(){
+  $("chips").replaceChildren(...[["all","ทั้งหมด"],...Object.entries(KIND).map(([k,v])=>[k,v[0]])].map(([k,label])=>{
+    const b=el("button","",label),count=k==="all"?ITEMS.length:ITEMS.filter(o=>o.kind===k).length;b.append(el("b","",String(count)));
+    b.setAttribute("aria-pressed",String(state.kind===k));b.onclick=()=>{state.kind=k;draw();};return b;}));
+}
+function draw(){
+  chips();const list=shown();
+  $("covers").replaceChildren(...[...list].sort((a,b)=>a.days-b.days).slice(0,5).map(o=>{
+    const b=el("button","cover"),face=el("div","face");paint(o,face);
+    if(o.img){const im=el("img");im.src=o.img;im.alt="";im.loading="lazy";face.append(im);}
+    else face.append(el("em","",KIND[o.kind][1]),el("strong","",o.title),bars(o.title));
+    b.append(face,el("div","t",o.title),el("div","m",KIND[o.kind][0]+" · "+ago(o.days)));
+    b.setAttribute("aria-label",o.title+", "+KIND[o.kind][0]);b.onclick=()=>openBook(o.id);return b;}));
+  // One shelf per kind, so the colours group; spine width follows length, height follows age.
+  const groups=Object.keys(KIND).map(k=>[k,list.filter(o=>o.kind===k)]).filter(g=>g[1].length);
+  const shelf=el("div","shelf");
+  for(const [k,items] of groups){
+    const end=el("div","cell"),tag=el("div","end",KIND[k][1]+" · "+items.length);end.append(tag);shelf.append(end);  // a bookend names each group
+    for(const o of items){
+      const s=el("button","spine"+(state.open===o.id?" on":""));paint(o,s);
+      s.style.setProperty("--w",Math.round(38+Math.min(44,o.words/2.5))+"px");s.style.setProperty("--h",Math.round(150+Math.min(80,o.days*1.1))+"px");
+      s.append(el("small","",KIND[o.kind][1]),el("span","",o.title),bars(o.title));
+      s.setAttribute("aria-label",o.title+", "+KIND[o.kind][0]+", แก้ไข"+ago(o.days));s.title=o.title;s.onclick=()=>openBook(o.id);const c=el("div","cell");c.append(s);shelf.append(c);}
+  }
+  $("shelves").replaceChildren(shelf);
+  if(!list.length)$("shelves").replaceChildren(el("p","empty","ไม่พบสิ่งที่ค้น ลองคำอื่นหรือเลือก “ทั้งหมด”"));
+}
+let lastFocus=null;
+function openBook(id,dir){
+  const list=shown(),o=ITEMS.find(x=>x.id===id);if(!o)return;
+  if(!$("book").classList.contains("open"))lastFocus=document.activeElement;
+  state.open=id;const at=list.findIndex(x=>x.id===id),sp=$("spread");
+  const L=el("section","page l"),R=el("section","page r"),artBox=el("div","art");paint(o,artBox);
+  if(o.img){const im=el("img");im.src=o.img;im.alt=o.title;artBox.append(im);}else artBox.append(el("strong","",o.title));
+  const meta=el("dl","meta");
+  for(const [k,v] of [["ประเภท",KIND[o.kind][0]],["แก้ล่าสุด",ago(o.days)],["ความยาว","~"+o.words+" คำ"]]){meta.append(el("dt","",k),el("dd","",v));}
+  if(o.links.length){const d=el("dd"),l=el("div","links");for(const t of o.links){const b=el("button","",t),to=ITEMS.find(x=>x.title===t);if(to)b.onclick=()=>openBook(to.id,"next");l.append(b);}d.append(l);meta.append(el("dt","","เชื่อมกับ"),d);}
+  L.append(el("div","kicker",KIND[o.kind][1]+" · "+String(at+1).padStart(2,"0")+"/"+String(list.length).padStart(2,"0")),artBox,meta);
+  const acts=el("div","acts");acts.append(el("button","","เปิดในแคนวาส"),el("button","","แก้ไข"));if(o.kind!=="note")acts.append(el("button","","ดาวน์โหลด"));
+  R.append(el("div","kicker","เนื้อหา"),el("h3","",o.title),el("div","lined",o.body),acts);
+  const close=el("button","close","×"),prev=el("button","flip prev","‹"),next=el("button","flip next","›"),rings=el("div","rings");
+  close.setAttribute("aria-label","ปิด");prev.setAttribute("aria-label","เล่มก่อน");next.setAttribute("aria-label","เล่มถัดไป");
+  close.onclick=closeBook;prev.disabled=at<=0;next.disabled=at>=list.length-1;
+  prev.onclick=()=>openBook(list[at-1].id,"prev");next.onclick=()=>openBook(list[at+1].id,"next");
+  for(let i=0;i<4;i++)rings.append(el("i"));
+  sp.className="spread"+(dir?" turn-"+dir:"");sp.replaceChildren(L,R,rings,close,prev,next);
+  $("book").classList.add("open");draw();close.focus({preventScroll:true});
+}
+function closeBook(){state.open=null;$("book").classList.remove("open");draw();lastFocus?.isConnected&&lastFocus.focus();}
+$("book").onclick=e=>{if(e.target===$("book"))closeBook();};
+addEventListener("keydown",e=>{if(!state.open)return;const list=shown(),at=list.findIndex(x=>x.id===state.open);
+  if(e.key==="Escape")closeBook();else if(e.key==="ArrowRight"&&list[at+1])openBook(list[at+1].id,"next");else if(e.key==="ArrowLeft"&&list[at-1])openBook(list[at-1].id,"prev");});
+$("q").oninput=e=>{state.q=e.target.value;draw();};
+draw();
+</script>
+</body>
+</html>
