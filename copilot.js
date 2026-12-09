@@ -134,6 +134,13 @@ function routeCommand(text) {
   });
 }
 
+// A message with one clear way out.
+function notice(title, text) {
+  const ok = action("ตกลง", () => $("dialog").close());
+  dialog(title, el("p", "", text), foot(ok));
+  ok.focus();
+}
+
 function shorten(text) {
   const head = [...new Intl.Segmenter(undefined, {granularity: "sentence"}).segment(text)].slice(0, 3).map(s => s.segment).join("").trim();
   return head.length > 600 ? head.slice(0, 600) + "…" : head;
@@ -218,7 +225,7 @@ async function runCommand(input) {
     if (carry) showDraft(carry);
     return reply;
   } catch (error) {
-    dialog("คำสั่ง", el("p", "", error.message));
+    notice("ทำคำสั่งไม่สำเร็จ", error.message);
     return error.message;
   }
 }
@@ -347,7 +354,7 @@ async function voiceCommand(button) {
     let heard = "";
     recognition.lang = "th-TH";  // Thai recognition still picks up common English words
     recognition.onresult = e => { heard = e.results[0][0].transcript; };
-    recognition.onerror = e => { if (e.error === "not-allowed") dialog("คำสั่งเสียง", el("p", "", "อนุญาตให้ Vesper ใช้ไมโครโฟนก่อน แล้วกดปุ่มอีกครั้ง")); };
+    recognition.onerror = e => { if (e.error === "not-allowed") notice("คำสั่งเสียง", "อนุญาตให้ Vesper ใช้ไมโครโฟนก่อน แล้วกดปุ่มอีกครั้ง"); };
     recognition.onend = () => finish(heard);
     recognition.start();
     stopListening = () => recognition.stop();
@@ -355,7 +362,7 @@ async function voiceCommand(button) {
     stopListening = null;
     on(false);
     voiceLine("");
-    dialog("คำสั่งเสียง", el("p", "", error.name === "NotAllowedError" ? "อนุญาตให้ Vesper ใช้ไมโครโฟนก่อน แล้วกดปุ่มอีกครั้ง" : error.message));
+    notice("คำสั่งเสียง", error.name === "NotAllowedError" ? "อนุญาตให้ Vesper ใช้ไมโครโฟนก่อน แล้วกดปุ่มอีกครั้ง" : error.message);
   }
 }
 

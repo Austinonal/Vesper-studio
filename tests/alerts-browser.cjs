@@ -27,9 +27,9 @@ const ical=()=>["BEGIN:VCALENDAR","BEGIN:VEVENT","UID:soon","SUMMARY:ประ�
     await p.click("#railAlerts");
     assert.match(await p.locator("#dialogBody").innerText(),/ยังไม่มีแจ้งเตือน/);
     // Follow: a link becomes its @handle; unknown channels say so.
-    await p.getByLabel(/ช่อง YouTube/).fill("https://www.youtube.com/@nobody");await p.getByRole("button",{name:"ติดตามช่อง"}).click();
+    await p.getByLabel(/ช่อง YouTube/).fill("https://www.youtube.com/@nobody");await p.getByRole("button",{name:"ติดตาม",exact:true}).click();
     await p.locator(".alert-note",{hasText:"ไม่พบช่องนี้บน YouTube"}).waitFor();
-    await p.getByLabel(/ช่อง YouTube/).fill("https://www.youtube.com/@vesper/videos");await p.getByRole("button",{name:"ติดตามช่อง"}).click();
+    await p.getByLabel(/ช่อง YouTube/).fill("https://www.youtube.com/@vesper/videos");await p.getByRole("button",{name:"ติดตาม",exact:true}).click();
     await p.locator(".alert-note",{hasText:"ติดตาม Vesper Channel แล้ว"}).waitFor();
     assert.deepEqual(asked,["@nobody","@vesper"]);
     assert.equal(await badge(),"",'following a channel does not alert its existing videos');
@@ -52,7 +52,7 @@ const ical=()=>["BEGIN:VCALENDAR","BEGIN:VEVENT","UID:soon","SUMMARY:ประ�
     await p.getByRole("button",{name:"YouTube · 1"}).click();
     assert.equal(await p.getAttribute(".alert-tabs button:nth-child(2)","aria-pressed"),"true");
     assert.deepEqual(await p.locator(".alert-list strong").allInnerTexts(),["New clip"]);
-    await p.getByRole("button",{name:"อ่านทั้งหมดแล้ว"}).click();
+    await p.getByRole("button",{name:"ทำเครื่องหมายว่าอ่านแล้ว"}).click();
     assert.equal(await badge(),"1");assert.equal(await p.locator(".alert-list li.unread").count(),0);
     await p.getByRole("button",{name:"ทั้งหมด · 1"}).click();
     await p.locator(".alert-open",{hasText:"ประชุมทีม"}).click();
@@ -63,7 +63,7 @@ const ical=()=>["BEGIN:VCALENDAR","BEGIN:VEVENT","UID:soon","SUMMARY:ประ�
     await p.click("#railAlerts");
     assert.equal(await p.locator(".alert-list li").count(),2);assert.equal(await badge(),"");
     assert.match(await p.locator("#dialogBody .engine-list").innerText(),/Vesper Channel/);
-    await p.getByRole("button",{name:"ล้างที่อ่านแล้ว"}).click();
+    await p.getByRole("button",{name:"ลบที่อ่านแล้ว"}).click();
     assert.match(await p.locator("#dialogBody").innerText(),/ยังไม่มีแจ้งเตือน/);
     assert.deepEqual(errors,[]);
     console.log("PASS alerts: follow channel, new video alert, calendar alert, source tabs, read/clear, persistence");

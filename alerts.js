@@ -209,8 +209,8 @@ function alertsCenter(tab = alertTab, note = "") {
     list.append(row);
   }
   const empty = el("p", "empty", items.length ? "ไม่มีแจ้งเตือนจาก " + ALERT_SOURCES[tab] : "ยังไม่มีแจ้งเตือน · เพิ่มช่อง YouTube หรือปฏิทินในส่วน \"แหล่งแจ้งเตือน\" ด้านล่าง");
-  const readAll = action("อ่านทั้งหมดแล้ว", () => save(items.map(a => tab === "all" || a.source === tab ? {...a, read: true} : a)));
-  const clear = action("ล้างที่อ่านแล้ว", () => save(items.filter(a => !a.read || (tab !== "all" && a.source !== tab))));
+  const readAll = action("ทำเครื่องหมายว่าอ่านแล้ว", () => save(items.map(a => tab === "all" || a.source === tab ? {...a, read: true} : a)));
+  const clear = action("ลบที่อ่านแล้ว", () => save(items.filter(a => !a.read || (tab !== "all" && a.source !== tab))));
 
   const row = (...parts) => { const r = el("div", "alert-add"); r.append(...parts); return r; };
   // Sources: followed channels and the calendar's secret address, both kept only on this machine.
@@ -223,7 +223,7 @@ function alertsCenter(tab = alertTab, note = "") {
     row.append(el("span", "", c.name), remove);
     channels.append(row);
   }
-  const channel = field("", 300), follow = action("ติดตามช่อง", async () => {
+  const channel = field("", 300), follow = action("ติดตาม", async () => {
     const key = channelKey(channel.value);
     if (!key) { status.textContent = "วางลิงก์ช่อง เช่น https://www.youtube.com/@ชื่อช่อง"; channel.focus(); return; }
     status.textContent = "กำลังหาช่อง…";
@@ -248,10 +248,10 @@ function alertsCenter(tab = alertTab, note = "") {
   });
   calendar.type = "password";  // the secret address works like a password: anyone with it reads the calendar
   calendar.placeholder = "https://calendar.google.com/calendar/ical/…/basic.ics";
-  dialog("แจ้งเตือน", tabs, shown.length ? list : empty, foot(clear, readAll),
-    el("h4", "", "แหล่งแจ้งเตือน"), status,
-    row(label("ช่อง YouTube ที่ติดตาม (ตรวจทุก 30 นาที)", channel), follow), channels,
-    row(label("Google Calendar · ที่อยู่ลับในรูปแบบ iCal (แจ้งก่อนนัด 15 นาที)", calendar), link));
+  dialog("แจ้งเตือน", tabs, ...(shown.length ? [list, foot(clear, readAll)] : [empty]),
+    el("h4", "", "แหล่งแจ้งเตือน"), el("p", "alert-hint", "ตรวจคลิปใหม่ทุก 30 นาที · เตือนนัดก่อนเริ่ม 15 นาที · เก็บไว้ในเครื่องนี้เท่านั้น"),
+    row(label("ติดตามช่อง YouTube", channel), follow), channels,
+    row(label("Google Calendar · ที่อยู่ลับ iCal", calendar), link), status);
 }
 
 if (typeof module !== "undefined") module.exports = {upcomingEvents, channelKey};
