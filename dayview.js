@@ -2,7 +2,8 @@
 // Day page: click a day in Calendar to see it as a clock. Events sit on the outer ring by time, the hand
 // shows now, a click opens the event's card (with a photo if you add one), and seven day rings below
 // step through the week. The × goes back to the month. The "วงหมุน" view shows all 24 hours as a big dial with
-// only its top half on screen: drag, scroll or use the arrow keys to turn it, and the time under the top marker reads out.
+// only its right half on screen and a marker at 3 o'clock pointing at the card: drag, scroll or use the arrow keys to turn
+// it, and the time under the marker reads out.
 const DAY_NAMES = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const PRIO = {3: "ต้องทำ", 2: "ควรทำ", 1: "ทำก็ได้"};
 const dayState = {half: null, pick: null, slide: "", mode: localStorage.getItem("vesper.dayMode") === "wheel" ? "wheel" : "clock", turn: null, shown: null};
@@ -58,7 +59,7 @@ function drawDay(date) {
   }
   for (let h = 0; h < range / 60; h++) {
     const [x, y] = polar(wheel ? 190 : 180, h * 60 * per), t = svg("text", {x, y, class: "num"}); t.textContent = from / 60 + h;
-    if (wheel) t.setAttribute("transform", `rotate(${h * 15} ${x} ${y})`);  // numbers face outward, so they read upright as they turn to the top
+    if (wheel) t.setAttribute("transform", `rotate(${h * 15 - 90} ${x} ${y})`);  // numbers read upright as they pass the marker at 3 o'clock
     clock.append(t);
   }
   const shown = timed.map(t => ({t, a: Math.max(0, t.start - from) * per, b: Math.min(range, t.start + t.dur - from) * per})).filter(x => x.b > x.a);
@@ -80,9 +81,9 @@ function drawDay(date) {
     clock.append(g);
   });
   if (date === today && nowMin >= from && nowMin < from + range) {
-    // On the dial the centre sits under the readout and the top is clipped, so the hand starts and labels further in.
+    // On the dial the centre sits on the clipped left edge under the readout, so the hand starts and labels further in.
     const deg = (nowMin - from) * per, [x0, y0] = polar(wheel ? 160 : 0, deg), [x, y] = polar(304, deg), [lx, ly] = polar(wheel ? 140 : 326, deg), t = svg("text", {x: lx, y: ly, class: "now-label"});
-    t.textContent = E.hm(nowMin); if (wheel) t.setAttribute("transform", `rotate(${deg} ${lx} ${ly})`);
+    t.textContent = E.hm(nowMin); if (wheel) t.setAttribute("transform", `rotate(${deg - 90} ${lx} ${ly})`);
     clock.append(svg("line", {x1: x0, y1: y0, x2: x, y2: y, class: "now-hand"}), ...wheel ? [] : [svg("circle", {cx: 320, cy: 320, r: 6, class: "now-dot"})], t);
   }
   const off = timed.length - shown.length;
@@ -170,8 +171,8 @@ function weekStrip(date) {
   return strip;
 }
 
-// The 24-hour dial: only its top half shows. The pointer turns it 1:1 by angle, a flick carries on and settles on
-// a quarter hour, and grabbing it mid-spin stops it where it is. dayState.turn is the minute under the top marker.
+// The 24-hour dial: only its right half shows. The pointer turns it 1:1 by angle, a flick carries on and settles on
+// a quarter hour, and grabbing it mid-spin stops it where it is. dayState.turn is the minute under the marker at 3 o'clock.
 function dial(clock, timed) {
   const box = el("div", "day-dial"), win = el("div", "day-dial-win"), read = el("button", "day-dial-read"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   box.tabIndex = 0; box.setAttribute("role", "slider"); box.setAttribute("aria-label", "หมุนวงเวลา"); box.setAttribute("aria-valuemin", 0); box.setAttribute("aria-valuemax", 1439);
@@ -181,23 +182,23 @@ function dial(clock, timed) {
   const set = (turn, how) => {  // how: "hold" follows the finger, "step" for wheel and keys, "settle" after a flick
     dayState.turn = dayState.shown = turn;
     clock.style.transition = how === "hold" ? "none" : how === "step" ? "transform 180ms var(--ease-out)" : "";
-    clock.style.transform = `rotate(${-turn * .25}deg)`;
+    clock.style.transform = `rotate(${90 - turn * .25}deg)`;
     const m = minute(), hit = under();
     read.querySelector("b").textContent = E.hm(m); read.querySelector("span").textContent = hit ? hit.title : "ว่าง";
     read.disabled = !hit; box.setAttribute("aria-valuenow", m); box.setAttribute("aria-valuetext", E.hm(m) + (hit ? " " + hit.title : ""));
-    for (const g of clock.querySelectorAll(".slot")) g.classList.toggle("at-top", g.dataset.id === hit?.id);
+    for (const g of clock.querySelectorAll(".slot")) g.classList.toggle("at-mark", g.dataset.id === hit?.id);
   };
   const open = () => { const hit = under(); if (hit) { dayState.pick = hit.id; drawCalendar(); } };
   read.onclick = open;
   // Arriving from another turn (a picked event, another day), spin over from where it was, the short way round.
   const was = dayState.shown, to = dayState.turn;
   set(to, "hold");
-  if (was != null && was !== to && !still) clock.animate([{transform: `rotate(${-(to + ((was - to) % 1440 + 2160) % 1440 - 720) * .25}deg)`}, {transform: `rotate(${-to * .25}deg)`}], {duration: 520, easing: "cubic-bezier(.23,1,.32,1)"});
+  if (was != null && was !== to && !still) clock.animate([{transform: `rotate(${90 - (to + ((was - to) % 1440 + 2160) % 1440 - 720) * .25}deg)`}, {transform: `rotate(${90 - to * .25}deg)`}], {duration: 520, easing: "cubic-bezier(.23,1,.32,1)"});
   const angle = e => { const r = clock.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY) * 180 / Math.PI; };
   let drag = null;
   box.onpointerdown = e => {
     if (e.button) return;
-    const m = new DOMMatrix(getComputedStyle(clock).transform), seen = -Math.atan2(m.b, m.a) * 180 / Math.PI / .25;  // where it is now, mid-spin or not
+    const m = new DOMMatrix(getComputedStyle(clock).transform), seen = (90 - Math.atan2(m.b, m.a) * 180 / Math.PI) / .25;  // where it is now, mid-spin or not
     drag = {x: e.clientX, y: e.clientY, at: angle(e), turn: dayState.turn + (((seen - dayState.turn) % 1440 + 2160) % 1440 - 720), moved: false, trail: []};
     clock.getAnimations().forEach(a => a.cancel()); set(drag.turn, "hold");  // grabbing it mid-spin stops it where it is
   };
@@ -222,7 +223,7 @@ function dial(clock, timed) {
   box.onclick = e => { if (e.target === box) box.focus(); };
   box.addEventListener("wheel", e => { e.preventDefault(); set(dayState.turn + (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * .15, "step"); }, {passive: false});
   box.onkeydown = e => {
-    const by = {ArrowRight: 15, ArrowUp: 15, ArrowLeft: -15, ArrowDown: -15, PageUp: 60, PageDown: -60}[e.key];
+    const by = {ArrowRight: 15, ArrowDown: 15, ArrowLeft: -15, ArrowUp: -15, PageDown: 60, PageUp: -60}[e.key];
     if (by) { e.preventDefault(); set(Math.round(dayState.turn / 15) * 15 + by, "step"); }
     else if (e.key === "Home") { e.preventDefault(); const n = new Date(); set(n.getHours() * 60 + n.getMinutes(), "settle"); }
     else if (e.key === "Enter") { e.preventDefault(); open(); }

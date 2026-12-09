@@ -36,7 +36,7 @@ const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4n
   await p.click(".day-card-close");await p.locator(".day-item",{hasText:"Standup"}).click();
   assert.equal(await dial.getAttribute("aria-valuenow"),"615");assert.match(await p.locator(".day-dial-read").innerText(),/Standup/);
   await dial.focus();await p.keyboard.press("ArrowRight");assert.equal(await dial.getAttribute("aria-valuenow"),"630");
-  const box=await dial.boundingBox();await p.mouse.move(box.x+box.width*.3,box.y+box.height*.2);await p.mouse.down();await p.mouse.move(box.x+box.width*.6,box.y+box.height*.15,{steps:6});await p.mouse.up();
+  const box=await dial.boundingBox();await p.mouse.move(box.x+box.width*.75,box.y+box.height*.35);await p.mouse.down();await p.mouse.move(box.x+box.width*.75,box.y+box.height*.6,{steps:6});await p.mouse.up();
   assert.ok(Number(await dial.getAttribute("aria-valuenow"))<630,"dragging clockwise turns back in time");
   await p.click(".day-card-close");await p.locator(".day-item",{hasText:"Deep work"}).click();await dial.focus();await p.keyboard.press("Enter");
   await p.locator(".day-card h3",{hasText:"Deep work"}).waitFor();
