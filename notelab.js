@@ -149,7 +149,7 @@ $("noteOptions").onclick=()=>{
   hex.oninput=()=>{const value=hex.value.replace(/^#/,"");if(/^[0-9a-f]{6}$/i.test(value))syncColor("#"+value);else hex.setCustomValidity("กรอกสี HEX ให้ครบ 6 หลัก");};
   for(const [value,name] of inkColors){const swatch=action("",()=>syncColor(value));swatch.style.background=value;swatch.title=name;swatch.setAttribute("aria-label",name);swatches.append(swatch);}
   const values=el("div","color-values");values.append(label("ตัวอย่างสี",color),label("รหัสสี HEX",hex));
-  dialog("Image & design",plane,label("เฉดสี",hue),values,swatches,label("Poster format",layout),
+  dialog("Image & design",plane,label("เฉดสี",hue),values,swatches,label("Poster format",layout),foot(...(o.asset?[action("Remove attached image",()=>{if(confirm("Remove this image from the note?")){$("dialog").close();edit(()=>o.asset=null);}})]:[]),
     action("Download poster PNG",guarded(async()=>{
       if(!hex.reportValidity())return;
       const c=el("canvas");c.width=layout.value==="wide"?1600:1080;c.height=layout.value==="story"?1920:layout.value==="wide"?900:1080;
@@ -159,8 +159,7 @@ $("noteOptions").onclick=()=>{
       function lines(value,size,limit){g.font=size+"px sans-serif";let line="";for(const ch of value){if(ch==="\n"||g.measureText(line+ch).width>c.width-96){g.fillText(line,48,y);y+=size*1.3;line="";if(y>limit)return;}if(ch!=="\n")line+=ch;}g.fillText(line,48,y);y+=size*1.4;}
       lines(o.title,54,c.height-100);if(y<c.height-30)lines(o.body,30,c.height-30);
       saveBlob(await new Promise(resolve=>c.toBlob(resolve)),o.title+".png");
-    })),action("ใช้สีนี้",()=>{if(!hex.reportValidity())return;$("dialog").close();edit(()=>o.color=color.value);}),
-    ...(o.asset?[action("Remove attached image",()=>{if(confirm("Remove this image from the note?")){$("dialog").close();edit(()=>o.asset=null);}})]:[]));
+    })),action("ใช้สีนี้",()=>{if(!hex.reportValidity())return;$("dialog").close();edit(()=>o.color=color.value);})));
 };
 $("connectNote").onclick=()=>{
   const o=selected(),others=project().objects.filter(n=>n!==o&&n.kind==="note"),target=pickOptions(others.map(n=>[n.id,n.title])),head=pickOptions([["end","Forward →"],["start","Reverse ←"],["both","Both ↔"],["none","Line —"]]);
