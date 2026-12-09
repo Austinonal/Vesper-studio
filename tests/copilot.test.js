@@ -103,5 +103,9 @@ test("small talk is recognised only as a whole short sentence", () => {
   assert.equal(talk("ข่าวการเงิน"), "news");
   assert.equal(talk("หาข้อมูล ความเหนื่อย"), "wiki");
   assert.equal(talk("จดโน้ต สวัสดี"), "note");
-  assert.equal(talk("ดีใจ"), "copilot");
+  assert.equal(talk("ดีใจ"), "happy");
+  for (const [said, key] of [["เบื่อจัง", "bored"], ["หิวข้าวแล้ว", "hungry"], ["หิวจัง", "hungry"], ["กินอะไรดี", "hungry"], ["เล่ามุกหน่อย", "joke"],
+    ["ให้กำลังใจหน่อย", "cheer"], ["ผมเหงา", "lonely"], ["นอนไม่หลับ", "sleep"], ["ขอโทษนะ", "sorry"], ["อยู่ไหม", "there"],
+    ["สบายดีไหม", "howru"], ["เป็นไงบ้าง", "howru"], ["โอเค", "ok"], ["หัวหรือก้อย", "coin"], ["ทอยเต๋า", "dice"], ["สุ่มเลข", "pick"],
+    ["สุ่มเลข 1 ถึง 10", "pick:1-10"], ["อากาศวันนี้", "weather"], ["พรุ่งนี้มีอะไรบ้าง", "tomorrow"], ["love you", "love"]]) assert.equal(talk(said), key, said);
 });

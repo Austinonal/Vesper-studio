@@ -209,7 +209,24 @@ const TALK_END = "(?:\\s*(?:ครับ|คับ|ค่ะ|คะ|นะ|จ�
 const TALK = [
   ["greet", "สวัสดี|หวัดดี|ดีจ้า|ดีครับ|ดีค่ะ|hello|hi|hey|good\\s+(?:morning|afternoon|evening)"],
   ["mood", "(?:อารมณ์|รู้สึก)\\s*(?:ก็)?\\s*(ดีมาก|ดี|เฉย\\s?ๆ|เฉยๆ|แย่มาก|แย่)"],
-  ["tired", "(?:เหนื่อย|เครียด|ง่วง|ท้อ|เบื่อ|ไม่ไหว|หมดแรง|tired|stressed|exhausted)(?:\\s*(?:มาก|แล้ว|สุดๆ))*"],
+  ["tired", "(?:เหนื่อย|เครียด|ง่วง|ท้อ|ไม่ไหว|หมดแรง|tired|stressed|exhausted)(?:\\s*(?:มาก|แล้ว|สุดๆ))*"],
+  ["bored", "เบื่อ(?:\\s*(?:มาก|แล้ว|สุดๆ))*|ไม่มีอะไรทำ|ว่างจัง|bored"],
+  ["hungry", "หิว(?:ข้าว)?|กินอะไรดี|มื้อนี้กินอะไร(?:ดี)?|what\\s+should\\s+i\\s+eat"],
+  ["joke", "เล่ามุก|มุกตลก|เล่าเรื่องตลก|ขอมุก|(?:tell\\s+(?:me\\s+)?a\\s+)?joke"],
+  ["cheer", "ให้กำลังใจ|cheer\\s+me\\s+up|encourage\\s+me"],
+  ["lonely", "เหงา|lonely"],
+  ["happy", "ดีใจ|มีความสุข|แฮปปี้|happy"],
+  ["sleep", "นอนไม่หลับ|can'?t\\s+sleep"],
+  ["sorry", "ขอโทษ|sorry"],
+  ["there", "อยู่|ฮัลโหล|are\\s+you\\s+there"],
+  ["howru", "สบายดี|เป็นไง|how\\s+are\\s+you"],
+  ["love", "รัก|ชอบ|love\\s+you"],
+  ["ok", "โอเค|ok(?:ay)?|อืม|ได้|เข้าใจแล้ว"],
+  ["coin", "หัวหรือก้อย|โยนเหรียญ|flip\\s+a\\s+coin"],
+  ["dice", "ทอย(?:ลูก)?เต๋า|roll\\s+(?:a\\s+)?dice?"],
+  ["pick", "สุ่มเลข(?:\\s*(\\d{1,6})\\s*(?:-|ถึง)\\s*(\\d{1,6}))?|random\\s+number"],
+  ["weather", "อากาศ(?:เป็นยังไง|วันนี้)?|ฝนจะตก|weather"],
+  ["tomorrow", "พรุ่งนี้(?:มี)?(?:อะไร|นัด(?:อะไร)?|งานอะไร|ตาราง)?|what'?s\\s+(?:on\\s+)?tomorrow"],
   ["date", "วันอะไร|วันที่เท่า(?:ไร|ไหร่)|วันที่อะไร|what\\s+day(?:\\s+is\\s+(?:it|today))?|what'?s\\s+the\\s+date"],
   ["time", "กี่โมง(?:แล้ว)?|เวลาเท่า(?:ไร|ไหร่)|what\\s+time(?:\\s+is\\s+it)?"],
   ["news", "(?:มี|ขอ|อ่าน)?\\s*(?:ข่าวอะไร|หัวข่าว|ข่าวล่าสุด|ข่าวเด่น)|what'?s\\s+(?:the\\s+)?news"],
@@ -226,15 +243,16 @@ const MOOD_WORDS = {แย่มาก: 1, แย่: 2, เฉย: 3, ดี: 4
 function talkIntent(step) {
   for (const [key, pattern] of TALK) {
     const m = step.trim().match(pattern);
-    if (m) return key === "mood" ? "mood:" + MOOD_WORDS[m[1].replace(/\s?ๆ/u, "")] : key;
+    if (m) return key === "mood" ? "mood:" + MOOD_WORDS[m[1].replace(/\s?ๆ/u, "")] : key === "pick" && m[1] ? "pick:" + m[1] + "-" + m[2] : key;
   }
   return null;
 }
 
 const pickOne = list => list[Math.floor(Math.random() * list.length)];
 // Today's not-done Vesper tasks plus Google Calendar events, soonest first; next is the first still ahead.
-function todayPlan() {
-  const now = new Date(), min = now.getHours() * 60 + now.getMinutes(), day = localDay();
+const tomorrowKey = () => { const d = new Date(); d.setDate(d.getDate() + 1); return E.dkey(d); };
+function todayPlan(day = localDay()) {
+  const now = new Date(), min = day === localDay() ? now.getHours() * 60 + now.getMinutes() : -1;
   const mine = (project().events || []).filter(e => e.date === day && !e.done && !e.brk).map(e => ({title: e.title, start: e.start}));
   const google = alertStore("events", []).filter(e => !e.allDay && dayKey(new Date(e.start)) === day)
     .map(e => { const d = new Date(e.start); return {title: e.title, start: d.getHours() * 60 + d.getMinutes()}; });
@@ -246,6 +264,10 @@ const planLine = ({all, next}) => !all.length ? "วันนี้ยังไ�
 
 function talkReply(key) {
   const h = new Date().getHours(), plan = todayPlan();
+  if (key.startsWith("pick:")) {
+    const [a, b] = key.slice(5).split("-").map(Number), lo = Math.min(a, b), hi = Math.max(a, b);
+    return "ได้เลข " + (lo + Math.floor(Math.random() * (hi - lo + 1))) + " ครับ (" + lo + "–" + hi + ")";
+  }
   if (key.startsWith("mood:")) {
     const level = +key.slice(5), today = dayKey(new Date());
     if (moodOf(moodData(), today) !== level) setMood(today, level);  // setMood clears on a repeat pick
@@ -263,8 +285,32 @@ function talkReply(key) {
     }
     case "thanks": return pickOne(["ยินดีครับ", "ด้วยความยินดีครับ", "ได้เสมอครับ"]);
     case "praise": return pickOne(["ขอบคุณครับ", "ดีใจที่ช่วยได้ครับ", "เขินเลยครับ"]);
-    case "help": return "ลองพูดว่า วันนี้มีอะไรบ้าง, มีข่าวอะไรบ้าง, จัดตาราง อ่านหนังสือ 30 นาที, หาข้อมูล ดาวอังคาร, จดโน้ต ไอเดีย, เปิดเพลง lofi หรือ รู้สึกดี ก็ได้ครับ";
+    case "help": return "ลองพูดว่า วันนี้มีอะไรบ้าง, มีข่าวอะไรบ้าง, จัดตาราง อ่านหนังสือ 30 นาที, หาข้อมูล ดาวอังคาร, จดโน้ต ไอเดีย, เปิดเพลง lofi หรือ รู้สึกดี ก็ได้ครับ คุยเล่นก็ได้ เช่น พรุ่งนี้มีอะไร, เบื่อจัง, กินอะไรดี, เล่ามุก, หัวหรือก้อย";
     case "who": return "ผมชื่อ Vesper ครับ ผู้ช่วยที่ทำงานอยู่ในเครื่องนี้ ดูตาราง ข่าว อารมณ์ และสั่งงานในแอปให้ได้ครับ";
+    case "bored": {
+      const today = localDay(), on = outings.filter(o => /ช่วงจัดงาน|ตลอดปี/.test(outingStatus(o, today))), o = on.length && pickOne(on);
+      return pickOne(["เบื่อเหรอครับ", "งั้นหาอะไรทำกัน"]) + " " + (o ? "ลองไป " + o.title + " ที่ " + o.venue + " ไหมครับ" : "") + " หรือพูดว่า เปิดเพลง lofi ก็ได้ครับ";
+    }
+    case "hungry": return "ลอง" + pickOne(["ข้าวมันไก่", "กะเพราไข่ดาว", "ส้มตำไก่ย่าง", "ก๋วยเตี๋ยวเรือ", "ข้าวผัด", "ราดหน้า", "สุกี้", "ข้าวขาหมู", "ผัดไทย", "ต้มยำ"]) + "ไหมครับ ไม่ถูกใจถามใหม่ได้";
+    case "joke": return pickOne(["อะไรเอ่ย ยิ่งตัดยิ่งยาว … ถนนครับ", "อะไรเอ่ย มีฟันแต่ไม่มีปาก … หวีครับ", "อะไรเอ่ย มีขาแต่เดินไม่ได้ … โต๊ะครับ",
+      "ทำไมคอมไม่เคยหิว … เพราะมีไบต์อยู่แล้วครับ", "โปรแกรมเมอร์ไม่ชอบไปป่า … เพราะมีบั๊กเยอะครับ"]);
+    case "cheer": return pickOne(["ทำมาถึงตรงนี้ได้ก็เก่งแล้วครับ", "ค่อยๆ ไปทีละขั้นก็ถึงครับ", "วันนี้ไม่ดี พรุ่งนี้เริ่มใหม่ได้เสมอครับ", "พักได้ แต่อย่าเพิ่งยอมแพ้นะครับ"]);
+    case "lonely": return "ผมอยู่ตรงนี้ครับ อยากเล่าอะไรพิมพ์มาได้เลย หรือจดไว้ในเล่มใน Library ก็ได้ครับ";
+    case "happy": return "ดีใจด้วยครับ อยากบันทึกไว้ พูดว่า รู้สึกดีมาก ได้เลยครับ";
+    case "sleep": return "ลองวางจอ หายใจช้าๆ สักสองสามนาทีครับ ตอนนี้ " + new Intl.DateTimeFormat("th-TH", {hour: "2-digit", minute: "2-digit"}).format(new Date()) + " น. แล้ว" + (todayPlan(tomorrowKey()).all.length ? " พรุ่งนี้มีนัดด้วยนะครับ" : "");
+    case "sorry": return pickOne(["ไม่เป็นไรครับ", "ไม่ต้องขอโทษครับ"]);
+    case "there": return pickOne(["อยู่ครับ", "อยู่ตรงนี้ครับ มีอะไรให้ช่วยครับ"]);
+    case "howru": return "ผมสบายดีครับ แล้วคุณล่ะครับ วันนี้เป็นไงบ้าง";
+    case "love": return "ขอบคุณครับ ผมก็ดีใจที่ได้ช่วยคุณทุกวันครับ";
+    case "ok": return pickOne(["ครับ", "ได้ครับ", "รับทราบครับ"]);
+    case "coin": return Math.random() < .5 ? "ออกหัวครับ" : "ออกก้อยครับ";
+    case "dice": return "ทอยได้ " + (1 + Math.floor(Math.random() * 6)) + " ครับ";
+    case "pick": return "ได้เลข " + (1 + Math.floor(Math.random() * 100)) + " ครับ (1–100) ระบุช่วงได้ เช่น สุ่มเลข 1 ถึง 10";
+    case "weather": return "ผมยังดูสภาพอากาศไม่ได้ครับ ลองพูดว่า เปิด google ค้นหา อากาศวันนี้ ครับ";
+    case "tomorrow": {
+      const t = todayPlan(tomorrowKey());
+      return t.all.length ? "พรุ่งนี้มี " + t.all.length + " รายการครับ " + t.all.map(e => (e.start == null ? "" : E.hm(e.start) + " ") + e.title).join(", ") : "พรุ่งนี้ยังว่างครับ";
+    }
     case "bye": return h >= 20 || h < 5 ? "ฝันดีครับ พรุ่งนี้เจอกัน" : "แล้วเจอกันครับ";
   }
   return "";

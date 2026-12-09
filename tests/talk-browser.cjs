@@ -21,11 +21,18 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
     await say("วันนี้อารมณ์ดีมาก");
     assert.equal(await p.evaluate(()=>moodOf(moodData(),dayKey(new Date()))),5,"saying it twice keeps the mood");
     assert.equal(await p.evaluate(()=>$("dialog").open),false,"small talk opens no dialog");
+    assert.match(await say("พรุ่งนี้มีอะไร"),/พรุ่งนี้ยังว่าง/);
+    await p.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);project().events.push({id:"t2",title:"ทำฟัน",date:E.dkey(d),start:600,dur:30,prio:2,fixed:true,energy:"lo",deadline:null,done:false,brk:false,ord:2});});
+    assert.match(await say("พรุ่งนี้มีอะไรบ้าง"),/พรุ่งนี้มี 1 รายการครับ 10:00 ทำฟัน/);
+    assert.match(await say("เบื่อจัง"),/เปิดเพลง lofi/);
+    assert.match(await say("สุ่มเลข 5 ถึง 5"),/ได้เลข 5 ครับ/);
+    assert.match(await say("หัวหรือก้อย"),/ออก(หัว|ก้อย)ครับ/);
+    assert.match(await say("เล่ามุกหน่อย"),/ครับ$/);
     // Voice: unknown words get the hint, nothing opens.
     await p.click("#homeMic");await p.waitForFunction(()=>window.__said.length>0);
     assert.match(await p.evaluate(()=>window.__said[0]),/^ยังไม่เข้าใจครับ/);
     assert.equal(await p.evaluate(()=>$("dialog").open),false);
     assert.deepEqual(errors,[]);
-    console.log("PASS talk: greet with plan, today list, time, mood logged once, spoken unknown gets a hint");
+    console.log("PASS talk: greet with plan, today list, time, mood logged once, tomorrow, bored, pick, coin, joke, spoken unknown gets a hint");
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
