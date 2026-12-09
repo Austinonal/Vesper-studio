@@ -20,3 +20,15 @@ test("search tolerates typos, ranks titles first and keeps all items for an empt
   assert.deepEqual(findItems(notes, "  "), notes);
   assert.deepEqual(findItems(notes, "zzzz"), []);
 });
+test("router splits intent from entity and chains steps", () => {
+  const {routeCommand} = require("../copilot.js");
+  assert.deepEqual(routeCommand("หาข้อมูลดาวอังคาร แล้วจดโน้ต"), [{intent:"wiki",entity:"ดาวอังคาร"},{intent:"note",entity:""}]);
+  assert.deepEqual(routeCommand("what is Fuse.js? then summarize -> save note Research"),
+    [{intent:"wiki",entity:"Fuse.js"},{intent:"summary",entity:""},{intent:"note",entity:"Research"}]);
+  assert.deepEqual(routeCommand("เปิดเพลง lofi"), [{intent:"play",entity:"lofi"}]);
+  assert.deepEqual(routeCommand("เปิด https://example.org"), [{intent:"open",entity:"https://example.org"}]);
+  assert.deepEqual(routeCommand("จดโน้ต ไอเดียโปสเตอร์"), [{intent:"note",entity:"ไอเดียโปสเตอร์"}]);
+  assert.deepEqual(routeCommand("playlist ideas"), [{intent:"copilot",entity:"playlist ideas"}]);
+  assert.deepEqual(routeCommand("สรุป"), [{intent:"summary",entity:""}]);
+  assert.deepEqual(routeCommand("  "), []);
+});

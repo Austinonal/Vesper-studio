@@ -87,4 +87,88 @@ function copilot(query) {
   command.select();
 }
 
-if (typeof module !== "undefined") module.exports = {copilotResult, findItems};
+// Rule-based command router: first matching pattern is the intent, the rest of the step is the entity.
+const INTENTS = [
+  ["open", /^(?:เปิดเว็บ|เปิดลิงก์|เปิด|open)\s*(?=https?:\/\/)/iu],
+  ["wiki", /^(?:หาข้อมูล(?:เกี่ยวกับ)?|ค้นข้อมูล(?:เกี่ยวกับ)?|ข้อมูลเกี่ยวกับ|วิกิ(?:พีเดีย)?|wiki(?:pedia)?|look\s*up|what\s+is|who\s+(?:is|was))(?![a-z])\s*/iu],
+  ["play", /^(?:เปิดเพลง|ฟังเพลง|เปิดคลิป|ดูคลิป|เล่นเพลง|เล่น|play|watch)(?![a-z])\s*/iu],
+  ["note", /^(?:จดโน้ต|จดบันทึก|สร้างโน้ต|บันทึกเป็นโน้ต|บันทึก|จด|(?:make|new|save|take)\s+(?:a\s+)?note|note)(?![a-z])\s*/iu],
+  ["summary", /^(?:สรุป(?:ให้)?|summari[sz]e|brief)(?![a-z])\s*/iu]
+];
+// shortcut: "แล้ว" inside a topic also splits the chain; add quoting if real topics hit this.
+const CHAIN = /\s*(?:แล้วก็|แล้ว|จากนั้น|->|→)\s*|\s+(?:and\s+)?then\s+/iu;
+
+function routeCommand(text) {
+  return text.split(CHAIN).map(step => step.trim()).filter(Boolean).map(step => {
+    for (const [intent, pattern] of INTENTS) {
+      const match = step.match(pattern);
+      if (match) return {intent, entity: step.slice(match[0].length).replace(/[?？]+$/u, "").trim()};
+    }
+    return {intent: "copilot", entity: step};
+  });
+}
+
+function shorten(text) {
+  const head = [...new Intl.Segmenter(undefined, {granularity: "sentence"}).segment(text)].slice(0, 3).map(s => s.segment).join("").trim();
+  return head.length > 600 ? head.slice(0, 600) + "…" : head;
+}
+
+async function openLink(url) {
+  if (location.protocol === "file:") return window.open(url, "_blank", "noopener");
+  const response = await fetch("/api/open", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({url})});
+  if (!response.ok) throw Error("เปิดลิงก์ไม่ได้: " + url);
+}
+
+function showDraft(page) {
+  const preview = el("textarea");
+  preview.rows = 9;
+  preview.value = page.text + (page.url ? "\n\nที่มา: " + page.url : "");
+  const save = action("บันทึกเป็นโน้ต", guarded(() => {
+    enterStudio();
+    addObject("note", page.title.slice(0, 120), preview.value);
+    $("dialog").close();
+  }));
+  dialog(page.title, label("ข้อมูลที่ดึงมา · แก้ไขได้", preview), foot(save));
+}
+
+// Runs each step in order; a step without its own entity uses the previous step's result (command chaining).
+async function runCommand(input) {
+  let carry = null;
+  try {
+    const steps = routeCommand(input);
+    if (!steps.length) steps.push({intent: "copilot", entity: ""});
+    for (const {intent, entity} of steps) {
+      const topic = entity || carry?.title || "";
+      if (intent === "wiki") {
+        if (!topic) throw Error("ระบุหัวข้อ เช่น หาข้อมูล ดาวอังคาร");
+        if (location.protocol === "file:") throw Error("หาข้อมูลจาก Wikipedia ต้องเปิดโปรแกรมผ่าน Start Vesper.cmd");
+        const lang = /[฀-๿]/u.test(topic) ? "th" : "en";
+        const response = await fetch("/api/wiki?" + new URLSearchParams({q: topic, lang}), {headers: {"X-Vesper": "wiki"}, signal: AbortSignal.timeout(12000)});
+        if (!response.ok) throw Error(response.status === 404 ? "ไม่พบบทความเรื่อง " + topic : "ดึงข้อมูลจาก Wikipedia ไม่ได้ ลองใหม่อีกครั้ง");
+        const page = await response.json();
+        carry = {title: page.title, text: page.extract, url: page.url};
+      } else if (intent === "summary") {
+        if (!carry) { enterStudio(); return copilot("สรุป " + entity); }
+        carry = {...carry, text: shorten(carry.text)};
+      } else if (intent === "note") {
+        enterStudio();
+        tab("canvas");
+        if (!carry) return newNote(entity);
+        addObject("note", (entity || carry.title).slice(0, 120), carry.text + (carry.url ? "\n\nที่มา: " + carry.url : ""));
+        carry = null;
+      } else if (intent === "play") {
+        return vesperView(topic);
+      } else if (intent === "open") {
+        await openLink(entity);
+      } else {
+        enterStudio();
+        return copilot(entity);
+      }
+    }
+    if (carry) showDraft(carry);
+  } catch (error) {
+    dialog("คำสั่ง", el("p", "", error.message));
+  }
+}
+
+if (typeof module !== "undefined") module.exports = {copilotResult, findItems, routeCommand};

@@ -96,6 +96,31 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual((sent.full_url, sent.get_header("Range"), sent.get_header("User-agent")),
                          ("https://rr1---sn.googlevideo.com/videoplayback", "bytes=0-3", "yt"))
 
+    @patch("launch.urlopen")
+    def test_wiki_summary_endpoint(self, urlopen):
+        wiki = "X-Vesper: wiki\r\n"
+        self.assertIn(b"404", self.request(path="/api/wiki?q=cat&lang=en").splitlines()[0])
+        self.assertIn(b"400", self.request(path="/api/wiki?q=cat&lang=fr", extra=wiki).splitlines()[0])
+        urlopen.assert_not_called()
+        page = urlopen.return_value.__enter__.return_value
+        page.read.return_value = json.dumps({"query": {"pages": [{"title": "แมว", "extract": "แมวเป็นสัตว์เลี้ยง",
+                                                                  "fullurl": "https://th.wikipedia.org/wiki/แมว"}]}}).encode()
+        reply = self.request(path="/api/wiki?q=%E0%B9%81%E0%B8%A1%E0%B8%A7&lang=th", extra=wiki)
+        self.assertEqual(json.loads(reply.split(b"\r\n\r\n", 1)[1])["title"], "แมว")
+        self.assertTrue(urlopen.call_args[0][0].full_url.startswith("https://th.wikipedia.org/w/api.php?"))
+        page.read.return_value = b'{"batchcomplete": true}'
+        self.assertIn(b"404", self.request(path="/api/wiki?q=zzz&lang=en", extra=wiki).splitlines()[0])
+
+    @patch("launch.webbrowser.open")
+    def test_open_link_only_for_web_urls_from_the_app(self, opener):
+        args = dict(method="POST", path="/api/open", origin="http://127.0.0.1:48731")
+        self.assertIn(b"403", self.request(**{**args, "origin": "https://evil.example"}, data={"url": "https://a.example"}).splitlines()[0])
+        for url in ["file:///etc/passwd", "javascript:alert(1)", 5, "https://"]:
+            self.assertIn(b"400", self.request(**args, data={"url": url}).splitlines()[0])
+        opener.assert_not_called()
+        self.assertIn(b"200", self.request(**args, data={"url": "https://www.youtube.com/watch?v=abc"}).splitlines()[0])
+        opener.assert_called_once_with("https://www.youtube.com/watch?v=abc")
+
     def test_sidebar_shows_current_version(self):
         root = Path(launch.__file__).parent
         self.assertIn("v" + (root / "VERSION").read_text().strip() + "</small>", (root / "index.html").read_text(encoding="utf-8"))

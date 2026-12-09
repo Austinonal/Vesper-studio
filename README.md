@@ -30,6 +30,19 @@ Launcher ใช้ Python standard library และให้บริการ�
 |ผู้ช่วย|Studio assistant สร้าง digest แบบคัดประโยคพร้อมชื่อแหล่งที่มา แก้ draft แล้วจึงกด Add draft as note|
 |โมเดลภาษา|ถ้าเครื่องมี Ollama ที่เปิด service บน port 11434 และดาวน์โหลดโมเดลไว้แล้ว เปิด Use a local language model ใส่ชื่อโมเดล local ที่ติดตั้งไว้ ตรวจข้อความแล้วกด Send preview การสรุปแบบปกติใช้ได้โดยไม่ต้องติดตั้งโมเดล|
 
+### คำสั่งในช่องพิมพ์หน้าแรก
+
+ตัวแยกคำสั่ง (`routeCommand` ใน `copilot.js`) ใช้ Regex ล้วน ไม่เรียก AI และไม่มีไลบรารีเพิ่ม มันแยกแต่ละคำสั่งเป็นการกระทำ (intent) กับข้อความเป้าหมาย (entity)
+
+| พิมพ์ | ผล |
+|---|---|
+| `หาข้อมูล ดาวอังคาร` / `what is Fuse.js` | ดึงบทนำจาก Wikipedia (ภาษาไทยถ้ามีตัวอักษรไทย ไม่เช่นนั้นภาษาอังกฤษ) แล้วแสดงเป็นร่างที่บันทึกเป็นโน้ตได้ |
+| `เปิดเพลง lofi` / `play lofi` | เปิด Vesper View แล้วค้นคลิป |
+| `เปิด https://…` | เปิดลิงก์ในเบราว์เซอร์หลักของเครื่อง |
+| `จดโน้ต ไอเดีย` / `สรุป` | สร้างโน้ต / สรุปกระดานด้วย Project copilot |
+
+ต่อหลายคำสั่งด้วย `แล้ว`, `จากนั้น`, `then` หรือ `->` เช่น `หาข้อมูลดาวอังคาร แล้วสรุป แล้วจดโน้ต` คำสั่งถัดไปจะใช้ผลของคำสั่งก่อนหน้า การหาข้อมูลจาก Wikipedia ต้องเปิดผ่าน Start Vesper.cmd (`/api/wiki` และ `/api/open` ใน `launch.py` ใช้แค่ Python standard library)
+
 ## ขอบเขตของรุ่น 0.1
 
 รุ่นนี้เป็น **foundation และ working MVP** UI ใช้ภาษาอังกฤษและรองรับเนื้อหา Unicode รวมภาษาไทย Undo/redo เก็บ 40 การแก้ไขต่อ workspace ใน session ปัจจุบัน ไฟล์ backup เป็น checkpoint ที่พกพาได้ รุ่นนี้ยังไม่มี installer, rich-text layout, multi-user sync, timeline, semantic search, 3D mesh editor หรือ runtime สำหรับ plugin ภายนอก ภาพเลนส์เป็นภาพอธิบายที่วาดด้วย Canvas 2D ขีดจำกัดคือ 500 objects ต่อกระดานและ editor ที่เปิดได้ครั้งละหนึ่งรายการ

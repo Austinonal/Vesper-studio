@@ -98,6 +98,20 @@ def pick_streams(info):
     }
 
 
+def wiki_summary(query, lang):
+    """Best-matching Wikipedia article's intro as plain text, or None."""
+    url = f"https://{lang}.wikipedia.org/w/api.php?" + urlencode({
+        "action": "query", "format": "json", "formatversion": 2, "redirects": 1,
+        "generator": "search", "gsrsearch": query, "gsrlimit": 1,
+        "prop": "extracts|info", "exintro": 1, "explaintext": 1, "inprop": "url"})
+    with urlopen(Request(url, headers={"User-Agent": "VesperStudio/0.7 (local desktop app)"}), timeout=8) as response:
+        pages = json.loads(response.read(1_000_000)).get("query", {}).get("pages", [])
+    if not pages:
+        return None
+    page = pages[0]
+    return {"title": page["title"], "extract": page.get("extract", "")[:4000], "url": page["fullurl"]}
+
+
 NEWS_FEEDS = {'api/news/th': 'https://www.matichon.co.th/region/feed', 'api/news/world': 'https://feeds.bbci.co.uk/news/world/rss.xml', 'api/news/kr': 'https://en.yna.co.kr/RSS/national.xml', 'api/news/jp': 'https://japantoday.com/feed'}
 
 
@@ -144,6 +158,22 @@ class Studio(BaseHTTPRequestHandler):
                 self.send_bytes(200, json.dumps(rows).encode(), "application/json")
             except (OSError, ValueError, TypeError, AttributeError, http.client.HTTPException):
                 self.send_error(502, "YouTube search unavailable")
+            return
+        if self.valid_host() and urlsplit(self.path).path == "/api/wiki" and self.headers.get("X-Vesper") == "wiki":
+            query = parse_qs(urlsplit(self.path).query)
+            text, lang = query.get("q", [""])[0].strip(), query.get("lang", ["en"])[0]
+            if not 0 < len(text) <= 200 or lang not in ("th", "en"):
+                self.send_error(400)
+                return
+            try:
+                result = wiki_summary(text, lang)
+            except (OSError, ValueError, KeyError, TypeError, AttributeError, http.client.HTTPException):
+                self.send_error(502, "Wikipedia unavailable")
+                return
+            if result is None:
+                self.send_error(404, "No article found")
+                return
+            self.send_bytes(200, json.dumps(result).encode(), "application/json")
             return
         if self.valid_host() and name in NEWS_FEEDS:
             from urllib.request import Request, urlopen
@@ -196,6 +226,9 @@ class Studio(BaseHTTPRequestHandler):
         if not self.valid_host() or self.headers.get("Origin") != origin:
             self.send_error(403)
             return
+        if self.path == "/api/open":
+            self.open_link()
+            return
         if self.path != "/api/local-draft":
             self.send_error(404)
             return
@@ -225,6 +258,24 @@ class Studio(BaseHTTPRequestHandler):
             self.send_error(502, "Local model unavailable")
         finally:
             client.close()
+
+    def open_link(self):
+        """Open a web or YouTube link in the system browser, outside the studio window."""
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 4096 or self.headers.get_content_type() != "application/json":
+                raise ValueError()
+            url = json.loads(self.rfile.read(size))["url"]
+            if not isinstance(url, str) or len(url) > 2048:
+                raise ValueError()
+            parts = urlsplit(url)
+            if parts.scheme not in ("http", "https") or not parts.hostname:
+                raise ValueError()
+        except (KeyError, TypeError, ValueError):
+            self.send_error(400)
+            return
+        webbrowser.open(url)
+        self.send_bytes(200, b'{"opened":true}', "application/json")
 
 
 def open_window(url):
