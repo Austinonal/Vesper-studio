@@ -86,7 +86,7 @@ function drawBook() {
     page = el("section", "book-view"); page.id = "bookPage"; page.tabIndex = -1; document.body.append(page);
     // On the document, not the page: a redraw after a change can leave focus on <body>.
     document.addEventListener("keydown", e => {
-      if (!bookState || $("dialog").open) return;
+      if (!bookState || $("dialog").matches(":modal")) return;
       const typing = e.target.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName);
       if (e.key === "Escape") { if (typing) e.target.blur(); else closeBook(); }
       else if (!typing && (e.key === "ArrowRight" || e.key === "ArrowLeft")) flip(e.key === "ArrowRight" ? 1 : -1);

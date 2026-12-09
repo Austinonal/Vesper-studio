@@ -36,7 +36,8 @@ function travel(reverse){
   if(!from.length){message(reverse?"Nothing to redo":"Nothing to undo");return;}
   to.push(project().objects);project().objects=from.pop();project().view.selected=null;persist();render();
 }
-function dialog(title,...children){$("dialogTitle").textContent=title;$("dialogBody").replaceChildren(...children);if(!$("dialog").open)$("dialog").showModal();}
+function dialog(title,...children){const d=$("dialog");if(d.open&&d.classList.contains("floating")&&$("dialogTitle").textContent!==title){d.close();d.classList.remove("floating");}  // another window takes over from a floating one
+  $("dialogTitle").textContent=title;$("dialogBody").replaceChildren(...children);if(!d.open)d.classList.contains("floating")?d.show():d.showModal();}
 function segTabs(label,items,current,go){const g=el("div","seg-tabs");g.setAttribute("role","group");g.setAttribute("aria-label",label);for(const [key,text] of items){const b=action(text,()=>go(key));b.setAttribute("aria-pressed",String(key===current));g.append(b);}return g;}
 function foot(...buttons){const d=el("div","dialog-foot");buttons.at(-1).classList.add("primary");d.append(...buttons);return d;}
 function label(text,input){const l=el("label","",text);l.append(input);return l;}
@@ -226,9 +227,9 @@ $("commands").onclick=palette;
 document.addEventListener("keydown",e=>{
   if(!state)return;
   const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase(),typing=e.target.matches("input,textarea");
-  if(!$("dialog").open&&!typing&&mod&&!e.altKey&&!e.shiftKey&&noteShortcut(key,e.target)){e.preventDefault();return;}
+  if(!$("dialog").matches(":modal")&&!typing&&mod&&!e.altKey&&!e.shiftKey&&noteShortcut(key,e.target)){e.preventDefault();return;}
   if(mod&&key==="k"){e.preventDefault();palette();return;}
-  if($("dialog").open)return;
+  if($("dialog").matches(":modal"))return;
   if(mod&&key==="s"&&selected()){e.preventDefault();$("save").click();return;}
   if(typing)return;
   if(mod&&(key==="z"||key==="y")){e.preventDefault();travel(key==="y"||e.shiftKey);}

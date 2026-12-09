@@ -35,7 +35,7 @@ function drawDay(date) {
   let page = $("dayPage");
   if (!page) {
     page = el("section", "day-view"); page.id = "dayPage"; page.tabIndex = -1; document.body.append(page);
-    page.onkeydown = e => { if (e.key === "Escape" && !$("dialog").open) closeDay(); };
+    page.onkeydown = e => { if (e.key === "Escape" && !$("dialog").matches(":modal")) closeDay(); };
   }
   const opening = page.hidden || !page.childElementCount; page.hidden = false; page.setAttribute("aria-label", "แผนของวัน " + date);
 
