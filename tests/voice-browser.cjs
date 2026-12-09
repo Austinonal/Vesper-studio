@@ -2,11 +2,12 @@
 // and the Web Speech fallback (webkitSpeechRecognition + speechSynthesis), both served over http as by the launcher.
 const assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
+const added=[];
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER,args:["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--autoplay-policy=no-user-gesture-required"]});
   try{
     async function page(studio,heard){
-      const context=await browser.newContext({permissions:["microphone"]}),p=await context.newPage(),spoken=[],errors=[];
+      added.length=0;const context=await browser.newContext({permissions:["microphone"]}),p=await context.newPage(),spoken=[],errors=[];
       p.on("pageerror",e=>errors.push(e.message));
       await p.addInitScript(said=>{
         window.__said=[];speechSynthesis.speak=u=>window.__said.push([u.text,u.lang]);
@@ -16,7 +17,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
         const r=route.request(),url=new URL(r.url());
         if(url.pathname==="/api/voice")return route.fulfill({json:{voicestudio:studio}});
         if(url.pathname==="/api/voice/transcribe"){assert.match(r.headers()["content-type"],/^audio\//);assert.ok(r.postDataBuffer().length>0);return route.fulfill({json:{text:heard}});}
-        if(url.pathname==="/api/voice/voices")return route.fulfill({json:{voices:[{id:"p1",name:"Hanni (Korea)",language:"ko"},{id:"p2",name:"Kim minji",language:"ko"}],
+        if(url.pathname==="/api/voice/voices")return route.fulfill({json:{voices:[{id:"p1",name:"Hanni (Korea)",language:"ko"},{id:"p2",name:"Kim minji",language:"ko"},...added],
           tts:{active:"omnivoice",engines:[{id:"omnivoice",name:"OmniVoice",available:true,reason:"",device:"cuda"},{id:"voxcpm2",name:"VoxCPM2",available:false,reason:"Not installed",device:""}]},asr:null}});
         if(url.pathname==="/api/voice/speech"){const {text,voice}=r.postDataJSON();spoken.push([text,voice]);return route.fulfill({status:502});}
         return route.fulfill({path:process.argv[2],contentType:"text/html"});
@@ -46,6 +47,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
     assert.equal(await p.locator(".engine-list li.active").innerText(),"OmniVoice · ใช้งานอยู่ · cuda");
     assert.match(await p.locator("#dialogBody").innerText(),/โมเดลถอดเสียง \(ASR\)\s+VoiceStudio ไม่ได้ส่งรายการโมเดลมา/);await p.getByRole("button",{name:/^Kim minji/}).click();
     await p.waitForFunction(()=>localStorage.getItem("vesper-voice")==="p2");
+    // A voice added in VoiceStudio later shows up on the next open, with no restart.
+    added.push({id:"p9",name:"New voice",language:"th"});await p.evaluate(()=>runCommand("ดูโมเดลเสียง"));
+    await p.getByRole("button",{name:"New voice · th"}).waitFor();await p.click("#closeDialog");
     await p.evaluate(()=>runCommand("เปลี่ยนเสียงเป็น ค่าเริ่มต้น"));assert.equal(await p.evaluate(()=>localStorage.getItem("vesper-voice")),null);
     // Web Speech fallback from the studio sidebar button.
     ({p,spoken,errors}=await page(false,"สร้างการ์ด ไอเดียปก"));

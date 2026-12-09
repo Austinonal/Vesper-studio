@@ -248,7 +248,8 @@ function pickVoice({voices, tts, asr}) {
 // Speech: VoiceStudio on this machine when the launcher reaches it, otherwise the browser's Web Speech API.
 let voiceStudioReady = null, stopListening = null;
 async function voiceStudio() {
-  if (voiceStudioReady === null) voiceStudioReady = location.protocol !== "file:" && await fetch("/api/voice").then(r => r.json()).then(j => j.voicestudio === true).catch(() => false);
+  // Remember only success: VoiceStudio opened after Vesper is picked up on the next voice action.
+  if (voiceStudioReady !== true) voiceStudioReady = location.protocol !== "file:" && await fetch("/api/voice").then(r => r.json()).then(j => j.voicestudio === true).catch(() => false);
   return voiceStudioReady;
 }
 
