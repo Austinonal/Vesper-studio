@@ -222,7 +222,16 @@ def trace_site(site, username):
     return "found"
 
 
-NEWS_FEEDS = {'api/news/th': 'https://www.matichon.co.th/region/feed', 'api/news/world': 'https://feeds.bbci.co.uk/news/world/rss.xml', 'api/news/kr': 'https://en.yna.co.kr/RSS/national.xml', 'api/news/jp': 'https://japantoday.com/feed'}
+NEWS_FEEDS = {  # keep in step with `sources` in home.js: api/news/<tab><index>
+    'api/news/th0': 'https://www.thairath.co.th/rss/news',
+    'api/news/world0': 'https://feeds.bbci.co.uk/news/world/rss.xml',
+    'api/news/kr0': 'https://en.yna.co.kr/RSS/national.xml',
+    'api/news/kr1': 'https://www.koreatimes.co.kr/www/rss/nation.xml',
+    'api/news/kr2': 'https://world.kbs.co.kr/rss/rss_news.htm?lang=e',
+    'api/news/jp0': 'https://japantoday.com/feed',
+    'api/news/jp1': 'https://www.japantimes.co.jp/feed/',
+    'api/news/jp2': 'https://english.kyodonews.net/rss/all.xml',
+}
 
 
 class Studio(BaseHTTPRequestHandler):

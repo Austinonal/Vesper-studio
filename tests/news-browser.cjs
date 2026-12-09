@@ -1,22 +1,49 @@
 const assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
+const now=new Date(),hourAgo=new Date(now-60e3),yesterday=new Date(now-86400e3);
+const rss=items=>"<rss><channel>"+items.map(([title,link,date])=>"<item><title>"+title+"</title><link>"+link+"</link><pubDate>"+date.toUTCString()+"</pubDate></item>").join("")+"</channel></rss>";
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER});
  try{
   const p=await browser.newPage();let offline=false;
-  await p.route(/https:\/\/(www\.matichon\.co\.th|feeds\.bbci\.co\.uk)\//,route=>{
-    if(offline)return route.abort();
-    const thai=route.request().url().includes("matichon");
-    return route.fulfill({contentType:"application/xml",headers:{"Access-Control-Allow-Origin":"*"},body:"<rss><channel><item><title>"+(thai?"Thai fixture":"World fixture")+"</title><link>"+(thai?"https://www.matichon.co.th/region/1":"https://www.bbc.com/news/articles/1")+"</link><pubDate>Mon, 7 Dec 2026 01:00:00 GMT</pubDate></item></channel></rss>"});
+  const feeds={
+    "www.thairath.co.th":rss([["Thai fixture","https://www.thairath.co.th/news/local/1",now],["Thai earlier","https://www.thairath.co.th/news/local/0",hourAgo],["Thai yesterday","https://www.thairath.co.th/news/local/9",yesterday],["Not Thairath","https://evil.example/news",now]]),
+    "feeds.bbci.co.uk":rss([["World fixture","https://www.bbc.com/news/articles/1",new Date("2026-12-07T01:00:00Z")]]),
+    "en.yna.co.kr":rss([["Korea fixture","http://en.yna.co.kr/view/AEN1",now]]),
+    "www.koreatimes.co.kr":rss([["Korea Times fixture","https://www.koreatimes.co.kr/southkorea/1",hourAgo]]),
+    "japantoday.com":'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Japan fixture</title><link href="https://japantoday.com/category/business/x"/><updated>'+now.toISOString()+'</updated></entry></feed>',
+    "www.japantimes.co.jp":rss([["Japan Times fixture","https://www.japantimes.co.jp/news/1",now]]),
+    "english.kyodonews.net":rss([["Kyodo fixture","https://english.kyodonews.net/news/1",hourAgo]])
+  };
+  await p.route(/^https:\/\//,route=>{
+    const body=feeds[new URL(route.request().url()).hostname];
+    if(offline||!body)return route.abort();  // KBS World stays down: the tab still shows the other outlets
+    return route.fulfill({contentType:"application/xml",headers:{"Access-Control-Allow-Origin":"*"},body});
   });
-  await p.route(/https:\/\/(en\.yna\.co\.kr|japantoday\.com)\//,route=>route.request().url().includes("yna")
-    ?route.fulfill({contentType:"application/xml",headers:{"Access-Control-Allow-Origin":"*"},body:"<rss><channel><item><title>Korea fixture</title><link>http://en.yna.co.kr/view/AEN1</link><pubDate>Mon, 7 Dec 2026 02:00:00 +0900</pubDate></item></channel></rss>"})
-    :route.fulfill({contentType:"application/atom+xml",headers:{"Access-Control-Allow-Origin":"*"},body:'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Japan fixture</title><link href="https://japantoday.com/category/business/x"/><updated>2026-12-07T01:00:00Z</updated></entry></feed>'}));
   await p.goto(require("node:url").pathToFileURL(require("node:path").resolve(process.argv[2])).href);
-  await p.getByText("Thai fixture").waitFor();await p.click("#worldNews");await p.getByText("World fixture").waitFor();
-  await p.click("#koreaNews");await p.getByText("Korea fixture").waitFor();await p.click("#japanNews");await p.getByText("Japan fixture").waitFor();await p.click("#worldNews");
+  await p.getByText("Thai fixture").waitFor();
+  assert.deepEqual(await p.locator("#stories a").allInnerTexts(),["Thai fixture","Thai earlier"],"today only, newest first, Thairath only");
+  await p.click("#koreaNews");await p.getByText("Korea Times fixture").waitFor();
+  assert.deepEqual(await p.locator("#stories a").allInnerTexts(),["Korea fixture","Korea Times fixture"]);
+  assert.match(await p.locator("#newsStatus").innerText(),/โหลดไม่ได้: KBS World/);
+  assert.equal(await p.locator("#stories a").first().getAttribute("href"),"https://en.yna.co.kr/view/AEN1");
+  await p.click("#japanNews");await p.getByText("Kyodo fixture").waitFor();assert.equal(await p.locator("#stories article").count(),3);
+  await p.locator("#stories .like").first().click();
+  assert.equal(await p.locator("#stories .like").first().getAttribute("aria-pressed"),"true");
+  await p.click("#worldNews");await p.getByText("World fixture").waitFor();
   offline=true;await p.click("#refreshNews");await p.getByText(/แสดงชุดที่เก็บไว้/).waitFor();assert.equal(await p.locator("#stories a").innerText(),"World fixture");
+  await p.click("#newsArchive");await p.getByText("Japan fixture").waitFor();
+  assert.equal(await p.locator("#dialogBody .news-archive article").count(),1,"liked tab");
+  await p.locator(".seg-tabs button",{hasText:"ไทย"}).click();
+  assert.deepEqual(await p.locator(".news-archive a").allInnerTexts(),["Thai earlier","Thai fixture"],"day read from start to end");
+  await p.locator("#dialogBody select").selectOption({index:1});
+  assert.deepEqual(await p.locator(".news-archive a").allInnerTexts(),["Thai yesterday"]);
+  await p.locator(".seg-tabs button",{hasText:"ถูกใจ"}).click();await p.locator(".news-archive .like").click();
+  await p.getByText("ยังไม่มีข่าวที่ถูกใจ").waitFor();await p.click("#closeDialog");
+  await p.reload();await p.click("#japanNews");
+  assert.equal(await p.locator("#stories .like[aria-pressed=true]").count(),0,"unlike persisted");
   await p.click("#resumeProject");await p.locator(".card").first().waitFor();
-  await p.click("#goHome");assert.equal(await p.locator("#worldNews").getAttribute("aria-pressed"),"true");console.log("PASS feeds (RSS, Atom, http links), switching, cache, offline and navigation");
+  await p.click("#goHome");assert.equal(await p.locator("#japanNews").getAttribute("aria-pressed"),"true");
+  console.log("PASS news: multi-outlet tabs, today's list, likes, archive by day, offline and navigation");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

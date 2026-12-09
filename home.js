@@ -1,54 +1,101 @@
 "use strict";
+// Each tab merges several outlets; a story is kept only if its link is https on one of the tab's own hosts.
 const sources={
-  th:{feed:"https://www.matichon.co.th/region/feed",site:"https://www.matichon.co.th/region",name:"มติชน"},
-  world:{feed:"https://feeds.bbci.co.uk/news/world/rss.xml",site:"https://www.bbc.com/news/world",name:"BBC News"},
-  kr:{feed:"https://en.yna.co.kr/RSS/national.xml",site:"https://en.yna.co.kr/national/index",name:"Yonhap News Agency"},
-  jp:{feed:"https://japantoday.com/feed",site:"https://japantoday.com/category/national",name:"Japan Today"}
+  th:[{feed:"https://www.thairath.co.th/rss/news",site:"https://www.thairath.co.th/news",name:"ไทยรัฐ",host:/^www\.thairath\.co\.th$/}],
+  world:[{feed:"https://feeds.bbci.co.uk/news/world/rss.xml",site:"https://www.bbc.com/news/world",name:"BBC News",host:/^(www\.)?bbc\.(com|co\.uk)$/}],
+  kr:[{feed:"https://en.yna.co.kr/RSS/national.xml",site:"https://en.yna.co.kr/national/index",name:"Yonhap",host:/^en\.yna\.co\.kr$/,path:/^\/view\//},
+    {feed:"https://www.koreatimes.co.kr/www/rss/nation.xml",site:"https://www.koreatimes.co.kr",name:"The Korea Times",host:/^www\.koreatimes\.co\.kr$/},
+    {feed:"https://world.kbs.co.kr/rss/rss_news.htm?lang=e",site:"https://world.kbs.co.kr/service/news_list.htm?lang=e",name:"KBS World",host:/^world\.kbs\.co\.kr$/}],
+  jp:[{feed:"https://japantoday.com/feed",site:"https://japantoday.com/category/national",name:"Japan Today",host:/^japantoday\.com$/,path:/^\/category\//},
+    {feed:"https://www.japantimes.co.jp/feed/",site:"https://www.japantimes.co.jp/news/",name:"The Japan Times",host:/^www\.japantimes\.co\.jp$/},
+    {feed:"https://english.kyodonews.net/rss/all.xml",site:"https://english.kyodonews.net",name:"Kyodo News",host:/^english\.kyodonews\.net$/}]
 };
-const bundledNews={"th": {"at": 1796629890000, "rows": [{"title": "ชาวบ้าน เล่า นาทีกระสุนข้ามแดน เด็ก 14 ถูกลูกหลง ทหารลงตรวจ พบกระสุนตกใส่โรงเรียน-บ้านชาวบ้าน", "url": "https://www.matichon.co.th/region/news_6005707", "date": 1796629890000}, {"title": "เร่งสูบน้ำกู้ เรือบรรทุกก๊าซแอมโมเนียเกยหินโสโครกเกาะพะลวย", "url": "https://www.matichon.co.th/region/news_6005703", "date": 1796628807000}, {"title": "รถตู้พาแรงงานเมียนมาต่อพาสปอร์ต เบรกแตก เสียหลักพุ่งชนต้นไม้ ดับ 2 เจ็บ 12", "url": "https://www.matichon.co.th/region/news_6005678", "date": 1796626699000}, {"title": "ผู้ว่าฯตาก นำทีมมอบเงินช่วยเด็ก 14 ถูกลูกหลงสู้รบเมียนมา มอบรพ.-สสจ.ดูแลอย่างดี", "url": "https://www.matichon.co.th/region/news_6005604", "date": 1796624515000}, {"title": "เชียงรายเร่งหาแหล่งน้ำดิบใหม่ 2 พื้นที่ ทุ่มงบกว่า 1,910 ล้าน ย้ายระบบผลิตประปาหนีน้ำปนเปื้อน", "url": "https://www.matichon.co.th/region/news_6005560", "date": 1796622919000}]}, "world": {"at": 1796629317000, "rows": [{"title": "Eisenkot says he has formed a government to replace Netanyahu as Israeli PM", "url": "https://www.bbc.co.uk/news/articles/c6z9d0gqe2pno?at_medium=RSS&at_campaign=rss", "date": 1796607152000}, {"title": "Zelensky warns UK that Russia 'hates you'", "url": "https://www.bbc.co.uk/news/articles/crwy4j7yvw4do?at_medium=RSS&at_campaign=rss", "date": 1796629317000}, {"title": "Fighter jet downed near Hormuz was 'friendly fire' incident, US military says", "url": "https://www.bbc.co.uk/news/articles/cje39dnq1lplo?at_medium=RSS&at_campaign=rss", "date": 1796604321000}, {"title": "New 23-hour-a-day Wall Street trading kicks off in Asia", "url": "https://www.bbc.co.uk/news/articles/cm7025epy6n3o?at_medium=RSS&at_campaign=rss", "date": 1796617500000}, {"title": "New Yorkers march to honour immigrant chef killed in subway attack", "url": "https://www.bbc.co.uk/news/articles/cr782l5pwg94o?at_medium=RSS&at_campaign=rss", "date": 1796575533000}]}, "kr": {"at": 1796634883000, "rows": [{"url": "https://en.yna.co.kr/view/AEN20261207007851315", "title": "(LEAD) Lee says capital region alone cannot meet growing travel demand for S. Korea", "date": 1796634883000}, {"url": "https://en.yna.co.kr/view/AEN20261207009400315", "title": "New Army chief visits front-line unit to inspect military readiness", "date": 1796631750000}, {"url": "https://en.yna.co.kr/view/AEN20261207008300315", "title": "S. Korea seeks stronger Chinese efforts to curb illegal fishing in Yellow Sea", "date": 1796630912000}, {"url": "https://en.yna.co.kr/view/AEN20261207006900320", "title": "S. Korea issues guidelines to curb AI-aided cheating on public recruitment exams", "date": 1796630401000}, {"url": "https://en.yna.co.kr/view/AEN20261207008500315", "title": "Yonhap News Summary", "date": 1796630400000}]}, "jp": {"at": 1796629163000, "rows": [{"url": "https://japantoday.com/category/crime/Man-arrested-on-suspicion-of-murder-after-allegedly-drowning-74-year-old-father-in-bathtub", "title": "Man arrested on suspicion of murder after allegedly drowning 74-year-old father in bathtub", "date": 1796629163000}, {"url": "https://japantoday.com/category/national/china-coast-guard-expels-japanese-fishing-boat-from-disputed-waters-says-xinhua", "title": "China coast guard expels Japanese fishing boat from disputed waters, says Xinhua", "date": 1796628965000}, {"url": "https://japantoday.com/category/politics/u.s.-denied-japan-call-for-approval-to-boost-patriot-missile-output-report", "title": "U.S. denies Japan call for approval to boost Patriot missile output: report", "date": 1796628907000}, {"url": "https://japantoday.com/category/national/update2-christel-takigawa-defense-chief%27s-wife-injures-2-in-parking-lot-accident", "title": "Christel Takigawa, defense chief's wife, injures 2 in parking lot accident", "date": 1796594831000}, {"url": "https://japantoday.com/category/crime/u.s.-marine-arrested-in-okinawa-for-allegedly-driving-under-influence", "title": "U.S. Marine arrested in Okinawa for allegedly driving under influence", "date": 1796592308000}]}};
+const bundledNews={"world": {"at": 1796629317000, "rows": [{"title": "Eisenkot says he has formed a government to replace Netanyahu as Israeli PM", "url": "https://www.bbc.co.uk/news/articles/c6z9d0gqe2pno?at_medium=RSS&at_campaign=rss", "date": 1796607152000}, {"title": "Zelensky warns UK that Russia 'hates you'", "url": "https://www.bbc.co.uk/news/articles/crwy4j7yvw4do?at_medium=RSS&at_campaign=rss", "date": 1796629317000}, {"title": "Fighter jet downed near Hormuz was 'friendly fire' incident, US military says", "url": "https://www.bbc.co.uk/news/articles/cje39dnq1lplo?at_medium=RSS&at_campaign=rss", "date": 1796604321000}, {"title": "New 23-hour-a-day Wall Street trading kicks off in Asia", "url": "https://www.bbc.co.uk/news/articles/cm7025epy6n3o?at_medium=RSS&at_campaign=rss", "date": 1796617500000}, {"title": "New Yorkers march to honour immigrant chef killed in subway attack", "url": "https://www.bbc.co.uk/news/articles/cr782l5pwg94o?at_medium=RSS&at_campaign=rss", "date": 1796575533000}]}, "kr": {"at": 1796634883000, "rows": [{"url": "https://en.yna.co.kr/view/AEN20261207007851315", "title": "(LEAD) Lee says capital region alone cannot meet growing travel demand for S. Korea", "date": 1796634883000}, {"url": "https://en.yna.co.kr/view/AEN20261207009400315", "title": "New Army chief visits front-line unit to inspect military readiness", "date": 1796631750000}, {"url": "https://en.yna.co.kr/view/AEN20261207008300315", "title": "S. Korea seeks stronger Chinese efforts to curb illegal fishing in Yellow Sea", "date": 1796630912000}, {"url": "https://en.yna.co.kr/view/AEN20261207006900320", "title": "S. Korea issues guidelines to curb AI-aided cheating on public recruitment exams", "date": 1796630401000}, {"url": "https://en.yna.co.kr/view/AEN20261207008500315", "title": "Yonhap News Summary", "date": 1796630400000}]}, "jp": {"at": 1796629163000, "rows": [{"url": "https://japantoday.com/category/crime/Man-arrested-on-suspicion-of-murder-after-allegedly-drowning-74-year-old-father-in-bathtub", "title": "Man arrested on suspicion of murder after allegedly drowning 74-year-old father in bathtub", "date": 1796629163000}, {"url": "https://japantoday.com/category/national/china-coast-guard-expels-japanese-fishing-boat-from-disputed-waters-says-xinhua", "title": "China coast guard expels Japanese fishing boat from disputed waters, says Xinhua", "date": 1796628965000}, {"url": "https://japantoday.com/category/politics/u.s.-denied-japan-call-for-approval-to-boost-patriot-missile-output-report", "title": "U.S. denies Japan call for approval to boost Patriot missile output: report", "date": 1796628907000}, {"url": "https://japantoday.com/category/national/update2-christel-takigawa-defense-chief%27s-wife-injures-2-in-parking-lot-accident", "title": "Christel Takigawa, defense chief's wife, injures 2 in parking lot accident", "date": 1796594831000}, {"url": "https://japantoday.com/category/crime/u.s.-marine-arrested-in-okinawa-for-allegedly-driving-under-influence", "title": "U.S. Marine arrested in Okinawa for allegedly driving under influence", "date": 1796592308000}]}};
 const newsTabs=[["thaiNews","th"],["worldNews","world"],["koreaNews","kr"],["japanNews","jp"]];
+const newsNames={th:"ไทย",world:"ต่างประเทศ",kr:"เกาหลีใต้",jp:"ญี่ปุ่น"};
 let category="th", generationNews=0, lastAttempt=0;
 function stored(key){try{return JSON.parse(localStorage.getItem("vesper.news."+key));}catch{return null;}}
 function storeNews(key,value){try{localStorage.setItem("vesper.news."+key,JSON.stringify(value));}catch{}}
 function newsDate(date){return new Intl.DateTimeFormat("th-TH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Bangkok"}).format(date);}
-function safeStory(url,key){
-  try{const u=new URL(url);if(u.protocol!=="https:")return false;
-    if(key==="kr")return u.hostname==="en.yna.co.kr"&&u.pathname.startsWith("/view/");
-    if(key==="jp")return u.hostname==="japantoday.com"&&/^\/category\//.test(u.pathname);
-    return (key==="th"?u.hostname==="www.matichon.co.th"&&/^\/region\//.test(u.pathname):/^(www\.)?bbc\.(com|co\.uk)$/.test(u.hostname));}catch{return false;}
+const newsDay=date=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Bangkok"}).format(date);  // "2026-12-09", Bangkok calendar day
+function storySource(url,key){
+  try{const u=new URL(url);return u.protocol==="https:"&&sources[key].find(s=>s.host.test(u.hostname)&&(!s.path||s.path.test(u.pathname)));}catch{return undefined;}
 }
 function parseNews(xml,key){
   const doc=new DOMParser().parseFromString(xml,"application/xml"),rows=[],seen=new Set();
   for(const item of doc.querySelectorAll("item,entry")){// RSS item or Atom entry
     const get=tag=>item.querySelector(tag)?.textContent.trim()||"";
     const url=(get("link")||item.querySelector("link")?.getAttribute("href")||"").replace(/^http:/,"https:"),title=get("title"),date=Date.parse(get("pubDate")||get("updated")||get("published")||get("date"));
-    if(title&&Number.isFinite(date)&&safeStory(url,key)&&!seen.has(url)){rows.push({url,title,date});seen.add(url);}
+    if(title&&Number.isFinite(date)&&storySource(url,key)&&!seen.has(url)){rows.push({url,title,date});seen.add(url);}
   }
   if(!rows.length)throw Error("Empty feed");
-  return rows.sort((a,b)=>b.date-a.date).slice(0,5);
+  return rows;
 }
-function listNews(rows,key){
-  $("stories").replaceChildren();
-  for(const row of rows||[]){
-    if(!safeStory(row.url,key)||!Number.isFinite(row.date))continue;
-    const article=el("article"),link=el("a","",row.title);link.href=row.url;link.target="_blank";link.rel="noopener noreferrer";
-    article.append(el("small","",sources[key].name+" · "+newsDate(row.date)),link);$("stories").append(article);
-  }
+// Every headline fetched is kept 14 days (liked ones for good) so a day can be read back from start to end.
+function newsArchive(){return (stored("archive")||[]).filter(r=>r&&sources[r.key]&&storySource(r.url,r.key)&&Number.isFinite(r.date));}
+function likedNews(){return (stored("liked")||[]).filter(r=>r&&sources[r.key]&&storySource(r.url,r.key)&&Number.isFinite(r.date));}
+function rememberNews(rows,key){
+  const all=new Map(newsArchive().map(r=>[r.url,r])),keep=Date.now()-14*864e5;
+  for(const {url,title,date} of rows)all.set(url,{url,title,date,key});
+  storeNews("archive",[...all.values()].filter(r=>r.date>=keep));
+}
+function toggleLike(row){
+  const liked=likedNews(),i=liked.findIndex(r=>r.url===row.url);
+  if(i<0)liked.unshift({url:row.url,title:row.title,date:row.date,key:row.key});else liked.splice(i,1);
+  storeNews("liked",liked);
+}
+function storyRow(row,showDay,redraw){
+  const article=el("article"),link=el("a","",row.title),meta=el("div","story-meta"),liked=likedNews().some(r=>r.url===row.url),like=el("button","like",liked?"♥":"♡");
+  link.href=row.url;link.target="_blank";link.rel="noopener noreferrer";
+  like.setAttribute("aria-pressed",String(liked));like.setAttribute("aria-label",(liked?"เลิกถูกใจ ":"ถูกใจ ")+row.title);
+  like.onclick=()=>{toggleLike(row);redraw();};
+  const when=showDay?newsDate(row.date):new Intl.DateTimeFormat("th-TH",{timeStyle:"short",timeZone:"Asia/Bangkok"}).format(row.date);
+  meta.append(el("small","",storySource(row.url,row.key).name+" · "+when),like);article.append(meta,link);return article;
+}
+// The column shows today's headlines for the tab (scroll for earlier ones); before any arrive today, the latest five.
+function listNews(key){
+  const pool=newsArchive().filter(r=>r.key===key),rows=(pool.length?pool:(bundledNews[key]?.rows||[]).map(r=>({...r,key}))).filter(r=>storySource(r.url,key)&&Number.isFinite(r.date)).sort((a,b)=>b.date-a.date),today=rows.filter(r=>newsDay(r.date)===newsDay(Date.now()));
+  $("stories").replaceChildren(...(today.length?today:rows.slice(0,5)).map(r=>storyRow(r,!today.length,()=>listNews(key))));
 }
 async function refreshFeed(force=false){
-  const key=category,s=sources[key],token=++generationNews,saved=stored(key),cached=saved||bundledNews[key];
+  const key=category,list=sources[key],token=++generationNews,at=stored("fetched")?.[key];
   for(const [id,tabKey] of newsTabs)$(id).setAttribute("aria-pressed",String(key===tabKey));
-  $("newsSource").href=s.site;$("newsSource").textContent="อ่านที่ "+s.name+" ↗";listNews(cached?.rows,key);
+  $("newsSource").href=list[0].site;$("newsSource").textContent="อ่านที่ "+list[0].name+" ↗";listNews(key);
   lastAttempt=Date.now();
-  if(!force&&saved&&Date.now()-cached.at<3600000){$("newsStatus").textContent="ดึงข่าวล่าสุด "+newsDate(cached.at);return;}
+  if(!force&&at&&Date.now()-at<3600000){$("newsStatus").textContent="ดึงข่าวล่าสุด "+newsDate(at);return;}
   $("newsStatus").textContent="กำลังโหลดพาดหัวข่าว…";
-  try{
-    const local=location.hostname==="127.0.0.1"&&location.port==="48731";
-    const response=await fetch(local?"/api/news/"+key:s.feed,{credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000)});
+  const local=location.hostname==="127.0.0.1"&&location.port==="48731";
+  const results=await Promise.allSettled(list.map(async(s,i)=>{
+    const response=await fetch(local?"/api/news/"+key+i:s.feed,{credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw Error("Feed unavailable");
-    const rows=parseNews(await response.text(),key),at=Date.now();storeNews(key,{rows,at});
-    if(token!==generationNews)return;listNews(rows,key);$("newsStatus").textContent="ดึงข่าวล่าสุด "+newsDate(at);
-  }catch{if(token===generationNews)$("newsStatus").textContent=cached?"โหลดข่าวใหม่ไม่ได้ · แสดงชุดที่เก็บไว้ · "+newsDate(cached.at):"โหลดพาดหัวไม่ได้ · เปิดเว็บไซต์ข่าวด้านล่าง หรือใช้ Start Vesper.cmd";}
+    return parseNews(await response.text(),key);
+  }));
+  const rows=results.flatMap(r=>r.status==="fulfilled"?r.value:[]),missed=list.filter((s,i)=>results[i].status==="rejected").map(s=>s.name),now=Date.now();
+  if(rows.length){rememberNews(rows,key);storeNews("fetched",{...stored("fetched"),[key]:now});}
+  if(token!==generationNews)return;
+  listNews(key);
+  const kept=newsArchive().some(r=>r.key===key)||bundledNews[key];
+  $("newsStatus").textContent=rows.length?"ดึงข่าวล่าสุด "+newsDate(now)+(missed.length?" · โหลดไม่ได้: "+missed.join(", "):"")
+    :kept?"โหลดข่าวใหม่ไม่ได้ · แสดงชุดที่เก็บไว้"+(at?" · "+newsDate(at):""):"โหลดพาดหัวไม่ได้ · เปิดเว็บไซต์ข่าวด้านล่าง หรือใช้ Start Vesper.cmd";
+}
+// Archive: liked stories, and any kept day of a tab read from its first headline to its last.
+function newsArchiveDialog(view="liked",day){
+  const tabs=segTabs("คลังข่าว",[["liked","♥ ถูกใจ"],...newsTabs.map(([,k])=>[k,newsNames[k]])],view,v=>newsArchiveDialog(v)),list=el("div","news-archive");
+  const redraw=()=>newsArchiveDialog(view,day);
+  if(view==="liked"){
+    const liked=likedNews();
+    list.append(...liked.map(r=>{const a=storyRow(r,true,redraw);a.querySelector("small").prepend(newsNames[r.key]+" · ");return a;}));
+    return dialog("คลังข่าว",tabs,liked.length?list:el("p","empty","ยังไม่มีข่าวที่ถูกใจ · กด ♡ ที่ข่าวเพื่อเก็บไว้อ่านทีหลัง"));
+  }
+  const rows=newsArchive().filter(r=>r.key===view),days=[...new Set(rows.map(r=>newsDay(r.date)))].sort().reverse();
+  day=days.includes(day)?day:days[0];
+  if(!day)return dialog("คลังข่าว",tabs,el("p","empty","ยังไม่มีข่าว"+newsNames[view]+"ที่เก็บไว้ · Vesper เก็บพาดหัวทุกครั้งที่โหลดข่าว"));
+  const pick=el("select");
+  for(const d of days){const o=el("option","",new Intl.DateTimeFormat("th-TH",{dateStyle:"full",timeZone:"UTC"}).format(new Date(d+"T00:00:00Z")));o.value=d;o.selected=d===day;pick.append(o);}
+  pick.onchange=()=>newsArchiveDialog(view,pick.value);
+  const shown=rows.filter(r=>newsDay(r.date)===day).sort((a,b)=>a.date-b.date);
+  list.append(...shown.map(r=>storyRow(r,false,redraw)));
+  dialog("คลังข่าว",tabs,label("วัน · "+shown.length+" ข่าว เรียงจากเช้าถึงค่ำ",pick),list);
 }
 function openHome(){
   if(!state||!canLeave())return;
@@ -65,6 +112,7 @@ $("quickCalendar").onclick=()=>{enterStudio();$("calendarTab").click();};
 $("quickPDF").onclick=()=>{enterStudio();pdfReader();};
 for(const [id,key] of newsTabs)$(id).onclick=()=>{category=key;storeNews("choice",key);refreshFeed();};
 $("refreshNews").onclick=()=>refreshFeed(true);
+$("newsArchive").onclick=()=>newsArchiveDialog();
 function checkFeed(){if(!$("homePage").hidden&&!document.hidden&&Date.now()-lastAttempt>=3600000)openHome();}
 setInterval(checkFeed,60000);document.addEventListener("visibilitychange",checkFeed);
 $("railHome").onclick=()=>$("homePrompt").focus();
