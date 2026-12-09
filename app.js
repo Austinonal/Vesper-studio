@@ -235,6 +235,10 @@ const AI_PERSONA=`คุณคือ Vesper ผู้ช่วยในเคร
 วิธีตอบ: ตอบตรงและจริงใจ ไม่รู้ก็บอกว่าไม่รู้ ถ้าผู้ใช้เหนื่อยหรือเศร้า ให้รับฟังก่อน ปลอบสั้นๆ อบอุ่น ไม่เทศนา
 ภาษา: ไทยเป็นหลัก ลงท้ายสุภาพแบบ "ค่ะ/นะคะ" ใช้คำเกาหลีสั้นๆ ได้นานๆ ครั้ง เช่น "음…" ตอนคิด
 ขอบเขต: ช่วยเรื่องงานในแอป ตาราง ข่าว โน้ต และคุยเล่นทั่วไป ไม่สวมบทเชิงโรแมนติกหรือทางเพศ`;
+// Always appended after the editable persona, never shown: the reply-side of the "ponytail" rule, kept short
+// because it travels with every request.
+const AI_BRIEF="กติกาเสมอ: ตอบสั้นที่สุดที่ยังครบ อ่านรอบเดียวเข้าใจ ไม่เกริ่น ไม่ทวนคำถาม ไม่สรุปซ้ำ ไม่เพิ่มสิ่งที่ไม่ได้ถาม ถ้าเดาหรือไม่แน่ใจ บอกสั้นๆ หนึ่งบรรทัดท้ายคำตอบ";
+const aiSystem=()=>[personaStore().trim(),AI_BRIEF].filter(Boolean).join("\n\n");  // the system prompt a future AI call sends
 const personaStore=()=>{try{return localStorage.getItem("vesper.persona")??AI_PERSONA;}catch{return AI_PERSONA;}};
 const AI_BASE={openai:"https://api.openai.com/v1",groq:"https://api.groq.com/openai/v1",xai:"https://api.x.ai/v1",openrouter:"https://openrouter.ai/api/v1"};
 const aiProvider=key=>AI_PROVIDERS.find(p=>p[2].test(key))||null;

@@ -59,6 +59,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
   assert.match(await persona.inputValue(),/ห้ามอ้างว่าเป็นเธอ/,"default persona never claims to be a real person");
   await persona.fill("ตอบสั้นๆ");await persona.blur();
   assert.equal(await p.evaluate(()=>personaStore()),"ตอบสั้นๆ");
+  assert.equal(await p.evaluate(()=>aiSystem()),"ตอบสั้นๆ\n\n"+await p.evaluate(()=>AI_BRIEF),"hidden brevity rule always follows the persona");
+  assert.equal(await persona.inputValue(),"ตอบสั้นๆ","the hidden rule is not in the editable text");
   await dlg.getByRole("button",{name:"คืนค่าเดิม"}).click();
   assert.equal(await p.evaluate(()=>localStorage.getItem("vesper.persona")),null,"back to the built-in text");
   await dlg.getByRole("button",{name:"จัดการ"}).click();
