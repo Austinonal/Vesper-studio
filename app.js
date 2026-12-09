@@ -219,11 +219,29 @@ function assistant(){
 $("assist").onclick=assistant;$("voice").onclick=e=>voiceCommand(e.currentTarget);
 function palette(){
   const q=field(),list=el("div");
-  const commands=[["PDF reader · แปล PDF",pdfReader],["Studio tools",toolShelf],["Project copilot",copilot],["Image workshop",mediaLab],["Text and data",textLab],["QR and comparison",ossLab],["New note",()=>$("add").click()],["New workspace",newProject],["Add file",()=>$("file").click()],["Open canvas",()=>tab("canvas")],["Open library",()=>tab("library")],["Fit board",()=>{tab("canvas");fit();}],["Undo",()=>travel(false)],["Redo",()=>travel(true)],["Studio assistant",assistant],["Voices and models · เสียงและโมเดล",()=>runCommand("ดูโมเดลเสียง")],["Trace · สืบเบาะแส",()=>traceDialog()],["Pantip · พันทิป",()=>{openHome();pantipPage();}],["Alerts · แจ้งเตือน",()=>alertsCenter()],["คลังข่าว · News archive",()=>newsArchiveDialog()],["Export workspace",()=>$("backup").click()],["Import workspace",()=>$("restore").click()],["Switch theme",()=>$("theme").click()],...project().objects.map(o=>["Open · "+o.title,()=>choose(o.id)])];
+  const commands=[["PDF reader · แปล PDF",pdfReader],["Studio tools",toolShelf],["Project copilot",copilot],["Image workshop",mediaLab],["Text and data",textLab],["QR and comparison",ossLab],["New note",()=>$("add").click()],["New workspace",newProject],["Add file",()=>$("file").click()],["Open canvas",()=>tab("canvas")],["Open library",()=>tab("library")],["Fit board",()=>{tab("canvas");fit();}],["Undo",()=>travel(false)],["Redo",()=>travel(true)],["Studio assistant",assistant],["Voices and models · เสียงและโมเดล",()=>runCommand("ดูโมเดลเสียง")],["Trace · สืบเบาะแส",()=>traceDialog()],["Pantip · พันทิป",()=>{openHome();pantipPage();}],["Alerts · แจ้งเตือน",()=>alertsCenter()],["คลังข่าว · News archive",()=>newsArchiveDialog()],["Export workspace",()=>$("backup").click()],["Import workspace",()=>$("restore").click()],["Switch theme",()=>$("theme").click()],["Settings · ตั้งค่า",settings],...project().objects.map(o=>["Open · "+o.title,()=>choose(o.id)])];
   function update(){list.replaceChildren(...findItems(commands,q.value,[{name:"t",getFn:c=>c[0]}]).map(([t,fn])=>action(t,()=>{$("dialog").close();fn();})));if(!list.children.length)list.append(el("p","","No matching commands."));}
   q.oninput=update;q.onkeydown=e=>{if(e.key==="Enter")list.querySelector("button")?.click();};update();dialog("Commands",label("Find a command or object",q),list);q.focus();
 }
 $("commands").onclick=palette;
+// Settings: one place for choices that otherwise live where they are used; each row writes the same key its feature reads.
+function settings(){
+  const channels=alertStore("channels",[]).length,quality=el("select");
+  for(const h of [2160,1440,1080,720,480,360])quality.append(new Option(h+"p",h));
+  quality.value=localStorage.getItem("vesper-view-quality")||1080;quality.onchange=()=>localStorage.setItem("vesper-view-quality",quality.value);
+  const row=(...kids)=>{const d=el("div","settings-row");d.append(...kids);return d;};
+  dialog("ตั้งค่า",
+    el("h4","","หน้าตา"),segTabs("ธีม",[["hud","HUD"],["classic","Classic"],["light","Classic light"]],state.theme||"hud",k=>{state.theme=k;render();persist();settings();}),
+    el("h4","","เสียงพูดตอบ"),el("p","","ใช้อยู่: "+(localStorage.getItem("vesper-voice-name")||"เสียงเริ่มต้น")),
+    row(action("ลองฟังเสียง",()=>speak("สวัสดีครับ นี่คือเสียงของ Vesper")),action("เลือกเสียงและโมเดล",()=>runCommand("ดูโมเดลเสียง"))),
+    el("h4","","ปฏิทิน · มุมมองของวัน"),segTabs("มุมมองของวัน",[["clock","นาฬิกา"],["wheel","วงหมุน"]],dayState.mode,m=>{dayState.mode=m;localStorage.setItem("vesper.dayMode",m);settings();}),
+    el("h4","","Vesper View"),label("ความละเอียดเริ่มต้นของคลิป",quality),
+    el("h4","","แจ้งเตือน"),el("p","","ติดตาม YouTube "+channels+" ช่อง · Google Calendar "+(alertStore("calendar","")?"เชื่อมแล้ว":"ยังไม่เชื่อม")),
+    row(action("จัดการแจ้งเตือน",()=>alertsCenter())),
+    el("h4","","ข้อมูล"),el("p","","ข้อมูลทั้งหมดอยู่ในเครื่องนี้ ส่งออกไว้เป็นไฟล์สำรองได้"),
+    row(action("ส่งออก workspace",()=>$("backup").click()),action("นำเข้า workspace",()=>$("restore").click())));
+}
+$("railSettings").onclick=settings;
 document.addEventListener("keydown",e=>{
   if(!state)return;
   const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase(),typing=e.target.matches("input,textarea");

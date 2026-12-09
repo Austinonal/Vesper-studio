@@ -312,3 +312,4 @@ dialog:not([open])::backdrop{opacity:0;transition-duration:130ms}
 #dialog.floating{position:fixed;inset:auto 24px 24px auto;z-index:50;margin:0;width:min(560px,92vw);max-height:min(72vh,640px);overflow:auto;resize:both;box-shadow:0 24px 60px #000c}
 #dialog.floating[style*="left"]{right:auto;bottom:auto}#dialog.floating .windowhead{cursor:move;touch-action:none}
 @media (prefers-reduced-motion:reduce){.radial,.radial-sub{animation:none}.radial.leaving{transition:none}}
+.settings-row{display:flex;flex-wrap:wrap;gap:8px}.settings-row .command{width:auto;margin:0}
