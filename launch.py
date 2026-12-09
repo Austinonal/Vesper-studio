@@ -12,7 +12,7 @@ import subprocess
 import sys
 import threading
 import webbrowser
-from urllib.parse import urlencode, parse_qs, urlsplit
+from urllib.parse import quote, urlencode, parse_qs, urlsplit
 from urllib.request import Request, urlopen
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -21,7 +21,7 @@ PUBLIC = {"index.html", "style.css", "app.js", "model.js", "vendor/creative-tool
 PORT = 48731
 for _ext, _kind in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".html", "text/html")):
     mimetypes.add_type(_kind, _ext)  # the Windows registry can map these to text/plain, which nosniff then blocks
-PUBLIC.add("outings.js")
+PUBLIC.update({"outings.js", "alerts.js"})
 
 
 def video_results(query):
@@ -146,6 +146,25 @@ def multipart(fields, audio, kind):
     return b"".join(parts), "multipart/form-data; boundary=" + boundary
 
 
+def fetch_url(url, limit=2_000_000):
+    with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "Accept": "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8"}), timeout=10) as response:
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("Response too large")
+    return data
+
+
+def youtube_feed(channel):
+    """Latest uploads (Atom) of a channel id, or of an @handle looked up on its channel page."""
+    if not re.fullmatch(r"UC[\w-]{22}", channel):
+        page = fetch_url("https://www.youtube.com/" + quote(channel, safe="@"), 5_000_000).decode("utf-8", "replace")
+        found = re.search(r'<link rel="canonical" href="https://www\.youtube\.com/channel/(UC[\w-]{22})"', page)
+        if not found:
+            raise LookupError(channel)
+        channel = found[1]
+    return fetch_url("https://www.youtube.com/feeds/videos.xml?channel_id=" + channel)
+
+
 NEWS_FEEDS = {'api/news/th': 'https://www.matichon.co.th/region/feed', 'api/news/world': 'https://feeds.bbci.co.uk/news/world/rss.xml', 'api/news/kr': 'https://en.yna.co.kr/RSS/national.xml', 'api/news/jp': 'https://japantoday.com/feed'}
 
 
@@ -227,14 +246,8 @@ class Studio(BaseHTTPRequestHandler):
                 self.send_error(502, "VoiceStudio unavailable")
             return
         if self.valid_host() and name in NEWS_FEEDS:
-            from urllib.request import Request, urlopen
-            feed = NEWS_FEEDS[name]
             try:
-                with urlopen(Request(feed, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "Accept": "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8"}), timeout=8) as response:
-                    data = response.read(2_000_001)
-                if len(data) > 2_000_000:
-                    raise ValueError("Feed too large")
-                self.send_bytes(200, data, "application/xml")
+                self.send_bytes(200, fetch_url(NEWS_FEEDS[name]), "application/xml")
             except (OSError, ValueError, http.client.HTTPException):
                 self.send_error(502, "Feed unavailable")
             return
@@ -283,6 +296,9 @@ class Studio(BaseHTTPRequestHandler):
         if self.path in ("/api/voice/speech", "/api/voice/transcribe"):
             self.voice(self.path.rsplit("/", 1)[1])
             return
+        if self.path in ("/api/alerts/youtube", "/api/alerts/calendar"):
+            self.alerts(self.path.rsplit("/", 1)[1])
+            return
         if self.path != "/api/local-draft":
             self.send_error(404)
             return
@@ -330,6 +346,37 @@ class Studio(BaseHTTPRequestHandler):
             return
         webbrowser.open(url)
         self.send_bytes(200, b'{"opened":true}', "application/json")
+
+    def alerts(self, kind):
+        """Alert sources fetched for the app: a YouTube channel feed or a Google Calendar secret iCal address.
+        POST keeps the calendar's secret address out of the request log."""
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 4096 or self.headers.get_content_type() != "application/json":
+                raise ValueError()
+            data = json.loads(self.rfile.read(size))
+            if kind == "youtube":
+                channel = data["channel"]
+                if not isinstance(channel, str) or not re.fullmatch(r"UC[\w-]{22}|@[^\s/?#&%\\]{3,100}", channel):
+                    raise ValueError()
+            else:
+                url = data["url"]
+                parts = urlsplit(url) if isinstance(url, str) and len(url) <= 2048 else None
+                if not parts or parts.scheme != "https" or parts.netloc != "calendar.google.com" \
+                        or not parts.path.startswith("/calendar/ical/") or not parts.path.endswith(".ics"):
+                    raise ValueError()
+        except (KeyError, TypeError, ValueError, AttributeError):
+            self.send_error(400)
+            return
+        try:
+            if kind == "youtube":
+                self.send_bytes(200, youtube_feed(channel), "application/xml")
+            else:
+                self.send_bytes(200, fetch_url(url, 5_000_000), "text/calendar; charset=utf-8")
+        except LookupError:
+            self.send_error(404, "Channel not found")
+        except (OSError, ValueError, http.client.HTTPException):
+            self.send_error(502, "Source unavailable")
 
     def voice(self, task):
         """Speech through VoiceStudio: text -> audio (speech) or recorded audio -> text (transcribe)."""

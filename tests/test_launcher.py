@@ -122,6 +122,36 @@ class LauncherTest(unittest.TestCase):
         opener.assert_called_once_with("https://www.youtube.com/watch?v=abc")
 
     @patch("launch.urlopen")
+    def test_alert_sources_fetch_only_youtube_feeds_and_google_ical(self, urlopen):
+        args = dict(method="POST", origin="http://127.0.0.1:48731")
+        page = urlopen.return_value.__enter__.return_value
+        self.assertIn(b"403", self.request(**{**args, "origin": ""}, path="/api/alerts/youtube", data={"channel": "@abc"}).splitlines()[0])
+        for channel in ["../x", "@a", "UC123", "@a/b", 5]:
+            self.assertIn(b"400", self.request(**args, path="/api/alerts/youtube", data={"channel": channel}).splitlines()[0])
+        for url in ["http://calendar.google.com/calendar/ical/a/basic.ics", "https://evil.example/calendar/ical/a/basic.ics",
+                    "https://calendar.google.com.evil.example/calendar/ical/a/basic.ics", "https://calendar.google.com/x.ics",
+                    "https://calendar.google.com:444/calendar/ical/a/basic.ics", None]:
+            self.assertIn(b"400", self.request(**args, path="/api/alerts/calendar", data={"url": url}).splitlines()[0])
+        urlopen.assert_not_called()
+        page.read.return_value = b"<feed/>"
+        reply = self.request(**args, path="/api/alerts/youtube", data={"channel": "UC" + "a" * 22})
+        self.assertTrue(reply.endswith(b"<feed/>"))
+        self.assertEqual(urlopen.call_args[0][0].full_url, "https://www.youtube.com/feeds/videos.xml?channel_id=UC" + "a" * 22)
+        # A handle is looked up on its channel page first; no channel id there means 404.
+        page.read.side_effect = [b'<link rel="canonical" href="https://www.youtube.com/channel/UC' + b"b" * 22 + b'">', b"<feed/>"]
+        self.request(**args, path="/api/alerts/youtube", data={"channel": "@ช่อง"})
+        self.assertEqual([c[0][0].full_url for c in urlopen.call_args_list[-2:]],
+                         ["https://www.youtube.com/@%E0%B8%8A%E0%B9%88%E0%B8%AD%E0%B8%87", "https://www.youtube.com/feeds/videos.xml?channel_id=UC" + "b" * 22])
+        page.read.side_effect = [b"<html></html>"]
+        self.assertIn(b"404", self.request(**args, path="/api/alerts/youtube", data={"channel": "@nobody"}).splitlines()[0])
+        page.read.side_effect = None
+        page.read.return_value = b"BEGIN:VCALENDAR"
+        url = "https://calendar.google.com/calendar/ical/me%40gmail.com/private-abc/basic.ics"
+        reply = self.request(**args, path="/api/alerts/calendar", data={"url": url})
+        self.assertIn(b"text/calendar", reply)
+        self.assertEqual(urlopen.call_args[0][0].full_url, url)
+
+    @patch("launch.urlopen")
     def test_voice_endpoints_proxy_voicestudio(self, urlopen):
         app = dict(method="POST", origin="http://127.0.0.1:48731")
         self.assertIn(b'"voicestudio": false', self.request(path="/api/voice"))
