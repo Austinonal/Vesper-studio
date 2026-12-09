@@ -42,11 +42,22 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("vesper.ai")).model),"gemini-2.5-pro");
   await key.fill("sk-proj-bad");await dlg.getByRole("button",{name:"บันทึก"}).click();
   await p.getByText("คีย์ใช้ไม่ได้",{exact:false}).waitFor();
+  // Busy provider: 429 then success is retried quietly; 503 three times ends with a plain explanation.
+  let calls=0;const busy=status=>({status,headers:{"retry-after":"1","access-control-expose-headers":"retry-after"},json:{}});
+  await p.route("https://api.groq.com/**",r=>r.fulfill(++calls===1?busy(429):{json:{data:[{id:"llama-3.3-70b"}]}}));
+  await key.fill("gsk_test");await key.press("Enter");
+  await p.getByText("ลองใหม่อัตโนมัติใน 1 วินาที",{exact:false}).waitFor();
+  await p.getByText("1 โมเดลจาก Groq",{exact:false}).waitFor();
+  assert.equal(calls,2);
+  await p.route("https://api.x.ai/**",r=>{calls++;r.fulfill(busy(503));});calls=0;
+  await key.fill("xai-test");await key.press("Enter");
+  await p.getByText("เซิร์ฟเวอร์ไม่ว่างชั่วคราว (503)",{exact:false}).waitFor({timeout:10000});
+  assert.equal(calls,3,"two retries, then stop");
   await dlg.getByRole("button",{name:"ลบคีย์"}).click();
   assert.equal(await p.evaluate(()=>localStorage.getItem("vesper.ai")),null);
   await dlg.getByRole("button",{name:"จัดการ"}).click();
   assert.notEqual(await p.locator("#dialogTitle").textContent(),"ตั้งค่า","opens the alerts dialog");
   assert.deepEqual(errors,[]);
-  console.log("PASS settings: rail button, theme, day view mode, clip quality, VoiceStudio status, AI key and models, link to alerts");
+  console.log("PASS settings: rail button, theme, day view mode, clip quality, VoiceStudio status, AI key and models, busy retries, link to alerts");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

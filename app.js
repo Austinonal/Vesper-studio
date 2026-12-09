@@ -231,14 +231,30 @@ const AI_BASE={openai:"https://api.openai.com/v1",groq:"https://api.groq.com/ope
 const aiProvider=key=>AI_PROVIDERS.find(p=>p[2].test(key))||null;
 function aiStore(){try{const a=JSON.parse(localStorage.getItem("vesper.ai"));return a&&typeof a.key==="string"?a:null;}catch{return null;}}
 function aiSave(a){try{a?localStorage.setItem("vesper.ai",JSON.stringify(a)):localStorage.removeItem("vesper.ai");}catch{}}
-async function aiModels(id,key){
+// Busy answers (429 rate limit or quota, 5xx overloaded such as 503 and Anthropic's 529) are retried twice, waiting
+// Retry-After when the provider exposes it, else 2 s then 4 s. Every other answer goes straight back to the caller.
+async function aiFetch(url,init,onWait=()=>{}){
+  for(let attempt=0;;attempt++){
+    const r=await fetch(url,{...init,signal:AbortSignal.timeout(20000)}).catch(()=>null);
+    if(!r)throw Error("ติดต่อผู้ให้บริการไม่ได้ · เช็กอินเทอร์เน็ต หรือเจ้านี้อาจไม่ให้เรียกจากเบราว์เซอร์");
+    if(!(r.status===429||r.status>=500)||attempt===2)return r;
+    const wait=Math.min(20,Number(r.headers.get("retry-after"))||2**attempt*2)*1000;
+    onWait(r.status,wait);await new Promise(done=>setTimeout(done,wait));
+  }
+}
+function aiError(status,name){
+  if(status===429)return Error(name+" แจ้งว่าเรียกถี่เกินไปหรือโควตาหมด (429) · รอสักครู่แล้วลองใหม่ ถ้ายังเป็นอยู่ โควตารายวันของคีย์อาจหมดแล้ว");
+  if(status===503||status===529)return Error(name+" มีคนใช้เยอะ เซิร์ฟเวอร์ไม่ว่างชั่วคราว ("+status+") · ลองใหม่อีกครั้ง หรือเลือกโมเดลอื่น");
+  if(status>=500)return Error(name+" มีปัญหาชั่วคราว ("+status+") · ลองใหม่อีกครั้ง");
+  if([400,401,403].includes(status))return Error("คีย์ใช้ไม่ได้ หรือไม่มีสิทธิ์ดูรายชื่อโมเดล");
+  return Error(name+" ตอบกลับ "+status+" · ลองใหม่อีกครั้ง");
+}
+async function aiModels(id,key,onWait){
   const [url,headers]=id==="gemini"?["https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",{"x-goog-api-key":key}]
     :id==="anthropic"?["https://api.anthropic.com/v1/models?limit=1000",{"x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"}]
     :[AI_BASE[id]+"/models",{Authorization:"Bearer "+key}];
-  const r=await fetch(url,{headers,signal:AbortSignal.timeout(12000)}).catch(()=>null);
-  if(!r)throw Error("ติดต่อผู้ให้บริการไม่ได้ · เช็กอินเทอร์เน็ต หรือเจ้านี้อาจไม่ให้เรียกจากเบราว์เซอร์");
-  if([400,401,403].includes(r.status))throw Error("คีย์ใช้ไม่ได้ หรือไม่มีสิทธิ์ดูรายชื่อโมเดล");
-  if(!r.ok)throw Error("ผู้ให้บริการตอบกลับ "+r.status+" · ลองใหม่อีกครั้ง");
+  const r=await aiFetch(url,{headers},onWait);
+  if(!r.ok)throw aiError(r.status,AI_PROVIDERS.find(p=>p[0]===id)[1]);
   const j=await r.json();
   const ids=id==="gemini"?(j.models||[]).filter(m=>m.supportedGenerationMethods?.includes("generateContent")).map(m=>String(m.name).replace(/^models\//,"")):(j.data||[]).map(m=>m.id);
   return ids.filter(x=>typeof x==="string"&&x.length<=200).slice(0,500).sort();
@@ -276,7 +292,7 @@ function settings(){
     const k=key.value.trim(),p=aiProvider(k);if(!p)return;
     key.value="";key.type="password";reveal.textContent="แสดง";reveal.setAttribute("aria-pressed","false");
     aiSave({key:k,provider:p[0],models:[],model:""});fill(aiStore());say(aiNote,"กำลังโหลดโมเดลจาก "+p[1]+"…");saveKey.disabled=true;saveKey.textContent="กำลังโหลด…";
-    try{const list=await aiModels(p[0],k),old=aiStore();if(old?.key!==k)return;aiSave({...old,models:list,model:list.includes(ai?.model)?ai.model:list[0]||""});fill(aiStore());}
+    try{const list=await aiModels(p[0],k,(status,wait)=>say(aiNote,p[1]+" ไม่ว่าง ("+status+") · ลองใหม่อัตโนมัติใน "+wait/1000+" วินาที…")),old=aiStore();if(old?.key!==k)return;aiSave({...old,models:list,model:list.includes(ai?.model)?ai.model:list[0]||""});fill(aiStore());}
     catch(e){say(aiNote,e.message,"err");}finally{saveKey.textContent="บันทึก";}
   });
   saveKey.disabled=true;saveKey.classList.add("set-save");
