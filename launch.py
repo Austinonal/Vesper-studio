@@ -242,6 +242,8 @@ NEWS_FEEDS = {  # keep in step with `sources` in home.js: api/news/<tab><index>
     'api/news/fin4': 'https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en',
     'api/news/nj0': 'https://news.google.com/rss/search?q=NewJeans&hl=en-US&gl=US&ceid=US:en',
     'api/news/nj1': 'https://news.google.com/rss/search?q=NewJeans&hl=th&gl=TH&ceid=TH:th',
+    'api/news/nj2': 'https://news.google.com/rss/search?q=%EB%89%B4%EC%A7%84%EC%8A%A4&hl=ko&gl=KR&ceid=KR:ko',
+    'api/news/nj3': 'https://news.google.com/rss/search?q=NewJeans&hl=ja&gl=JP&ceid=JP:ja',
 }
 
 
