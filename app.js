@@ -37,6 +37,7 @@ function travel(reverse){
   to.push(project().objects);project().objects=from.pop();project().view.selected=null;persist();render();
 }
 function dialog(title,...children){$("dialogTitle").textContent=title;$("dialogBody").replaceChildren(...children);if(!$("dialog").open)$("dialog").showModal();}
+function segTabs(label,items,current,go){const g=el("div","seg-tabs");g.setAttribute("role","group");g.setAttribute("aria-label",label);for(const [key,text] of items){const b=action(text,()=>go(key));b.setAttribute("aria-pressed",String(key===current));g.append(b);}return g;}
 function foot(...buttons){const d=el("div","dialog-foot");buttons.at(-1).classList.add("primary");d.append(...buttons);return d;}
 function label(text,input){const l=el("label","",text);l.append(input);return l;}
 function field(value="",max=80){const i=el("input");i.value=value;i.maxLength=max;return i;}
@@ -216,7 +217,7 @@ function assistant(){
 $("assist").onclick=assistant;$("voice").onclick=e=>voiceCommand(e.currentTarget);
 function palette(){
   const q=field(),list=el("div");
-  const commands=[["PDF reader · แปล PDF",pdfReader],["Studio tools",toolShelf],["Project copilot",copilot],["Image workshop",mediaLab],["Text and data",textLab],["QR and comparison",ossLab],["New note",()=>$("add").click()],["New workspace",newProject],["Add file",()=>$("file").click()],["Open canvas",()=>tab("canvas")],["Open library",()=>tab("library")],["Fit board",()=>{tab("canvas");fit();}],["Undo",()=>travel(false)],["Redo",()=>travel(true)],["Studio assistant",assistant],["Voices and models · เสียงและโมเดล",()=>runCommand("ดูโมเดลเสียง")],["Alerts · แจ้งเตือน",()=>alertsCenter()],["Export workspace",()=>$("backup").click()],["Import workspace",()=>$("restore").click()],["Switch theme",()=>$("theme").click()],...project().objects.map(o=>["Open · "+o.title,()=>choose(o.id)])];
+  const commands=[["PDF reader · แปล PDF",pdfReader],["Studio tools",toolShelf],["Project copilot",copilot],["Image workshop",mediaLab],["Text and data",textLab],["QR and comparison",ossLab],["New note",()=>$("add").click()],["New workspace",newProject],["Add file",()=>$("file").click()],["Open canvas",()=>tab("canvas")],["Open library",()=>tab("library")],["Fit board",()=>{tab("canvas");fit();}],["Undo",()=>travel(false)],["Redo",()=>travel(true)],["Studio assistant",assistant],["Voices and models · เสียงและโมเดล",()=>runCommand("ดูโมเดลเสียง")],["Trace · สืบเบาะแส",()=>traceDialog()],["Alerts · แจ้งเตือน",()=>alertsCenter()],["Export workspace",()=>$("backup").click()],["Import workspace",()=>$("restore").click()],["Switch theme",()=>$("theme").click()],...project().objects.map(o=>["Open · "+o.title,()=>choose(o.id)])];
   function update(){list.replaceChildren(...findItems(commands,q.value,[{name:"t",getFn:c=>c[0]}]).map(([t,fn])=>action(t,()=>{$("dialog").close();fn();})));if(!list.children.length)list.append(el("p","","No matching commands."));}
   q.oninput=update;q.onkeydown=e=>{if(e.key==="Enter")list.querySelector("button")?.click();};update();dialog("Commands",label("Find a command or object",q),list);q.focus();
 }

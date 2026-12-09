@@ -27,7 +27,7 @@ def inline(match):
 page = re.sub(r'<script defer src="([^"]+)"></script>', inline, page)
 page = page.replace("script-src 'self'", "script-src 'self' " + " ".join(hashes))
 page = page.replace('<link rel="stylesheet" href="style.css">', "<style>" + (root/"style.css").read_text(encoding="utf8") + "</style>")
-notices = [p for p in (root/"vendor").rglob("*") if p.is_file() and p.suffix.lower() not in (".js",".mjs")]
+notices = [p for p in (root/"vendor").rglob("*") if p.is_file() and p.suffix.lower() not in (".js",".mjs",".json")]
 credits = "".join("<pre>" + escape(p.read_text(encoding="utf8")) + "</pre>" for p in notices)
 page = page.replace("</body>", '<template id="third-party-notices">' + credits + "</template>" + "".join(blocks) + "</body>")
 (dest/"Vesper-Studio-Web.html").write_bytes(page.encode())

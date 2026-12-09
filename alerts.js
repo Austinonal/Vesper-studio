@@ -184,15 +184,8 @@ function alertTick() {
 function alertsCenter(tab = alertTab, note = "") {
   alertTab = tab;
   const items = alertStore("items", []), shown = items.filter(a => tab === "all" || a.source === tab);
-  const tabs = el("div", "alert-tabs");
-  tabs.setAttribute("role", "group");
-  tabs.setAttribute("aria-label", "กรองตามแหล่ง");
-  for (const [key, name] of [["all", "ทั้งหมด"], ...Object.entries(ALERT_SOURCES)]) {
-    const unread = items.filter(a => (key === "all" || a.source === key) && !a.read).length;
-    const b = action(name + (unread ? " · " + unread : ""), () => alertsCenter(key));
-    b.setAttribute("aria-pressed", String(key === tab));
-    tabs.append(b);
-  }
+  const unread = key => items.filter(a => (key === "all" || a.source === key) && !a.read).length;
+  const tabs = segTabs("กรองตามแหล่ง", [["all", "ทั้งหมด"], ...Object.entries(ALERT_SOURCES)].map(([key, name]) => [key, name + (unread(key) ? " · " + unread(key) : "")]), tab, alertsCenter);
   const save = next => { alertSave("items", next); alertBadge(); alertsCenter(tab); };
   const list = el("ul", "alert-list"), when = new Intl.DateTimeFormat("th-TH", {dateStyle: "medium", timeStyle: "short"});
   for (const a of shown) {
@@ -212,7 +205,7 @@ function alertsCenter(tab = alertTab, note = "") {
   const readAll = action("ทำเครื่องหมายว่าอ่านแล้ว", () => save(items.map(a => tab === "all" || a.source === tab ? {...a, read: true} : a)));
   const clear = action("ลบที่อ่านแล้ว", () => save(items.filter(a => !a.read || (tab !== "all" && a.source !== tab))));
 
-  const row = (...parts) => { const r = el("div", "alert-add"); r.append(...parts); return r; };
+  const row = (...parts) => { const r = el("div", "input-row"); r.append(...parts); return r; };
   // Sources: followed channels and the calendar's secret address, both kept only on this machine.
   const status = el("p", "alert-note", note);
   status.setAttribute("role", "status");

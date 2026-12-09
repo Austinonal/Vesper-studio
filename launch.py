@@ -1,5 +1,6 @@
 """Vesper Studio. Run with Python 3.9+ on Windows, macOS or Linux."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import http.client
 import json
 import mimetypes
@@ -13,7 +14,8 @@ import sys
 import threading
 import webbrowser
 from urllib.parse import quote, urlencode, parse_qs, urlsplit
-from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parent
@@ -21,7 +23,7 @@ PUBLIC = {"index.html", "style.css", "app.js", "model.js", "vendor/creative-tool
 PORT = 48731
 for _ext, _kind in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".html", "text/html")):
     mimetypes.add_type(_kind, _ext)  # the Windows registry can map these to text/plain, which nosniff then blocks
-PUBLIC.update({"outings.js", "alerts.js"})
+PUBLIC.update({"outings.js", "alerts.js", "trace.js", "vendor/exifr.js"})
 
 
 def video_results(query):
@@ -165,6 +167,61 @@ def youtube_feed(channel):
     return fetch_url("https://www.youtube.com/feeds/videos.xml?channel_id=" + channel)
 
 
+class KeepRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None  # judge the site's first answer, as Sherlock does for its response_url sites
+
+
+NO_REDIRECT = build_opener(KeepRedirect)
+# Sherlock's fingerprints of bot-check pages (Cloudflare, AWS WAF, PerimeterX): such answers prove nothing.
+WAF_MARKS = ("body.no-js .challenge-running{display:none}", '<span id="challenge-error-text">',
+             "AwsWafIntegration.forceRefreshToken", '"perimeterxIdentifiers"')
+
+
+def trace_sites(username):
+    """Sherlock's site list (vendor/sherlock-data.json) without adult sites and sites that refuse this name."""
+    sites = json.loads((ROOT / "vendor" / "sherlock-data.json").read_text(encoding="utf-8"))
+    return {name: site for name, site in sites.items() if isinstance(site, dict) and not site.get("isNSFW")
+            and not (site.get("regexCheck") and re.search(site["regexCheck"], username) is None)}
+
+
+def fill(value, username):
+    """Sherlock's interpolate_string: put the username into every string of a URL or payload."""
+    if isinstance(value, str):
+        return value.replace("{}", username)
+    if isinstance(value, dict):
+        return {key: fill(item, username) for key, item in value.items()}
+    return [fill(item, username) for item in value] if isinstance(value, list) else value
+
+
+def trace_site(site, username):
+    """One site check with Sherlock's rules (sherlock_project/sherlock.py), stdlib only: found, absent or error."""
+    kinds = site["errorType"] if isinstance(site["errorType"], list) else [site["errorType"]]
+    method = site.get("request_method") or ("HEAD" if kinds == ["status_code"] else "GET")
+    body = json.dumps(fill(site["request_payload"], username)).encode() if "request_payload" in site else None
+    headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:129.0) Gecko/20100101 Firefox/129.0",
+               **({"Content-Type": "application/json"} if body else {}), **site.get("headers", {})}
+    request = Request(fill(site.get("urlProbe") or site["url"], username), data=body, headers=headers, method=method)
+    try:
+        with (NO_REDIRECT.open if "response_url" in kinds else urlopen)(request, timeout=10) as response:
+            status, text = response.status, response.read(1_000_000).decode("utf-8", "replace")
+    except HTTPError as error:
+        status, text = error.code, error.read(1_000_000).decode("utf-8", "replace")
+    except (OSError, ValueError, http.client.HTTPException):
+        return "error"
+    if any(mark in text for mark in WAF_MARKS):
+        return "error"
+    errors = site.get("errorMsg") or []
+    if "message" in kinds and any(e in text for e in ([errors] if isinstance(errors, str) else errors)):
+        return "absent"
+    codes = site.get("errorCode") or []
+    if "status_code" in kinds and (status in ([codes] if isinstance(codes, int) else codes) or not 200 <= status < 300):
+        return "absent"
+    if "response_url" in kinds and not 200 <= status < 300:
+        return "absent"
+    return "found"
+
+
 NEWS_FEEDS = {'api/news/th': 'https://www.matichon.co.th/region/feed', 'api/news/world': 'https://feeds.bbci.co.uk/news/world/rss.xml', 'api/news/kr': 'https://en.yna.co.kr/RSS/national.xml', 'api/news/jp': 'https://japantoday.com/feed'}
 
 
@@ -296,6 +353,9 @@ class Studio(BaseHTTPRequestHandler):
         if self.path in ("/api/voice/speech", "/api/voice/transcribe"):
             self.voice(self.path.rsplit("/", 1)[1])
             return
+        if self.path == "/api/trace/username":
+            self.trace()
+            return
         if self.path in ("/api/alerts/youtube", "/api/alerts/calendar"):
             self.alerts(self.path.rsplit("/", 1)[1])
             return
@@ -346,6 +406,34 @@ class Studio(BaseHTTPRequestHandler):
             return
         webbrowser.open(url)
         self.send_bytes(200, b'{"opened":true}', "application/json")
+
+    def trace(self):
+        """Stream one JSON line per site as each check finishes, so the page shows progress live."""
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 1024 or self.headers.get_content_type() != "application/json":
+                raise ValueError()
+            username = json.loads(self.rfile.read(size))["username"]
+            if not isinstance(username, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,50}", username):
+                raise ValueError()
+        except (KeyError, TypeError, ValueError):
+            self.send_error(400)
+            return
+        sites = trace_sites(username)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        send = lambda row: (self.wfile.write((json.dumps(row) + "\n").encode()), self.wfile.flush())
+        with ThreadPoolExecutor(max_workers=20) as pool:
+            jobs = {pool.submit(trace_site, site, username): name for name, site in sites.items()}
+            try:
+                send({"total": len(jobs)})
+                for job in as_completed(jobs):
+                    name = jobs[job]
+                    send({"site": name, "url": sites[name]["url"].replace("{}", username), "status": job.result()})
+            except OSError:
+                pool.shutdown(cancel_futures=True)  # the page stopped the scan
 
     def alerts(self, kind):
         """Alert sources fetched for the app: a YouTube channel feed or a Google Calendar secret iCal address.

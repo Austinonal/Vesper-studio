@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace
 import unittest
+import unittest.mock
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -150,6 +151,61 @@ class LauncherTest(unittest.TestCase):
         reply = self.request(**args, path="/api/alerts/calendar", data={"url": url})
         self.assertIn(b"text/calendar", reply)
         self.assertEqual(urlopen.call_args[0][0].full_url, url)
+
+    def test_trace_site_follows_sherlock_rules(self):
+        def answer(status, text=""):
+            page = launch.HTTPError("https://x.example", status, "", {}, io.BytesIO(text.encode())) if status >= 300 else None
+            if page:
+                return patch("launch.urlopen", side_effect=page), patch.object(launch.NO_REDIRECT, "open", side_effect=page)
+            ok = SimpleNamespace(status=status, read=lambda n: text.encode())
+            context = unittest.mock.MagicMock()
+            context.__enter__.return_value = ok
+            return patch("launch.urlopen", return_value=context), patch.object(launch.NO_REDIRECT, "open", return_value=context)
+        cases = [
+            ({"errorType": "status_code", "url": "https://a.example/{}"}, 200, "", "found"),
+            ({"errorType": "status_code", "url": "https://a.example/{}"}, 404, "", "absent"),
+            ({"errorType": "status_code", "errorCode": 202, "url": "https://a.example/{}"}, 202, "", "absent"),
+            ({"errorType": "message", "errorMsg": ["Not Found", "Gone"], "url": "https://a.example/{}"}, 200, "<h1>Gone</h1>", "absent"),
+            ({"errorType": "message", "errorMsg": "Not Found", "url": "https://a.example/{}"}, 404, "profile", "found"),
+            ({"errorType": "response_url", "url": "https://a.example/{}"}, 302, "", "absent"),
+            ({"errorType": "response_url", "url": "https://a.example/{}"}, 200, "", "found"),
+            ({"errorType": "status_code", "url": "https://a.example/{}"}, 200, '<span id="challenge-error-text">', "error"),
+        ]
+        for site, status, text, verdict in cases:
+            first, second = answer(status, text)
+            with first as opened, second as kept:
+                self.assertEqual(launch.trace_site(site, "jo.doe"), verdict, (site, status))
+                sent = (kept if site["errorType"] == "response_url" else opened).call_args[0][0]
+                self.assertEqual(sent.full_url, "https://a.example/jo.doe")
+                self.assertEqual(sent.get_method(), "HEAD" if site["errorType"] == "status_code" else "GET")
+        with patch("launch.urlopen", side_effect=OSError("down")):
+            self.assertEqual(launch.trace_site(cases[0][0], "jo"), "error")
+        # POST payloads: only strings get the name; an empty object stays an object.
+        site = {"errorType": "message", "errorMsg": "x", "url": "https://a.example/{}", "urlProbe": "https://api.a.example/q",
+                "request_method": "POST", "request_payload": {"name": "{}", "vars": {}}}
+        first, _ = answer(200, "ok")
+        with first as opened:
+            launch.trace_site(site, "jo")
+        self.assertEqual(json.loads(opened.call_args[0][0].data), {"name": "jo", "vars": {}})
+        names = launch.trace_sites("jo.doe")
+        self.assertGreater(len(names), 300)
+        self.assertFalse(any(site.get("isNSFW") for site in names.values()))
+
+    def test_trace_endpoint_streams_one_line_per_site(self):
+        args = dict(method="POST", path="/api/trace/username", origin="http://127.0.0.1:48731")
+        self.assertIn(b"403", self.request(**{**args, "origin": ""}, data={"username": "jo"}).splitlines()[0])
+        for name in ["", "a b", "x" * 51, "../etc", 5]:
+            self.assertIn(b"400", self.request(**args, data={"username": name}).splitlines()[0])
+        sites = {"GitHub": {"url": "https://github.com/{}"}, "Reddit": {"url": "https://www.reddit.com/user/{}"}}
+        with patch("launch.trace_sites", return_value=sites), \
+                patch("launch.trace_site", side_effect=lambda site, name: "found" if "github" in site["url"] else "absent"):
+            reply = self.request(**args, data={"username": "jo.doe"})
+        head, body = reply.split(b"\r\n\r\n", 1)
+        self.assertIn(b"application/x-ndjson", head)
+        rows = [json.loads(line) for line in body.decode().splitlines()]
+        self.assertEqual(rows[0], {"total": 2})
+        self.assertIn({"site": "GitHub", "url": "https://github.com/jo.doe", "status": "found"}, rows)
+        self.assertIn({"site": "Reddit", "url": "https://www.reddit.com/user/jo.doe", "status": "absent"}, rows)
 
     @patch("launch.urlopen")
     def test_voice_endpoints_proxy_voicestudio(self, urlopen):
