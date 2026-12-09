@@ -137,6 +137,13 @@ class LauncherTest(unittest.TestCase):
             self.assertEqual(sent.full_url, "http://127.0.0.1:9000/v1/audio/speech")
             self.assertEqual(json.loads(sent.data)["language"], "th")
             self.assertIn(b"400", self.request(path="/api/voice/speech", data={"text": ""}, **app).splitlines()[0])
+            self.assertEqual(json.loads(sent.data)["voice"], "default")
+            self.request(path="/api/voice/speech", data={"text": "hi", "voice": "Nara"}, **app)
+            self.assertEqual(json.loads(urlopen.call_args[0][0].data)["voice"], "Nara")
+            urlopen.side_effect = launch.HTTPError("u", 409, "ambiguous", {}, None)
+            self.assertIn(b"404", self.request(path="/api/voice/speech", data={"text": "hi", "voice": "Twin"}, **app).splitlines()[0])
+            urlopen.side_effect = None
+            self.assertIn(b"400", self.request(path="/api/voice/speech", data=["text"], **app).splitlines()[0])
             reply.read.return_value = b'{"text": " note hello "}'
             audio = b"\x1aE\xdf\xa3webm"
             head = (f"POST /api/voice/transcribe HTTP/1.0\r\nHost: 127.0.0.1:48731\r\nOrigin: http://127.0.0.1:48731\r\n"

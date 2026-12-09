@@ -90,6 +90,7 @@ function copilot(query) {
 // Rule-based command router: first matching pattern is the intent, the rest of the step is the entity.
 const INTENTS = [
   ["open", /^(?:เปิดเว็บ|เปิดลิงก์|เปิด|open)\s*(?=https?:\/\/)/iu],
+  ["voice", /^(?:เปลี่ยนเสียง(?:เป็น)?|สลับเสียง(?:เป็น)?|ใช้เสียง|(?:use|set|change)\s+(?:the\s+)?voice(?:\s+to)?)(?![a-z])\s*/iu],
   ["wiki", /^(?:หาข้อมูล(?:เกี่ยวกับ)?|ค้นข้อมูล(?:เกี่ยวกับ)?|ข้อมูลเกี่ยวกับ|วิกิ(?:พีเดีย)?|wiki(?:pedia)?|look\s*up|what\s+is|who\s+(?:is|was))(?![a-z])\s*/iu],
   ["play", /^(?:เปิดเพลง|ฟังเพลง|เปิดคลิป|ดูคลิป|เล่นเพลง|เล่น|play|watch)(?![a-z])\s*/iu],
   ["schedule", /^(?:จัดตาราง|ลงตาราง|ลงปฏิทิน|นัดหมาย|schedule|add\s+to\s+(?:calendar|schedule))(?![a-z])\s*/iu],
@@ -163,6 +164,11 @@ async function runCommand(input) {
         addObject("note", title, carry.text + (carry.url ? "\n\nที่มา: " + carry.url : ""));
         carry = null;
         reply = "บันทึกโน้ต " + title + " แล้ว";
+      } else if (intent === "voice") {
+        // VoiceStudio matches a voice profile name or ID; "default" (or nothing) is its default voice.
+        if (!entity || /^(?:default|ค่าเริ่มต้น)$/iu.test(entity)) localStorage.removeItem("vesper-voice");
+        else localStorage.setItem("vesper-voice", entity.slice(0, 100));
+        reply = "ตอนนี้ใช้เสียง " + (localStorage.getItem("vesper-voice") || "ค่าเริ่มต้น") + " แล้ว";
       } else if (intent === "schedule") {
         reply = scheduleToday(topic);
       } else if (intent === "play") {
@@ -209,7 +215,9 @@ async function voiceStudio() {
 async function speak(text) {
   if (!text) return;
   if (await voiceStudio()) {
-    const response = await fetch("/api/voice/speech", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: text.slice(0, 4096)})}).catch(() => null);
+    const voice = localStorage.getItem("vesper-voice") || "default";
+    const response = await fetch("/api/voice/speech", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: text.slice(0, 4096), voice})}).catch(() => null);
+    if (response?.status === 404) text = "ไม่พบเสียง " + voice + " ใน VoiceStudio พูดว่า เปลี่ยนเสียงเป็น ตามด้วยชื่อเสียงที่มีในโปรแกรม";
     if (response?.ok) {
       const url = URL.createObjectURL(await response.blob()), audio = new Audio(url);
       audio.onended = () => URL.revokeObjectURL(url);

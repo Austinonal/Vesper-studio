@@ -40,3 +40,9 @@ test("router knows card and schedule commands", () => {
   assert.deepEqual(routeCommand("schedule gym"), [{intent:"schedule",entity:"gym"}]);
   assert.deepEqual(routeCommand("scheduled posts"), [{intent:"copilot",entity:"scheduled posts"}]);
 });
+test("router switches the spoken voice", () => {
+  const {routeCommand} = require("../copilot.js");
+  assert.deepEqual(routeCommand("เปลี่ยนเสียงเป็น Nara"), [{intent:"voice",entity:"Nara"}]);
+  assert.deepEqual(routeCommand("use voice Alice"), [{intent:"voice",entity:"Alice"}]);
+  assert.deepEqual(routeCommand("voiceover ideas"), [{intent:"copilot",entity:"voiceover ideas"}]);
+});

@@ -16,7 +16,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
         const r=route.request(),url=new URL(r.url());
         if(url.pathname==="/api/voice")return route.fulfill({json:{voicestudio:studio}});
         if(url.pathname==="/api/voice/transcribe"){assert.match(r.headers()["content-type"],/^audio\//);assert.ok(r.postDataBuffer().length>0);return route.fulfill({json:{text:heard}});}
-        if(url.pathname==="/api/voice/speech"){spoken.push(r.postDataJSON().text);return route.fulfill({status:502});}
+        if(url.pathname==="/api/voice/speech"){const {text,voice}=r.postDataJSON();spoken.push(text);return route.fulfill({status:voice==="Nobody"?404:502});}
         return route.fulfill({path:process.argv[2],contentType:"text/html"});
       });
       await p.route(/^https:/,route=>route.abort());
@@ -31,6 +31,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
     assert.match(spoken[0],/^จัด อ่านหนังสือ ไว้ \d\d:\d\d วันนี้$|ยังไม่มีช่วงว่าง/);
     assert.deepEqual(await p.evaluate(()=>window.__said[0][1]),"th-TH");
     assert.equal(await p.getAttribute("#homeMic","aria-pressed"),"false");assert.deepEqual(errors,[]);
+    // Switching to a voice VoiceStudio does not know: the reply says so through the fallback voice.
+    await p.evaluate(async()=>speak(await runCommand("เปลี่ยนเสียงเป็น Nobody")));
+    assert.equal(await p.evaluate(()=>localStorage.getItem("vesper-voice")),"Nobody");
+    await p.waitForFunction(()=>window.__said.length===2);assert.match(await p.evaluate(()=>window.__said[1][0]),/^ไม่พบเสียง Nobody ใน VoiceStudio/);
     // Web Speech fallback from the studio sidebar button.
     ({p,spoken,errors}=await page(false,"สร้างการ์ด ไอเดียปก"));
     await p.click("#resumeProject");await p.click("#voice");

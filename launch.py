@@ -12,6 +12,7 @@ import subprocess
 import sys
 import threading
 import webbrowser
+from urllib.error import HTTPError
 from urllib.parse import urlencode, parse_qs, urlsplit
 from urllib.request import Request, urlopen
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -318,16 +319,17 @@ class Studio(BaseHTTPRequestHandler):
             if not VOICESTUDIO or not 0 < size <= 10_000_000:
                 raise ValueError()
             if task == "speech":
-                text = json.loads(self.rfile.read(size))["text"] if kind == "application/json" and size <= 20000 else None
-                if not isinstance(text, str) or not 0 < len(text) <= 4096:
+                data = json.loads(self.rfile.read(size)) if kind == "application/json" and size <= 20000 else {}
+                text, voice = data["text"], data.get("voice") or "default"
+                if not isinstance(text, str) or not 0 < len(text) <= 4096 or not isinstance(voice, str) or len(voice) > 100:
                     raise ValueError()
                 lang = "th" if re.search("[\u0e00-\u0e7f]", text) else "en"
-                request = json.dumps({"model": "tts-1", "input": text, "voice": "default", "response_format": "mp3", "language": lang}).encode()
+                request = json.dumps({"model": "tts-1", "input": text, "voice": voice, "response_format": "mp3", "language": lang}).encode()
             else:
                 if not kind.startswith("audio/"):
                     raise ValueError()
                 request, upload = multipart({"model": "whisper-1", "response_format": "json"}, self.rfile.read(size), kind)
-        except (KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError, AttributeError):
             self.send_error(400)
             return
         try:
@@ -340,6 +342,9 @@ class Studio(BaseHTTPRequestHandler):
                 if not isinstance(text, str):
                     raise ValueError()
                 self.send_bytes(200, json.dumps({"text": text.strip()}).encode(), "application/json")
+        except HTTPError as error:
+            # VoiceStudio rejects an unknown or ambiguous voice name with 4xx; tell the app so it can say so.
+            self.send_error(404 if task == "speech" and error.code in (400, 404, 409, 422) else 502, "VoiceStudio rejected the request")
         except (OSError, KeyError, TypeError, ValueError, http.client.HTTPException):
             self.send_error(502, "VoiceStudio unavailable")
 
