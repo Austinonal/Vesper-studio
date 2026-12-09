@@ -201,3 +201,38 @@ dialog:not([open])::backdrop{opacity:0;transition-duration:130ms}
 @keyframes from-left{from{opacity:0;transform:translateX(-14px)}}
 @keyframes from-right{from{opacity:0;transform:translateX(14px)}}
 @media (prefers-reduced-motion:reduce){dialog,dialog::backdrop{transition:none}#stories.enter>article,.pantip,.mood-week-chart{animation:none}}
+/* Day page: a clock of the day's plans, its card, and the week's day rings */
+.day-view{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px;padding:24px max(24px,calc((100vw - 1360px)/2)) 22px;overflow:auto;background:radial-gradient(ellipse at 35% 45%,color-mix(in srgb,var(--mint) 7%,transparent),transparent 60%),var(--base);color:var(--text);outline:none;animation:page-in 220ms var(--ease-out)}
+.day-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.day-head .seg-tabs{margin:0 0 0 auto;border:0}
+.day-badge{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;border:1px solid var(--edge);background:var(--panel);line-height:1}.day-badge small{font:600 11px var(--mono,monospace);letter-spacing:.06em;color:var(--sub)}.day-badge b{font:600 34px var(--mono,monospace);margin-top:-14px}
+.day-titles h2{margin:0;font-size:24px;font-weight:560;letter-spacing:-.01em}.day-titles p{margin:4px 0 0;color:var(--sub);font-size:13px}
+.day-add{width:auto;margin:0}.day-close{width:44px;height:44px;padding:0;border-radius:50%!important;font-size:22px;line-height:1}
+.day-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:24px;align-items:center;min-height:0}
+.day-clock-box{position:relative;display:grid;place-items:center;min-height:0}.day-clock{width:min(100%,calc(100dvh - 250px));height:auto;display:block;overflow:visible}
+.day-clock .track{fill:none;stroke:color-mix(in srgb,var(--edge) 45%,var(--base));stroke-width:46}.day-clock .face{fill:var(--panel);stroke:var(--edge)}
+.day-clock .tick{stroke:var(--edge);stroke-width:1}.day-clock .tick.hour{stroke:var(--sub);stroke-width:1.6}
+.day-clock .num{fill:var(--text);font:600 26px var(--mono,monospace);text-anchor:middle;dominant-baseline:central}
+.day-clock .band{fill:none;stroke-width:40;transition:stroke-width 160ms var(--ease-out),opacity 160ms var(--ease-out)}.day-clock .slot{cursor:pointer;outline:none}
+.day-clock .band-label{fill:var(--base);font:600 14px "Segoe UI",Tahoma,sans-serif;text-anchor:middle;pointer-events:none}
+.day-clock .slot.done .band{opacity:.4}.day-clock .slot.picked .band,.day-clock .slot:focus-visible .band{stroke-width:48}
+@media(hover:hover) and (pointer:fine){.day-clock .slot:hover .band{stroke-width:46}}
+.day-clock .photo-ring{fill:none;stroke:var(--base);stroke-width:2.5}
+.day-clock .now-hand{stroke:var(--amber);stroke-width:2.5;stroke-linecap:round}.day-clock .now-dot{fill:var(--amber)}.day-clock .now-label{fill:var(--amber);font:700 15px var(--mono,monospace);text-anchor:middle;dominant-baseline:central}
+.day-more{position:absolute;right:0;bottom:4px;width:auto;margin:0;font-size:12px}
+.day-side{min-width:0;padding:0;border:0;background:none}.day-list h3,.day-card h3{margin:0 0 10px;font-size:18px}.day-item{display:grid;grid-template-columns:12px 1fr auto;align-items:center;gap:10px;width:100%;margin:0 0 6px;padding:10px 12px;text-align:left}.day-item i{width:10px;height:10px;border-radius:50%}.day-item small{color:var(--sub);font:12px var(--mono,monospace)}.day-item.done span{text-decoration:line-through;color:var(--sub)}
+.day-card{position:relative;padding:18px;border:1px solid var(--edge);border-top:4px solid var(--accent);border-radius:8px;background:var(--panel);box-shadow:0 18px 40px #0006;transform-origin:left center;animation:card-in 200ms var(--ease-out)}
+.day-card-close{position:absolute;top:10px;right:10px;width:34px;height:34px;padding:0;border-radius:50%!important;font-size:18px}
+.day-time{color:var(--accent);font:600 13px var(--mono,monospace)}.day-card h3{margin:6px 40px 12px 0;font-size:22px;overflow-wrap:anywhere}
+.day-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.day-chips span{padding:3px 10px;border:1px solid var(--edge);border-radius:999px;font-size:12px;color:var(--sub)}
+.day-photo{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.day-photo img{width:100%;max-height:200px;object-fit:cover;border-radius:6px}.day-photo .command,.day-actions .command{width:auto;margin:0}
+.day-actions{display:flex;gap:8px}.day-actions .command:first-child{border-color:var(--accent);color:var(--accent)}
+.day-week{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;border:1px solid var(--edge);border-radius:999px;background:var(--side);width:max-content;max-width:100%;margin:0 auto}
+.day-rings{display:flex;gap:6px;overflow-x:auto}.day-step{width:40px;height:40px;padding:0;border-radius:50%!important;font-size:18px}
+.day-ring{position:relative;display:grid;place-items:center;width:64px;height:64px;padding:0;border:0!important;border-radius:50%!important;background:none;line-height:1.05}.day-ring svg{position:absolute;inset:0;width:100%;height:100%}
+.day-ring :is(small,b){position:relative}.day-ring small{font:600 10px var(--mono,monospace);color:var(--sub)}.day-ring b{font:600 17px var(--mono,monospace);margin-top:-12px}
+.day-ring .ring-track{fill:var(--panel);stroke:var(--edge);stroke-width:4}.day-ring .ring-arc{fill:none;stroke-width:4;stroke-linecap:round}.day-ring .ring-arc.done{opacity:.4}
+.day-ring.today small,.day-ring.today b{color:var(--amber)}.day-ring.on{box-shadow:0 0 0 2px var(--side),0 0 0 4px var(--mint)}
+.day-clock-box.from-left{animation:from-left 220ms var(--ease-out)}.day-clock-box.from-right{animation:from-right 220ms var(--ease-out)}
+@keyframes page-in{from{opacity:0;transform:scale(.985)}}@keyframes card-in{from{opacity:0;transform:translateX(-10px) scale(.97)}}
+@media(max-width:900px){.day-stage{grid-template-columns:1fr}.day-head .seg-tabs{margin-left:0}}
+@media (prefers-reduced-motion:reduce){.day-view,.day-card,.day-clock-box{animation:none}.day-clock .band{transition:none}}

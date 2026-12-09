@@ -45,7 +45,7 @@ const Vesper = (() => {
       assert(Array.isArray(p.events)&&p.events.length<=2000,"Invalid calendar.");
       const keys=new Set();
       for(const t of p.events){
-        assert(t&&str(t.id,100)&&!keys.has(t.id)&&str(t.title,160)&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&Number.isInteger(t.dur)&&t.dur>0&&t.dur<=2880&&(t.start===null||Number.isInteger(t.start)&&t.start>=0&&t.start<1440)&&[1,2,3].includes(t.prio),"Invalid event.");keys.add(t.id);
+        assert(t&&str(t.id,100)&&!keys.has(t.id)&&str(t.title,160)&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&Number.isInteger(t.dur)&&t.dur>0&&t.dur<=2880&&(t.start===null||Number.isInteger(t.start)&&t.start>=0&&t.start<1440)&&[1,2,3].includes(t.prio)&&(t.photo===undefined||typeof t.photo==="string"&&t.photo.length<=300000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(t.photo)),"Invalid event.");keys.add(t.id);
       }
     }
     const v=p.view;

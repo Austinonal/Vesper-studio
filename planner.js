@@ -1,6 +1,6 @@
 "use strict";
 const localDay=()=>E.dkey(new Date());
-let visibleMonth=localDay().slice(0,7);
+let visibleMonth=localDay().slice(0,7),calendarDay=null;  // calendarDay: the day page is open (dayview.js)
 function contextFor(date){
   const clock=new Date();
   return {tasks:project().events||[],today:date,now:date===localDay()?clock.getHours()*60+clock.getMinutes():540,set:{dayStart:540,dayEnd:1080,buf:5}};
@@ -16,7 +16,7 @@ function editEvent(date,existing){
   const save=action("Save event",guarded(()=>{
     const dur=Number(duration.value);if(!day.value||!title.value.trim()||!time.value||!Number.isInteger(dur)||dur<1||dur>1440)throw Error("Enter a date, title, start time and duration of 1–1440 minutes.");
     if(!existing&&(project().events||[]).length>=2000)throw Error("Calendar limit is 2000 events.");
-    const n={id:existing?.id||M.id(),title:title.value.trim(),date:day.value,start:E.toMin(time.value),dur,prio:Number(priority.value),fixed:fixed.value==="fixed",energy:energy.value,deadline:deadline.value?E.toMin(deadline.value):null,done:done.checked,brk:false,ord:existing?.ord||Date.now()};
+    const n={id:existing?.id||M.id(),title:title.value.trim(),date:day.value,start:E.toMin(time.value),dur,prio:Number(priority.value),fixed:fixed.value==="fixed",energy:energy.value,deadline:deadline.value?E.toMin(deadline.value):null,done:done.checked,brk:false,ord:existing?.ord||Date.now(),...(existing?.photo&&{photo:existing.photo})};
     let all=[...(project().events||[]).filter(e=>e.id!==n.id),n];const c=contextFor(localDay());
     for(const d of new Set([t.date,n.date]))all=E.replanDay(all,d,c).tasks;
     visibleMonth=n.date.slice(0,7);$("dialog").close();calendarCommit(all);
@@ -32,10 +32,11 @@ function drawCalendar(){
   const offset=(first.getDay()+6)%7;
   for(let j=0;j<42;j++){
     const day=E.addDays(visibleMonth+"-01",j-offset),cell=el("div","cal-cell"+(day.slice(0,7)!==visibleMonth?" outside":"")+(day===localDay()?" today":""));
-    const button=action(String(Number(day.slice(-2))),()=>editEvent(day));button.setAttribute("aria-label","Add event "+day);cell.append(button);
-    for(const t of (project().events||[]).filter(t=>t.date===day).sort((a,b)=>(a.start??1500)-(b.start??1500)))cell.append(action((t.done?"✓ ":"")+eventTime(t)+" "+t.title,()=>editEvent(day,t)));
+    const button=action(String(Number(day.slice(-2))),()=>openDay(day));button.setAttribute("aria-label","Open day "+day);cell.append(button);
+    for(const t of (project().events||[]).filter(t=>t.date===day).sort((a,b)=>(a.start??1500)-(b.start??1500)))cell.append(action((t.done?"✓ ":"")+eventTime(t)+" "+t.title,()=>openDay(day,t.id)));
     grid.append(cell);
   }root.replaceChildren(nav,grid);
+  if(calendarDay)drawDay(calendarDay);
 }
 $("calendarTab").onclick=()=>{if(!canLeave())return;project().view.selected=null;tab("calendar");};
 function adaptForm(){
