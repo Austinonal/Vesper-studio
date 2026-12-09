@@ -236,3 +236,14 @@ dialog:not([open])::backdrop{opacity:0;transition-duration:130ms}
 @keyframes page-in{from{opacity:0;transform:scale(.985)}}@keyframes card-in{from{opacity:0;transform:translateX(-10px) scale(.97)}}
 @media(max-width:900px){.day-stage{grid-template-columns:1fr}.day-head .seg-tabs{margin-left:0}}
 @media (prefers-reduced-motion:reduce){.day-view,.day-card,.day-clock-box{animation:none}.day-clock .band{transition:none}}
+/* 24-hour dial: a big wheel with only its top half on screen, turned by drag, wheel or keys */
+.day-dial{position:relative;width:min(100%,calc((100dvh - 250px)*1.7));outline:none;touch-action:none;cursor:grab;user-select:none}.day-dial.grabbing{cursor:grabbing}
+.day-dial-win{aspect-ratio:16/9;overflow:hidden;-webkit-mask:linear-gradient(#000 62%,transparent 98%);mask:linear-gradient(#000 62%,transparent 98%)}
+.day-dial .day-clock{width:100%;transform-origin:50% 50%;transition:transform 640ms var(--ease-out);will-change:transform}
+.day-dial .day-clock .num{font-size:22px}.day-dial .slot.at-top .band{stroke-width:48}
+.day-dial-mark{position:absolute;left:50%;top:-2px;width:0;height:0;border:9px solid transparent;border-top:12px solid var(--amber);translate:-50% 0;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--amber) 60%,transparent))}
+.day-dial:focus-visible .day-dial-win{outline:2px solid var(--mint);outline-offset:4px;border-radius:8px}
+.day-dial-read{position:absolute;left:50%;bottom:12%;translate:-50% 0;display:grid;justify-items:center;gap:2px;width:auto;min-width:160px;max-width:60%;margin:0;padding:8px 16px;border-radius:12px!important;background:color-mix(in srgb,var(--panel) 88%,transparent);cursor:pointer}
+.day-dial-read b{font:600 30px var(--mono,monospace);color:var(--amber)}.day-dial-read span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.day-dial-read:disabled{cursor:default;opacity:1}.day-dial-read:disabled span{color:var(--sub)}
+.day-head .seg-tabs+.seg-tabs{margin-left:0}
+@media (prefers-reduced-motion:reduce){.day-dial .day-clock{transition:none}}

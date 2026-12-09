@@ -1,10 +1,11 @@
 "use strict";
 // Day page: click a day in Calendar to see it as a clock. Events sit on the outer ring by time, the hand
 // shows now, a click opens the event's card (with a photo if you add one), and seven day rings below
-// step through the week. The × goes back to the month.
+// step through the week. The × goes back to the month. The "วงหมุน" view shows all 24 hours as a big dial with
+// only its top half on screen: drag, scroll or use the arrow keys to turn it, and the time under the top marker reads out.
 const DAY_NAMES = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const PRIO = {3: "ต้องทำ", 2: "ควรทำ", 1: "ทำก็ได้"};
-const dayState = {half: null, pick: null, slide: ""};
+const dayState = {half: null, pick: null, slide: "", mode: localStorage.getItem("vesper.dayMode") === "wheel" ? "wheel" : "clock", turn: null, shown: null};
 const SVG_NS = "http://www.w3.org/2000/svg";
 function svg(tag, attrs = {}) { const n = document.createElementNS(SVG_NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; }
 const polar = (r, deg) => [320 + r * Math.sin(deg * Math.PI / 180), 320 - r * Math.cos(deg * Math.PI / 180)];
@@ -18,7 +19,7 @@ const eventColor = t => t.fixed ? "var(--mint)" : "var(--amber)";
 const span = t => t.start == null ? "ยังไม่ลงเวลา" : E.hm(t.start) + "–" + E.hm(t.start + t.dur);
 
 function openDay(date, pick = null) {
-  calendarDay = date; dayState.pick = pick; dayState.half = null;
+  calendarDay = date; dayState.pick = pick; dayState.half = null; dayState.turn = null;
   if (project().view.tab !== "calendar") tab("calendar"); else drawCalendar();
 }
 function closeDay() { calendarDay = null; dayState.pick = null; $("dayPage").hidden = true; drawCalendar(); $("calendar").querySelector(".cal-cell.today button")?.focus(); }
@@ -26,8 +27,9 @@ function closeDay() { calendarDay = null; dayState.pick = null; $("dayPage").hid
 function drawDay(date) {
   const events = dayEvents(date), today = localDay(), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
   const timed = events.filter(t => t.start != null);
-  dayState.half ??= (date === today ? nowMin : timed[0]?.start ?? 540) < 720 ? "am" : "pm";
-  const from = dayState.half === "am" ? 0 : 720, day = new Date(date + "T12:00:00");
+  const focus = date === today ? nowMin : timed[0]?.start ?? 540, wheel = dayState.mode === "wheel", range = wheel ? 1440 : 720, per = 360 / range;
+  dayState.half ??= focus < 720 ? "am" : "pm"; dayState.turn ??= focus;
+  const from = wheel ? 0 : dayState.half === "am" ? 0 : 720, day = new Date(date + "T12:00:00");
   // Its own full page over the app, not a dialog: × or Escape returns to the month.
   let page = $("dayPage");
   if (!page) {
@@ -42,24 +44,27 @@ function drawDay(date) {
   titles.append(el("h2", "", new Intl.DateTimeFormat("th-TH", {dateStyle: "long"}).format(day)), el("p", "", events.length ? events.length + " รายการ" : "ยังไม่มีแผนวันนี้"));
   close.setAttribute("aria-label", "ปิด กลับไปปฏิทิน"); close.title = "กลับไปปฏิทิน"; close.onclick = closeDay;
   const add = el("button", "day-add primary", "+ เพิ่มงาน"); add.onclick = () => editEvent(date);
-  head.append(badge, titles, segTabs("ช่วงเวลา", [["am", "เช้า 00–12"], ["pm", "บ่าย 12–24"]], dayState.half, h => { dayState.half = h; drawCalendar(); }), add, close);
+  const look = segTabs("มุมมอง", [["clock", "นาฬิกา"], ["wheel", "วงหมุน"]], dayState.mode, m => { dayState.mode = m; localStorage.setItem("vesper.dayMode", m); drawCalendar(); });
+  head.append(badge, titles, look, ...wheel ? [] : [segTabs("ช่วงเวลา", [["am", "เช้า 00–12"], ["pm", "บ่าย 12–24"]], dayState.half, h => { dayState.half = h; drawCalendar(); })], add, close);
 
   // Clock: hour face inside, a track for events outside it.
   const clock = svg("svg", {viewBox: "0 0 640 640", class: "day-clock", role: "img", "aria-label": "นาฬิกาแผนของวัน"});
   const defs = svg("defs"); clock.append(defs,
     svg("circle", {cx: 320, cy: 320, r: 276, class: "track"}),
     svg("circle", {cx: 320, cy: 320, r: 228, class: "face"}));
-  for (let i = 0; i < 48; i++) {
-    const [x1, y1] = polar(228, i * 7.5), [x2, y2] = polar(i % 4 ? 220 : 210, i * 7.5);
+  for (let i = 0; i < range / 15; i++) {
+    const [x1, y1] = polar(228, i * 15 * per), [x2, y2] = polar(i % 4 ? 220 : 210, i * 15 * per);
     clock.append(svg("line", {x1, y1, x2, y2, class: i % 4 ? "tick" : "tick hour"}));
   }
-  for (let h = 0; h < 12; h++) {
-    const [x, y] = polar(180, h * 30), t = svg("text", {x, y, class: "num"}); t.textContent = from / 60 + h; clock.append(t);
+  for (let h = 0; h < range / 60; h++) {
+    const [x, y] = polar(wheel ? 190 : 180, h * 60 * per), t = svg("text", {x, y, class: "num"}); t.textContent = from / 60 + h;
+    if (wheel) t.setAttribute("transform", `rotate(${h * 15} ${x} ${y})`);  // numbers face outward, so they read upright as they turn to the top
+    clock.append(t);
   }
-  const shown = timed.map(t => ({t, a: Math.max(0, t.start - from) / 2, b: Math.min(720, t.start + t.dur - from) / 2})).filter(x => x.b > x.a);
+  const shown = timed.map(t => ({t, a: Math.max(0, t.start - from) * per, b: Math.min(range, t.start + t.dur - from) * per})).filter(x => x.b > x.a);
   shown.forEach(({t, a, b}, i) => {
-    const g = svg("g", {class: "slot" + (t.done ? " done" : "") + (dayState.pick === t.id ? " picked" : ""), tabindex: 0, role: "button", "aria-label": `${t.title} ${span(t)}`});
-    const end = Math.max(b, a + 1.5), mid = (a + end) / 2, flip = mid > 90 && mid < 270;
+    const g = svg("g", {class: "slot" + (t.done ? " done" : "") + (dayState.pick === t.id ? " picked" : ""), tabindex: 0, role: "button", "data-id": t.id, "aria-label": `${t.title} ${span(t)}`});
+    const end = Math.max(b, a + 1.5), mid = (a + end) / 2, flip = !wheel && mid > 90 && mid < 270;
     g.append(svg("path", {d: arcPath(276, a + .6, end - .6), class: "band", stroke: eventColor(t)}));
     const id = "dayArc" + i; defs.append(svg("path", {id, d: arcPath(276, a, end, flip)}));
     const label = svg("text", {class: "band-label", dy: 5}), path = svg("textPath", {href: "#" + id, startOffset: t.photo && !flip ? "56%" : t.photo ? "44%" : "50%"});  // clear of the photo at the band's start
@@ -70,18 +75,19 @@ function drawDay(date) {
       clip.append(svg("circle", {cx: x, cy: y, r: 17})); defs.append(clip);
       g.append(svg("image", {href: t.photo, x: x - 17, y: y - 17, width: 34, height: 34, "clip-path": `url(#${id}c)`, preserveAspectRatio: "xMidYMid slice"}), svg("circle", {cx: x, cy: y, r: 17, class: "photo-ring"}));
     }
-    const pick = () => { dayState.pick = t.id; drawCalendar(); };
+    const pick = () => { dayState.pick = t.id; dayState.turn = t.start + t.dur / 2; drawCalendar(); };
     g.onclick = pick; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
     clock.append(g);
   });
-  if (date === today && nowMin >= from && nowMin < from + 720) {
-    const [x, y] = polar(304, (nowMin - from) / 2), [lx, ly] = polar(326, (nowMin - from) / 2), t = svg("text", {x: lx, y: ly, class: "now-label"});
-    t.textContent = E.hm(nowMin);
-    clock.append(svg("line", {x1: 320, y1: 320, x2: x, y2: y, class: "now-hand"}), svg("circle", {cx: 320, cy: 320, r: 6, class: "now-dot"}), t);
+  if (date === today && nowMin >= from && nowMin < from + range) {
+    // On the dial the centre sits under the readout and the top is clipped, so the hand starts and labels further in.
+    const deg = (nowMin - from) * per, [x0, y0] = polar(wheel ? 160 : 0, deg), [x, y] = polar(304, deg), [lx, ly] = polar(wheel ? 140 : 326, deg), t = svg("text", {x: lx, y: ly, class: "now-label"});
+    t.textContent = E.hm(nowMin); if (wheel) t.setAttribute("transform", `rotate(${deg} ${lx} ${ly})`);
+    clock.append(svg("line", {x1: x0, y1: y0, x2: x, y2: y, class: "now-hand"}), ...wheel ? [] : [svg("circle", {cx: 320, cy: 320, r: 6, class: "now-dot"})], t);
   }
   const off = timed.length - shown.length;
   const stage = el("div", "day-stage"), side = el("aside", "day-side"), clockBox = el("div", "day-clock-box" + (dayState.slide ? " " + dayState.slide : ""));
-  clockBox.append(clock);
+  clockBox.append(wheel ? dial(clock, timed) : clock);
   if (off) { const more = action(`อีก ${off} รายการช่วง${dayState.half === "am" ? "บ่าย" : "เช้า"} →`, () => { dayState.half = dayState.half === "am" ? "pm" : "am"; drawCalendar(); }); more.classList.add("day-more"); clockBox.append(more); }
   const picked = events.find(t => t.id === dayState.pick);
   side.append(picked ? eventCard(picked, date) : dayList(events));
@@ -99,7 +105,7 @@ function dayList(events) {
     const b = el("button", "day-item" + (t.done ? " done" : "")), dot = el("i");
     dot.style.background = eventColor(t);
     b.append(dot, el("span", "", t.title), el("small", "", span(t)));
-    b.onclick = () => { dayState.pick = t.id; if (t.start != null) dayState.half = t.start < 720 ? "am" : "pm"; drawCalendar(); };
+    b.onclick = () => { dayState.pick = t.id; if (t.start != null) { dayState.half = t.start < 720 ? "am" : "pm"; dayState.turn = t.start + t.dur / 2; } drawCalendar(); };
     box.append(b);
   }
   return box;
@@ -141,7 +147,7 @@ async function shrinkPhoto(file) {
 function weekStrip(date) {
   const strip = el("nav", "day-week"), today = localDay(), monday = E.addDays(date, -((new Date(date + "T12:00:00").getDay() + 6) % 7));
   strip.setAttribute("aria-label", "สัปดาห์นี้");
-  const move = n => { calendarDay = E.addDays(date, n * 7); dayState.pick = null; dayState.half = null; dayState.slide = n < 0 ? "from-left" : "from-right"; drawCalendar(); };
+  const move = n => { calendarDay = E.addDays(date, n * 7); dayState.pick = null; dayState.half = null; dayState.turn = null; dayState.slide = n < 0 ? "from-left" : "from-right"; drawCalendar(); };
   const prev = el("button", "day-step", "‹"), next = el("button", "day-step", "›");
   prev.setAttribute("aria-label", "สัปดาห์ก่อน"); next.setAttribute("aria-label", "สัปดาห์ถัดไป");
   prev.onclick = () => move(-1); next.onclick = () => move(1);
@@ -157,9 +163,69 @@ function weekStrip(date) {
     b.append(ring, el("small", "", DAY_NAMES[day.getDay()]), el("b", "", String(day.getDate())));
     b.setAttribute("aria-label", new Intl.DateTimeFormat("th-TH", {dateStyle: "full"}).format(day) + (count ? " · " + count + " รายการ" : ""));
     if (d === date) b.setAttribute("aria-current", "date");
-    b.onclick = () => { calendarDay = d; dayState.pick = null; dayState.half = null; drawCalendar(); };
+    b.onclick = () => { calendarDay = d; dayState.pick = null; dayState.half = null; dayState.turn = null; drawCalendar(); };
     days.append(b);
   }
   strip.append(prev, days, next);
   return strip;
+}
+
+// The 24-hour dial: only its top half shows. The pointer turns it 1:1 by angle, a flick carries on and settles on
+// a quarter hour, and grabbing it mid-spin stops it where it is. dayState.turn is the minute under the top marker.
+function dial(clock, timed) {
+  const box = el("div", "day-dial"), win = el("div", "day-dial-win"), read = el("button", "day-dial-read"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  box.tabIndex = 0; box.setAttribute("role", "slider"); box.setAttribute("aria-label", "หมุนวงเวลา"); box.setAttribute("aria-valuemin", 0); box.setAttribute("aria-valuemax", 1439);
+  read.append(el("b"), el("span"));
+  win.append(clock); box.append(win, el("i", "day-dial-mark"), read);
+  const minute = () => ((Math.round(dayState.turn / 5) * 5) % 1440 + 1440) % 1440, under = () => timed.find(t => minute() >= t.start && minute() < t.start + t.dur);
+  const set = (turn, how) => {  // how: "hold" follows the finger, "step" for wheel and keys, "settle" after a flick
+    dayState.turn = dayState.shown = turn;
+    clock.style.transition = how === "hold" ? "none" : how === "step" ? "transform 180ms var(--ease-out)" : "";
+    clock.style.transform = `rotate(${-turn * .25}deg)`;
+    const m = minute(), hit = under();
+    read.querySelector("b").textContent = E.hm(m); read.querySelector("span").textContent = hit ? hit.title : "ว่าง";
+    read.disabled = !hit; box.setAttribute("aria-valuenow", m); box.setAttribute("aria-valuetext", E.hm(m) + (hit ? " " + hit.title : ""));
+    for (const g of clock.querySelectorAll(".slot")) g.classList.toggle("at-top", g.dataset.id === hit?.id);
+  };
+  const open = () => { const hit = under(); if (hit) { dayState.pick = hit.id; drawCalendar(); } };
+  read.onclick = open;
+  // Arriving from another turn (a picked event, another day), spin over from where it was, the short way round.
+  const was = dayState.shown, to = dayState.turn;
+  set(to, "hold");
+  if (was != null && was !== to && !still) clock.animate([{transform: `rotate(${-(to + ((was - to) % 1440 + 2160) % 1440 - 720) * .25}deg)`}, {transform: `rotate(${-to * .25}deg)`}], {duration: 520, easing: "cubic-bezier(.23,1,.32,1)"});
+  const angle = e => { const r = clock.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY) * 180 / Math.PI; };
+  let drag = null;
+  box.onpointerdown = e => {
+    if (e.button) return;
+    const m = new DOMMatrix(getComputedStyle(clock).transform), seen = -Math.atan2(m.b, m.a) * 180 / Math.PI / .25;  // where it is now, mid-spin or not
+    drag = {x: e.clientX, y: e.clientY, at: angle(e), turn: dayState.turn + (((seen - dayState.turn) % 1440 + 2160) % 1440 - 720), moved: false, trail: []};
+    clock.getAnimations().forEach(a => a.cancel()); set(drag.turn, "hold");  // grabbing it mid-spin stops it where it is
+  };
+  box.onpointermove = e => {
+    if (!drag) return;
+    if (!drag.moved) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;  // a tap still reaches the event it lands on
+      drag.moved = true; box.setPointerCapture(e.pointerId); box.classList.add("grabbing");
+    }
+    const a = angle(e), d = ((a - drag.at) % 360 + 540) % 360 - 180;
+    drag.at = a; drag.turn -= d / .25; set(drag.turn, "hold");
+    drag.trail = [...drag.trail.filter(p => e.timeStamp - p[0] < 90), [e.timeStamp, drag.turn]];
+  };
+  box.onpointerup = box.onpointercancel = e => {
+    if (drag?.moved) {
+      const [t0, turn0] = drag.trail[0] || [e.timeStamp, drag.turn], v = (drag.turn - turn0) / Math.max(16, e.timeStamp - t0);  // minutes per ms
+      set(Math.round((drag.turn + (still ? 0 : v * 260)) / 15) * 15, "settle");
+      box.classList.remove("grabbing");
+    }
+    drag = null;
+  };
+  box.onclick = e => { if (e.target === box) box.focus(); };
+  box.addEventListener("wheel", e => { e.preventDefault(); set(dayState.turn + (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * .15, "step"); }, {passive: false});
+  box.onkeydown = e => {
+    const by = {ArrowRight: 15, ArrowUp: 15, ArrowLeft: -15, ArrowDown: -15, PageUp: 60, PageDown: -60}[e.key];
+    if (by) { e.preventDefault(); set(Math.round(dayState.turn / 15) * 15 + by, "step"); }
+    else if (e.key === "Home") { e.preventDefault(); const n = new Date(); set(n.getHours() * 60 + n.getMinutes(), "settle"); }
+    else if (e.key === "Enter") { e.preventDefault(); open(); }
+  };
+  return box;
 }

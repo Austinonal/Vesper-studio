@@ -29,6 +29,18 @@ const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4n
   assert.equal(await p.evaluate(()=>project().events.find(e=>e.title==="Deep work").done),true);
   // A backup with the photo still passes the restore check.
   await p.evaluate(()=>M.validate({version:1,project:JSON.parse(JSON.stringify(project())),files:[]}));
+  // The 24-hour dial: both events on it, keys and drag turn it, the event under the marker opens.
+  await p.locator(".day-head button",{hasText:"วงหมุน"}).click();
+  const dial=p.locator(".day-dial");await dial.waitFor();
+  assert.equal(await p.locator(".day-dial .slot").count(),2,"the dial holds the whole day");
+  await p.click(".day-card-close");await p.locator(".day-item",{hasText:"Standup"}).click();
+  assert.equal(await dial.getAttribute("aria-valuenow"),"615");assert.match(await p.locator(".day-dial-read").innerText(),/Standup/);
+  await dial.focus();await p.keyboard.press("ArrowRight");assert.equal(await dial.getAttribute("aria-valuenow"),"630");
+  const box=await dial.boundingBox();await p.mouse.move(box.x+box.width*.3,box.y+box.height*.2);await p.mouse.down();await p.mouse.move(box.x+box.width*.6,box.y+box.height*.15,{steps:6});await p.mouse.up();
+  assert.ok(Number(await dial.getAttribute("aria-valuenow"))<630,"dragging clockwise turns back in time");
+  await p.click(".day-card-close");await p.locator(".day-item",{hasText:"Deep work"}).click();await dial.focus();await p.keyboard.press("Enter");
+  await p.locator(".day-card h3",{hasText:"Deep work"}).waitFor();
+  assert.equal(await p.evaluate(()=>localStorage.getItem("vesper.dayMode")),"wheel","the view choice is remembered");
   await p.click(".day-step[aria-label='สัปดาห์ถัดไป']");
   assert.equal(await p.locator(".day-item").count(),1);assert.match(await p.locator(".day-item").innerText(),/Next week/);
   await p.click(".day-close");
@@ -36,6 +48,6 @@ const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4n
   await p.locator(".cal-cell.today > button").first().click();await page.waitFor();
   await p.keyboard.press("Escape");assert.ok(await page.isHidden(),"Escape closes too");
   assert.deepEqual(errors,[]);
-  console.log("PASS dayview: day page from a calendar day, clock + list, event card, photo, done, backup check, week rings, × and Escape");
+  console.log("PASS dayview: day page from a calendar day, clock + list, event card, photo, done, backup check, week rings, 24-hour dial (keys, drag, Enter), × and Escape");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
