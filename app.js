@@ -103,8 +103,8 @@ function card(o){
   b.onclick=e=>{if(e.detail===0)choose(o.id);};return b;
 }
 function library(){
-  const items=findItems(project().objects,$("filter").value);
-  $("results").replaceChildren(bookShelf(items));if(!items.length)$("results").append(el("p","empty","No matching objects."));
+  const found=findItems(project().objects,$("filter").value),items=found.filter(o=>libKind==="all"||o.kind===libKind);
+  libKinds(found);$("results").replaceChildren(bookShelf(items));if(!items.length)$("results").append(el("p","empty","ไม่พบสิ่งที่ค้น ลองคำอื่นหรือเลือก “ทั้งหมด”"));
   if(bookState)drawBook();
 }
 function editor(){

@@ -4,17 +4,20 @@
 // the book opens as a two-page spread: a cover, then pages of text and photos you place where you like. Page 1
 // starts with the object's own body, so the book and the canvas card stay the same note.
 const BOOK_FONTS = {sans: ["ทั่วไป", '"Segoe UI",Tahoma,sans-serif'], serif: ["มีเชิง", 'Georgia,"Times New Roman",serif'], mono: ["พิมพ์ดีด", 'Consolas,"Courier New",monospace'], display: ["ตัวหนา", 'Impact,"Arial Black",sans-serif'], narrow: ["แคบ", '"Bahnschrift Condensed","Arial Narrow",sans-serif'], hand: ["ลายมือ", '"Segoe Print","Comic Sans MS",cursive']};
-const BOOK_COVERS = [["#efe6d2", "#1d1f21"], ["#2f5fd0", "#f3f1ea"], ["#7a2328", "#e9c46a"], ["#f0c040", "#1d1f21"], ["#c9c5bd", "#2b2b2b"], ["#1d1f21", "#f3f1ea"], ["#d9483b", "#1d1f21"], ["#f3f1ea", "#2f5fd0"], ["#a9c8e8", "#7a2328"], ["#3f6b4f", "#efe6d2"]];
+// Like a real shelf: mostly cloth and paper neutrals, a few muted colours, nothing neon.
+const BOOK_COVERS = [["#ece6d8", "#2a2622"], ["#f4f2ec", "#3a3a38"], ["#d8d3c8", "#2b2926"], ["#b9b5ad", "#1f1e1c"], ["#2b2d2f", "#e9e4d8"], ["#1c1d1f", "#d8cfbd"], ["#e3ddd0", "#6b2c2a"], ["#f1ede4", "#2f4a6b"],
+  ["#6b2c2a", "#efe6d2"], ["#2f4a6b", "#ece6d8"], ["#5d6b4e", "#f0ebdf"], ["#b8893b", "#1f1c17"], ["#a8b8c4", "#1f2a33"]];
+const PLAIN_FONTS = ["sans", "serif", "serif", "sans", "mono", "narrow"];  // the loud ones (ตัวหนา, ลายมือ) only when chosen
 const BOOK_SIZES = {s: "สันเตี้ย", m: "สันกลาง", l: "สันสูง"};
 const KIND_MARK = {note: "NOTE", study: "STUDY", file: "FILE"};
-let bookState = null, bookTimer = 0;
+let bookState = null, bookTimer = 0, libKind = "all";
 const stillMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // The stored book, or the look it would get: picked from its id, so an untouched object keeps the same spine.
 function bookOf(o) {
   if (o.book) return o.book;
   const h = [...o.id].reduce((n, c) => (n * 31 + c.codePointAt(0)) >>> 0, 7), [cover, ink] = BOOK_COVERS[h % BOOK_COVERS.length];
-  return {cover, ink, text: "#1d1f21", font: Object.keys(BOOK_FONTS)[(h >>> 4) % 6], size: "sml"[(h >>> 8) % 3], pages: [{blocks: [{id: "body", type: "body", x: 8, y: 8, w: 84}]}]};
+  return {cover, ink, text: "#1d1f21", font: PLAIN_FONTS[(h >>> 4) % PLAIN_FONTS.length], size: "sml"[(h >>> 8) % 3], pages: [{blocks: [{id: "body", type: "body", x: 8, y: 8, w: 84}]}]};
 }
 function bookLook(node, k) {
   // --bk-* so the book's colours never replace the app's own --text and friends.
@@ -22,6 +25,13 @@ function bookLook(node, k) {
   node.style.setProperty("--bk-text", k.text); node.style.setProperty("--bk-font", BOOK_FONTS[k.font][1]);
 }
 
+// Kind chips over the shelf, counted from what the search found.
+function libKinds(found) {
+  $("libKinds").replaceChildren(...[["all", "ทั้งหมด"], ["note", "โน้ต"], ["study", "Study"], ["file", "ไฟล์"]].map(([k, label]) => {
+    const b = el("button", "", label); b.append(el("b", "", String(k === "all" ? found.length : found.filter(o => o.kind === k).length)));
+    b.setAttribute("aria-pressed", String(libKind === k)); b.onclick = () => { libKind = k; library(); }; return b;
+  }));
+}
 function bookShelf(items) {
   const shelf = el("div", "shelf"), before = $("results").querySelector(".shelf")?.scrollLeft || 0;
   shelf.setAttribute("aria-label", "ชั้นหนังสือ · เลื่อนซ้ายขวา");

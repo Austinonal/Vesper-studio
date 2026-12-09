@@ -13,6 +13,7 @@ const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4n
   const spines=p.locator("#results .spine");
   assert.equal(await spines.count(),3,"every object is a spine");
   await p.fill("#filter","Material");assert.equal(await spines.count(),1);await p.fill("#filter","");
+  await p.click("#libKinds button:has-text(\"Study\")");assert.equal(await spines.count(),1,"kind chips filter the shelf");await p.click("#libKinds button:has-text(\"ทั้งหมด\")");
   await spines.first().focus();await p.keyboard.press("ArrowRight");
   assert.equal(await p.evaluate(()=>document.activeElement.textContent.startsWith("Material")),true,"arrow keys walk the shelf");
   await p.locator("#results .spine",{hasText:"Material direction"}).click();
@@ -43,6 +44,6 @@ const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4n
   assert.equal(await spine.evaluate(s=>getComputedStyle(s).fontFamily.includes("Consolas")),true,"the spine takes the book's font");
   assert.ok(await p.locator("#results .shelf").isVisible());
   assert.deepEqual(errors,[]);
-  console.log("PASS library: spine shelf, search, arrow keys, open book, body edit, text block, photo, keyboard move, add page, font and cover, backup check, Escape back to shelf");
+  console.log("PASS library: spine shelf, search, kind chips, arrow keys, open book, body edit, text block, photo, keyboard move, add page, font and cover, backup check, Escape back to shelf");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
