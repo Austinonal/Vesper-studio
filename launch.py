@@ -12,7 +12,6 @@ import subprocess
 import sys
 import threading
 import webbrowser
-from urllib.error import HTTPError
 from urllib.parse import urlencode, parse_qs, urlsplit
 from urllib.request import Request, urlopen
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -206,6 +205,15 @@ class Studio(BaseHTTPRequestHandler):
                 ready = False
             self.send_bytes(200, json.dumps({"voicestudio": ready}).encode(), "application/json")
             return
+        if self.valid_host() and name == "api/voice/voices" and VOICESTUDIO:
+            try:
+                listed = json.loads(voice_call("/v1/audio/voices", timeout=5, limit=1_000_000)[0])["voices"]
+                profiles = [{"id": v["voice_id"], "name": v["name"], "language": v.get("language") or ""}
+                            for v in listed if v.get("type") == "profile"]
+                self.send_bytes(200, json.dumps({"voices": profiles}).encode(), "application/json")
+            except (OSError, KeyError, TypeError, ValueError, AttributeError, http.client.HTTPException):
+                self.send_error(502, "VoiceStudio unavailable")
+            return
         if self.valid_host() and name in NEWS_FEEDS:
             from urllib.request import Request, urlopen
             feed = NEWS_FEEDS[name]
@@ -342,9 +350,6 @@ class Studio(BaseHTTPRequestHandler):
                 if not isinstance(text, str):
                     raise ValueError()
                 self.send_bytes(200, json.dumps({"text": text.strip()}).encode(), "application/json")
-        except HTTPError as error:
-            # VoiceStudio rejects an unknown or ambiguous voice name with 4xx; tell the app so it can say so.
-            self.send_error(404 if task == "speech" and error.code in (400, 404, 409, 422) else 502, "VoiceStudio rejected the request")
         except (OSError, KeyError, TypeError, ValueError, http.client.HTTPException):
             self.send_error(502, "VoiceStudio unavailable")
 

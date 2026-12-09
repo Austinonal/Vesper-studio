@@ -140,9 +140,13 @@ class LauncherTest(unittest.TestCase):
             self.assertEqual(json.loads(sent.data)["voice"], "default")
             self.request(path="/api/voice/speech", data={"text": "hi", "voice": "Nara"}, **app)
             self.assertEqual(json.loads(urlopen.call_args[0][0].data)["voice"], "Nara")
-            urlopen.side_effect = launch.HTTPError("u", 409, "ambiguous", {}, None)
-            self.assertIn(b"404", self.request(path="/api/voice/speech", data={"text": "hi", "voice": "Twin"}, **app).splitlines()[0])
-            urlopen.side_effect = None
+            reply.read.return_value = json.dumps({"voices": [
+                {"voice_id": "alloy", "name": "Alloy", "type": "openai_alias"},
+                {"voice_id": "p1", "name": "Hanni (Korea)", "type": "profile", "language": "ko"}]}).encode()
+            listed = self.request(path="/api/voice/voices")
+            self.assertEqual(json.loads(listed.split(b"\r\n\r\n", 1)[1]),
+                             {"voices": [{"id": "p1", "name": "Hanni (Korea)", "language": "ko"}]})
+            self.assertEqual(urlopen.call_args[0][0].full_url, "http://127.0.0.1:9000/v1/audio/voices")
             self.assertIn(b"400", self.request(path="/api/voice/speech", data=["text"], **app).splitlines()[0])
             reply.read.return_value = b'{"text": " note hello "}'
             audio = b"\x1aE\xdf\xa3webm"

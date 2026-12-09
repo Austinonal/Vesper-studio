@@ -165,10 +165,14 @@ async function runCommand(input) {
         carry = null;
         reply = "บันทึกโน้ต " + title + " แล้ว";
       } else if (intent === "voice") {
-        // VoiceStudio matches a voice profile name or ID; "default" (or nothing) is its default voice.
-        if (!entity || /^(?:default|ค่าเริ่มต้น)$/iu.test(entity)) localStorage.removeItem("vesper-voice");
-        else localStorage.setItem("vesper-voice", entity.slice(0, 100));
-        reply = "ตอนนี้ใช้เสียง " + (localStorage.getItem("vesper-voice") || "ค่าเริ่มต้น") + " แล้ว";
+        if (/^(?:default|ค่าเริ่มต้น)$/iu.test(entity)) { reply = useVoice(null); continue; }
+        const voices = await voiceList();
+        if (!entity) { pickVoice(voices); return "เลือกเสียงจากรายการได้เลย"; }
+        // Same match VoiceStudio uses for profile names: NFKC, trimmed, case-insensitive; an exact id also works.
+        const key = name => name.normalize("NFKC").trim().toLocaleLowerCase();
+        const found = voices.filter(v => v.id === entity || key(v.name) === key(entity));
+        if (found.length !== 1) throw Error((found.length ? "มีหลายเสียงชื่อ " : "ไม่พบเสียงชื่อ ") + entity + " ใน VoiceStudio · เสียงที่มี: " + (voices.map(v => v.name).join(", ") || "ยังไม่มีเสียงโคลน"));
+        reply = useVoice(found[0]);
       } else if (intent === "schedule") {
         reply = scheduleToday(topic);
       } else if (intent === "play") {
@@ -205,6 +209,27 @@ function scheduleToday(topic) {
   return placed?.start != null ? "จัด " + title + " ไว้ " + E.hm(placed.start) + " วันนี้" : "เพิ่ม " + title + " ลงตารางวันนี้ แต่ยังไม่มีช่วงว่าง";
 }
 
+// The chosen VoiceStudio voice profile is stored by id (stable across renames); null means the engine's default voice.
+function useVoice(voice) {
+  if (voice) { localStorage.setItem("vesper-voice", voice.id); localStorage.setItem("vesper-voice-name", voice.name); }
+  else { localStorage.removeItem("vesper-voice"); localStorage.removeItem("vesper-voice-name"); }
+  return voice ? "ตอนนี้ใช้เสียง " + voice.name + " แล้ว" : "กลับไปใช้เสียงเริ่มต้นของโมเดลแล้ว";
+}
+
+async function voiceList() {
+  if (!(await voiceStudio())) throw Error("ยังไม่ได้ต่อ VoiceStudio · เปิด VoiceStudio ไว้ แล้วดูวิธีต่อในไฟล์ AI-HELP-TH.md");
+  const response = await fetch("/api/voice/voices").catch(() => null);
+  if (!response?.ok) throw Error("ดึงรายชื่อเสียงจาก VoiceStudio ไม่ได้ ลองใหม่อีกครั้ง");
+  return (await response.json()).voices;
+}
+
+function pickVoice(voices) {
+  const current = localStorage.getItem("vesper-voice");
+  const choose = voice => action((voice ? voice.name + (voice.language ? " · " + voice.language : "") : "เสียงเริ่มต้นของโมเดล") + ((voice?.id || null) === current ? "  ✓" : ""),
+    () => { $("dialog").close(); speak(useVoice(voice)); });
+  dialog("เลือกเสียงพูดตอบ", el("p", "", "เสียงโคลนจาก VoiceStudio · ใช้อยู่: " + (localStorage.getItem("vesper-voice-name") || "เสียงเริ่มต้นของโมเดล")), choose(null), ...voices.map(choose));
+}
+
 // Speech: VoiceStudio on this machine when the launcher reaches it, otherwise the browser's Web Speech API.
 let voiceStudioReady = null, stopListening = null;
 async function voiceStudio() {
@@ -217,7 +242,6 @@ async function speak(text) {
   if (await voiceStudio()) {
     const voice = localStorage.getItem("vesper-voice") || "default";
     const response = await fetch("/api/voice/speech", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: text.slice(0, 4096), voice})}).catch(() => null);
-    if (response?.status === 404) text = "ไม่พบเสียง " + voice + " ใน VoiceStudio พูดว่า เปลี่ยนเสียงเป็น ตามด้วยชื่อเสียงที่มีในโปรแกรม";
     if (response?.ok) {
       const url = URL.createObjectURL(await response.blob()), audio = new Audio(url);
       audio.onended = () => URL.revokeObjectURL(url);
