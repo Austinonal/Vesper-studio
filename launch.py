@@ -149,7 +149,7 @@ class Studio(BaseHTTPRequestHandler):
             from urllib.request import Request, urlopen
             feed = NEWS_FEEDS[name]
             try:
-                with urlopen(Request(feed, headers={"User-Agent": "Vesper RSS reader/0.5"}), timeout=8) as response:
+                with urlopen(Request(feed, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "Accept": "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8"}), timeout=8) as response:
                     data = response.read(2_000_001)
                 if len(data) > 2_000_000:
                     raise ValueError("Feed too large")

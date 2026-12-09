@@ -14,14 +14,14 @@ function newsDate(date){return new Intl.DateTimeFormat("th-TH",{dateStyle:"mediu
 function safeStory(url,key){
   try{const u=new URL(url);if(u.protocol!=="https:")return false;
     if(key==="kr")return u.hostname==="en.yna.co.kr"&&u.pathname.startsWith("/view/");
-    if(key==="jp")return u.hostname==="japantoday.com"&&/^\/category\/(national|politics|crime)\//.test(u.pathname);
+    if(key==="jp")return u.hostname==="japantoday.com"&&/^\/category\//.test(u.pathname);
     return (key==="th"?u.hostname==="www.matichon.co.th"&&/^\/region\//.test(u.pathname):/^(www\.)?bbc\.(com|co\.uk)$/.test(u.hostname));}catch{return false;}
 }
 function parseNews(xml,key){
   const doc=new DOMParser().parseFromString(xml,"application/xml"),rows=[],seen=new Set();
-  for(const item of doc.querySelectorAll("item")){
+  for(const item of doc.querySelectorAll("item,entry")){// RSS item or Atom entry
     const get=tag=>item.querySelector(tag)?.textContent.trim()||"";
-    const url=get("link"),title=get("title"),date=Date.parse(get("pubDate"));
+    const url=(get("link")||item.querySelector("link")?.getAttribute("href")||"").replace(/^http:/,"https:"),title=get("title"),date=Date.parse(get("pubDate")||get("updated")||get("published")||get("date"));
     if(title&&Number.isFinite(date)&&safeStory(url,key)&&!seen.has(url)){rows.push({url,title,date});seen.add(url);}
   }
   if(!rows.length)throw Error("Empty feed");

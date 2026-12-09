@@ -96,6 +96,10 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual((sent.full_url, sent.get_header("Range"), sent.get_header("User-agent")),
                          ("https://rr1---sn.googlevideo.com/videoplayback", "bytes=0-3", "yt"))
 
+    def test_sidebar_shows_current_version(self):
+        root = Path(launch.__file__).parent
+        self.assertIn("v" + (root / "VERSION").read_text().strip() + "</small>", (root / "index.html").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
