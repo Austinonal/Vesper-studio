@@ -5,7 +5,8 @@ const sources={
     {feed:"https://www.matichon.co.th/region/feed",site:"https://www.matichon.co.th/region",name:"มติชน",host:/^www\.matichon\.co\.th$/,path:/^\/region\//}],
   world:[{feed:"https://feeds.bbci.co.uk/news/world/rss.xml",site:"https://www.bbc.com/news/world",name:"BBC News",host:/^(www\.)?bbc\.(com|co\.uk)$/},
     {feed:"https://www.theguardian.com/world/rss",site:"https://www.theguardian.com/world",name:"The Guardian",host:/^www\.theguardian\.com$/},
-    {feed:"https://www.aljazeera.com/xml/rss/all.xml",site:"https://www.aljazeera.com/news/",name:"Al Jazeera",host:/^www\.aljazeera\.com$/}],
+    {feed:"https://www.aljazeera.com/xml/rss/all.xml",site:"https://www.aljazeera.com/news/",name:"Al Jazeera",host:/^www\.aljazeera\.com$/},
+    {feed:"https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en",site:"https://news.google.com/",name:"Google News",host:/^news\.google\.com$/,path:/^\/rss\/articles\//}],
   kr:[{feed:"https://en.yna.co.kr/RSS/national.xml",site:"https://en.yna.co.kr/national/index",name:"Yonhap",host:/^en\.yna\.co\.kr$/,path:/^\/view\//},
     {feed:"https://www.koreatimes.co.kr/www/rss/nation.xml",site:"https://www.koreatimes.co.kr",name:"The Korea Times",host:/^www\.koreatimes\.co\.kr$/},
     {feed:"https://world.kbs.co.kr/rss/rss_news.htm?lang=e",site:"https://world.kbs.co.kr/service/news_list.htm?lang=e",name:"KBS World",host:/^world\.kbs\.co\.kr$/}],
@@ -15,7 +16,8 @@ const sources={
   fin:[{feed:"https://www.cnbc.com/id/100003114/device/rss/rss.html",site:"https://www.cnbc.com/world-markets/",name:"CNBC",host:/^www\.cnbc\.com$/},
     {feed:"https://feeds.content.dowjones.io/public/rss/mw_topstories",site:"https://www.marketwatch.com",name:"MarketWatch",host:/^www\.marketwatch\.com$/},
     {feed:"https://finance.yahoo.com/news/rssindex",site:"https://finance.yahoo.com/news/",name:"Yahoo Finance",host:/^finance\.yahoo\.com$/},
-    {feed:"https://www.theguardian.com/uk/business/rss",site:"https://www.theguardian.com/business",name:"The Guardian",host:/^www\.theguardian\.com$/}],
+    {feed:"https://www.theguardian.com/uk/business/rss",site:"https://www.theguardian.com/business",name:"The Guardian",host:/^www\.theguardian\.com$/},
+    {feed:"https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en",site:"https://news.google.com/",name:"Google News",host:/^news\.google\.com$/,path:/^\/rss\/articles\//}],
   // Google News search gathers NewJeans stories from every outlet; its links go through news.google.com.
   nj:[{feed:"https://news.google.com/rss/search?q=NewJeans&hl=en-US&gl=US&ceid=US:en",site:"https://news.google.com/search?q=NewJeans",name:"Google News",host:/^news\.google\.com$/,path:/^\/rss\/articles\//},
     {feed:"https://news.google.com/rss/search?q=NewJeans&hl=th&gl=TH&ceid=TH:th",site:"https://news.google.com/search?q=NewJeans&hl=th",name:"Google News",host:/^news\.google\.com$/,path:/^\/rss\/articles\//}]
@@ -66,6 +68,10 @@ function storyRow(row,showDay,redraw){
 function listNews(key){
   const pool=newsArchive().filter(r=>r.key===key),rows=(pool.length?pool:(bundledNews[key]?.rows||[]).map(r=>({...r,key}))).filter(r=>storySource(r.url,key)&&Number.isFinite(r.date)).sort((a,b)=>b.date-a.date),today=rows.filter(r=>newsDay(r.date)===newsDay(Date.now()));
   const latest=today.length?today:rows.filter(r=>rows[0]&&newsDay(r.date)===newsDay(rows[0].date));  // no headline yet today: the newest day in full
+  if(!latest.length){  // nothing fetched or bundled yet: offer the outlets themselves rather than a blank column
+    const links=[...new Map(sources[key].map(s=>[s.name,s.site])).entries()].map(([name,site])=>{const a=el("a","","อ่านที่ "+name+" ↗");a.href=site;a.target="_blank";a.rel="noopener noreferrer";return a;});
+    return $("stories").replaceChildren(el("p","story-empty","ยังไม่มีพาดหัวที่เก็บไว้ · เปิดอ่านจากสำนักข่าวโดยตรง"),...links.map(a=>{const r=el("article","story-site");r.append(a);return r;}));
+  }
   $("stories").replaceChildren(...latest.map(r=>storyRow(r,!today.length,()=>listNews(key))));
 }
 async function refreshFeed(force=false){

@@ -20,7 +20,7 @@ const rss=items=>"<rss><channel>"+items.map(([title,link,date])=>"<item><title>"
   };
   await p.route(/^https:\/\//,route=>{
     const body=feeds[new URL(route.request().url()).hostname];
-    if(offline||!body)return route.abort();  // KBS World stays down: the tab still shows the other outlets
+    if(offline||!body||(route.request().url().includes("news.google.com")&&!route.request().url().includes("NewJeans")))return route.abort();  // KBS World stays down: the tab still shows the other outlets
     return route.fulfill({contentType:"application/xml",headers:{"Access-Control-Allow-Origin":"*"},body});
   });
   await p.goto(require("node:url").pathToFileURL(require("node:path").resolve(process.argv[2])).href);
@@ -34,7 +34,7 @@ const rss=items=>"<rss><channel>"+items.map(([title,link,date])=>"<item><title>"
   await p.locator("#stories .like").first().click();
   assert.equal(await p.locator("#stories .like").first().getAttribute("aria-pressed"),"true");
   await p.click("#financeNews");await p.getByText("Markets fixture").waitFor();
-  assert.match(await p.locator("#newsStatus").innerText(),/โหลดไม่ได้: MarketWatch, Yahoo Finance, The Guardian/);
+  assert.match(await p.locator("#newsStatus").innerText(),/โหลดไม่ได้: MarketWatch, Yahoo Finance, The Guardian, Google News/);
   await p.click("#newjeansNews");await p.getByText("NewJeans fixture - Soompi").waitFor();
   assert.deepEqual(await p.locator("#stories a").allInnerTexts(),["NewJeans fixture - Soompi"],"two Google News queries merge into one story");
   await p.click("#worldNews");await p.getByText("World fixture").waitFor();
