@@ -312,4 +312,9 @@ dialog:not([open])::backdrop{opacity:0;transition-duration:130ms}
 #dialog.floating{position:fixed;inset:auto 24px 24px auto;z-index:50;margin:0;width:min(560px,92vw);max-height:min(72vh,640px);overflow:auto;resize:both;box-shadow:0 24px 60px #000c}
 #dialog.floating[style*="left"]{right:auto;bottom:auto}#dialog.floating .windowhead{cursor:move;touch-action:none}
 @media (prefers-reduced-motion:reduce){.radial,.radial-sub{animation:none}.radial.leaving{transition:none}}
-.settings-row{display:flex;flex-wrap:wrap;gap:8px}.settings-row .command{width:auto;margin:0}
+/* Settings: label left, control right, one hairline per row. Pressed state snaps (no motion) since it is a frequent tap. */
+.set-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 20px;padding:12px 0;border-bottom:1px solid var(--edge)}.set-row:has(+h4),.set-row:last-child{border-bottom:0}
+.set-text{display:grid;gap:2px;min-width:0}.set-text b{font-weight:560;font-size:14px}#dialogBody .set-text small.ok{color:var(--mint)}#dialogBody .set-text small{color:var(--sub);font-size:12.5px;line-height:1.5;font-family:inherit;letter-spacing:0;text-transform:none}
+.set-ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.set-ctl .command{width:auto;margin:0;min-height:34px;padding:0 14px}.set-ctl select{width:auto;min-width:112px;height:34px;margin:0}
+.set-seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--edge);border-radius:7px}.set-seg .command{min-height:28px;padding:0 12px;border:0;border-radius:5px;background:none;color:var(--sub)}.set-seg [aria-pressed=true]{background:var(--active);color:var(--mint)}
+@media(max-width:600px){.set-row{grid-template-columns:1fr}.set-ctl{justify-content:flex-start}.set-ctl .command,.set-ctl select{min-height:44px}}

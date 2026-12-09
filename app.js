@@ -226,20 +226,27 @@ function palette(){
 $("commands").onclick=palette;
 // Settings: one place for choices that otherwise live where they are used; each row writes the same key its feature reads.
 function settings(){
-  const channels=alertStore("channels",[]).length,quality=el("select");
+  const row=(title,note,...controls)=>{const r=el("div","set-row"),t=el("div","set-text"),c=el("div","set-ctl");t.append(el("b","",title));if(note)t.append(el("small","",note));c.append(...controls);r.append(t,c);return r;};
+  // Marks the pick in place so keyboard focus stays on the button just pressed.
+  const seg=(name,items,cur,go)=>{const g=segTabs(name,items,cur,k=>{go(k);[...g.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(items[i][0]===k)));});g.className="set-seg";return g;};
+  const quality=el("select"),channels=alertStore("channels",[]).length;
   for(const h of [2160,1440,1080,720,480,360])quality.append(new Option(h+"p",h));
-  quality.value=localStorage.getItem("vesper-view-quality")||1080;quality.onchange=()=>localStorage.setItem("vesper-view-quality",quality.value);
-  const row=(...kids)=>{const d=el("div","settings-row");d.append(...kids);return d;};
+  quality.value=localStorage.getItem("vesper-view-quality")||1080;quality.setAttribute("aria-label","ความละเอียดเริ่มต้นของคลิป");
+  quality.onchange=()=>localStorage.setItem("vesper-view-quality",quality.value);
+  const voice=row("เสียงพูดตอบ","กำลังตรวจ VoiceStudio…",action("ลองฟัง",()=>speak("สวัสดีครับ นี่คือเสียงของ Vesper")),action("เปลี่ยน",()=>runCommand("ดูโมเดลเสียง")));
+  // Asks the launcher live, so the line says whether replies really go through VoiceStudio right now.
+  voiceStudio().then(ok=>{const n=voice.querySelector("small");n.classList.toggle("ok",ok);
+    n.textContent=ok?"● เชื่อม VoiceStudio แล้ว · ใช้: "+(localStorage.getItem("vesper-voice-name")||"เสียงเริ่มต้นของโมเดล"):"○ ไม่ได้เชื่อม VoiceStudio · ตอนนี้ใช้เสียงของเบราว์เซอร์";});
   dialog("ตั้งค่า",
-    el("h4","","หน้าตา"),segTabs("ธีม",[["hud","HUD"],["classic","Classic"],["light","Classic light"]],state.theme||"hud",k=>{state.theme=k;render();persist();settings();}),
-    el("h4","","เสียงพูดตอบ"),el("p","","ใช้อยู่: "+(localStorage.getItem("vesper-voice-name")||"เสียงเริ่มต้น")),
-    row(action("ลองฟังเสียง",()=>speak("สวัสดีครับ นี่คือเสียงของ Vesper")),action("เลือกเสียงและโมเดล",()=>runCommand("ดูโมเดลเสียง"))),
-    el("h4","","ปฏิทิน · มุมมองของวัน"),segTabs("มุมมองของวัน",[["clock","นาฬิกา"],["wheel","วงหมุน"]],dayState.mode,m=>{dayState.mode=m;localStorage.setItem("vesper.dayMode",m);settings();}),
-    el("h4","","Vesper View"),label("ความละเอียดเริ่มต้นของคลิป",quality),
-    el("h4","","แจ้งเตือน"),el("p","","ติดตาม YouTube "+channels+" ช่อง · Google Calendar "+(alertStore("calendar","")?"เชื่อมแล้ว":"ยังไม่เชื่อม")),
-    row(action("จัดการแจ้งเตือน",()=>alertsCenter())),
-    el("h4","","ข้อมูล"),el("p","","ข้อมูลทั้งหมดอยู่ในเครื่องนี้ ส่งออกไว้เป็นไฟล์สำรองได้"),
-    row(action("ส่งออก workspace",()=>$("backup").click()),action("นำเข้า workspace",()=>$("restore").click())));
+    el("h4","","ทั่วไป"),
+    row("ธีม","สีและตัวอักษรของทั้งแอป",seg("ธีม",[["hud","HUD"],["classic","Classic"],["light","Light"]],state.theme||"hud",k=>{state.theme=k;render();persist();})),
+    row("มุมมองของวัน","เมื่อกดวันในปฏิทิน",seg("มุมมองของวัน",[["clock","นาฬิกา"],["wheel","วงหมุน"]],dayState.mode,m=>{dayState.mode=m;localStorage.setItem("vesper.dayMode",m);})),
+    row("ความละเอียดคลิป","Vesper View เริ่มที่ค่านี้ ถ้าคลิปไม่มีจะลดลงเอง",quality),
+    el("h4","","เสียง"),
+    voice,
+    el("h4","","การเชื่อมต่อและข้อมูล"),
+    row("แจ้งเตือน","YouTube "+channels+" ช่อง · ปฏิทิน"+(alertStore("calendar","")?"เชื่อมแล้ว":"ยังไม่เชื่อม"),action("จัดการ",()=>alertsCenter())),
+    row("สำรอง workspace","ข้อมูลอยู่ในเครื่องนี้เท่านั้น",action("ส่งออก",()=>$("backup").click()),action("นำเข้า",()=>$("restore").click())));
 }
 $("railSettings").onclick=settings;
 document.addEventListener("keydown",e=>{
