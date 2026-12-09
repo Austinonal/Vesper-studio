@@ -308,7 +308,7 @@ function settings(){
   const dropKey=action("ลบคีย์",()=>{aiSave(null);fill(null);key.focus();});dropKey.classList.add("set-drop");
   const keyRow=row("API key",null,key,reveal,saveKey,dropKey);keyRow.classList.add("set-wide");keyRow.firstChild.append(keyNote);
   const modelRow=row("โมเดล",null,models);modelRow.firstChild.append(aiNote);fill(ai);
-  const persona=el("textarea");persona.rows=7;persona.maxLength=4000;persona.value=personaStore();persona.setAttribute("aria-label","บุคลิกของ AI");
+  const persona=el("textarea");persona.rows=7;persona.maxLength=5000;persona.value=personaStore();persona.setAttribute("aria-label","บุคลิกของ AI");
   persona.onchange=()=>{try{persona.value.trim()===AI_PERSONA?localStorage.removeItem("vesper.persona"):localStorage.setItem("vesper.persona",persona.value.trim());}catch{}};
   const personaRow=row("บุคลิก","ใช้เป็นคำสั่งตั้งต้นตอนต่อ AI · แก้ได้",persona,action("คืนค่าเดิม",()=>{persona.value=AI_PERSONA;persona.onchange();}));personaRow.classList.add("set-wide");
   dialog("ตั้งค่า",
