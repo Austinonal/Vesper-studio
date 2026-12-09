@@ -28,12 +28,14 @@ const added=[];
     // VoiceStudio: press to record, press again to stop; speech falls back to speechSynthesis when VoiceStudio TTS fails.
     let {p,spoken,errors}=await page(true,"จัดตาราง อ่านหนังสือ 45 นาที");
     await p.click("#homeMic");assert.equal(await p.getAttribute("#homeMic","aria-pressed"),"true");
+    assert.match(await p.locator("#voiceStatus").innerText(),/^> LISTENING/);
     await p.waitForTimeout(400);await p.click("#homeMic");
     await p.waitForFunction(()=>(project().events||[]).some(e=>e.title==="อ่านหนังสือ"&&e.dur===45));
     await p.waitForFunction(()=>window.__said.length===1);
     assert.match(spoken[0][0],/^จัด อ่านหนังสือ ไว้ \d\d:\d\d วันนี้$|ยังไม่มีช่วงว่าง/);
     assert.deepEqual(await p.evaluate(()=>window.__said[0][1]),"th-TH");
     assert.equal(await p.getAttribute("#homeMic","aria-pressed"),"false");assert.deepEqual(errors,[]);
+    assert.match(await p.locator("#voiceStatus").innerText(),/^> READY · จัด อ่านหนังสือ|^> READY · ยังไม่มีช่วงว่าง/);
     // Voices: match a VoiceStudio profile by name (any case) and send its id; unknown names list what exists.
     await p.evaluate(async()=>speak(await runCommand("เปลี่ยนเสียงเป็น hanni (KOREA)")));
     await p.waitForFunction(()=>window.__said.length===2);
@@ -43,8 +45,9 @@ const added=[];
     assert.equal(await p.evaluate(()=>localStorage.getItem("vesper-voice")),"p1");
     await p.evaluate(()=>runCommand("เปลี่ยนเสียง"));
     await p.getByRole("button",{name:"Hanni (Korea) · ko  ✓"}).waitFor();
-    assert.deepEqual(await p.locator(".engine-list li").allInnerTexts(),["OmniVoice · ใช้งานอยู่ · cuda","VoxCPM2 · ใช้ไม่ได้: Not installed"]);
-    assert.equal(await p.locator(".engine-list li.active").innerText(),"OmniVoice · ใช้งานอยู่ · cuda");
+    assert.deepEqual(await p.locator(".engine-list li").allInnerTexts(),["OmniVoice\nใช้งานอยู่\ncuda","VoxCPM2\nใช้ไม่ได้\nNot installed"]);
+    assert.equal(await p.locator(".engine-list li.active").innerText(),"OmniVoice\nใช้งานอยู่\ncuda");
+    assert.equal(await p.locator("#dialogBody .picked").count(),1);
     assert.match(await p.locator("#dialogBody").innerText(),/โมเดลถอดเสียง \(ASR\)\s+VoiceStudio ไม่ได้ส่งรายการโมเดลมา/);await p.getByRole("button",{name:/^Kim minji/}).click();
     await p.waitForFunction(()=>localStorage.getItem("vesper-voice")==="p2");
     // A voice added in VoiceStudio later shows up on the next open, with no restart.

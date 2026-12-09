@@ -131,4 +131,13 @@ button,input,textarea,select,dialog button,#editor button,.cal-nav button,summar
 :root.hud #editor .windowhead button{background:transparent;border-color:transparent;color:var(--base)}:root.hud #editor .windowhead button:hover:enabled{background:#07121a2e;border-color:#07121a66}
 /* Mic is live: coral so it reads as recording in every theme. */
 #homeCommand .mic.listening,.side.mic.listening{background:var(--amber);border-color:var(--amber);color:var(--base)}
-.engine-list{margin:4px 0 12px;padding-left:18px;line-height:1.5}.engine-list small{color:var(--sub)}.engine-list .active{color:var(--mint)}
+.ico{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#homeCommand .mic{display:grid;place-items:center;background:transparent;color:var(--mint);border:1px solid var(--mint)}
+.engine-list{list-style:none;margin:4px 0 12px;padding:0}.engine-list li{display:flex;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid var(--edge)}.engine-list li>span{flex:1;min-width:0}.engine-list small{color:var(--sub);font-family:var(--mono,monospace);font-size:12px}.engine-list .active>span{color:var(--mint)}
+.chip{border:1px solid var(--edge);padding:0 6px;white-space:nowrap;text-transform:uppercase;letter-spacing:.06em}.chip.on{border-color:var(--mint);color:var(--mint)!important}.chip.off{border-color:var(--amber);color:var(--amber)!important}
+#dialogBody .picked{border-color:var(--mint);color:var(--mint)}
+#voiceStatus{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:20;margin:0;max-width:min(680px,92vw);padding:8px 14px;background:var(--panel);border:1px solid var(--mint);color:var(--mint);font:600 13px/1.5 var(--mono,monospace);letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:var(--glow,none)}
+#voiceStatus[hidden]{display:none}
+#voiceStatus::after{content:"_";animation:caret 1s steps(1) infinite}@keyframes caret{50%{opacity:0}}
+:root.hud #dialogBody h4{font:600 12px/1.6 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--sub);border-bottom:1px solid var(--edge);padding-bottom:6px;margin:16px 0 10px}:root.hud #dialogBody h4::before{content:"// ";color:var(--mint)}
+@media (prefers-reduced-motion:reduce){#voiceStatus::after{animation:none}}

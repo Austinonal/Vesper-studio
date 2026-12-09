@@ -226,15 +226,16 @@ async function voiceStudioInfo() {
 // Voices to pick from, plus VoiceStudio's speech and transcription models (switched inside VoiceStudio).
 function pickVoice({voices, tts, asr}) {
   const current = localStorage.getItem("vesper-voice");
-  const choose = voice => action((voice ? voice.name + (voice.language ? " · " + voice.language : "") : "เสียงเริ่มต้นของโมเดล") + ((voice?.id || null) === current ? "  ✓" : ""),
-    () => { $("dialog").close(); speak(useVoice(voice)); });
+  const choose = voice => { const b = action((voice ? voice.name + (voice.language ? " · " + voice.language : "") : "เสียงเริ่มต้นของโมเดล") + ((voice?.id || null) === current ? "  ✓" : ""),
+    () => { $("dialog").close(); speak(useVoice(voice)); }); b.classList.toggle("picked", (voice?.id || null) === current); return b; };
   const models = (heading, family) => {
     if (!family) return [el("h4", "", heading), el("p", "empty", "VoiceStudio ไม่ได้ส่งรายการโมเดลมา")];
     const list = el("ul", "engine-list");
     for (const engine of family.engines) {
-      const row = el("li", engine.id === family.active ? "active" : "", engine.name);
-      row.append(el("small", "", engine.id === family.active ? " · ใช้งานอยู่" : ""),
-        el("small", "", engine.available ? (engine.device ? " · " + engine.device : "") : " · ใช้ไม่ได้" + (engine.reason ? ": " + engine.reason : "")));
+      // State in words, not only color: active / ready / unavailable chips.
+      const state = engine.id === family.active ? ["on", "ใช้งานอยู่"] : engine.available ? ["", "พร้อม"] : ["off", "ใช้ไม่ได้"];
+      const row = el("li", state[0] === "on" ? "active" : "");
+      row.append(el("span", "", engine.name), el("small", "chip " + state[0], state[1]), el("small", "", engine.available ? engine.device || "" : engine.reason || ""));
       list.append(row);
     }
     return [el("h4", "", heading), list];
@@ -246,7 +247,16 @@ function pickVoice({voices, tts, asr}) {
 }
 
 // Speech: VoiceStudio on this machine when the launcher reaches it, otherwise the browser's Web Speech API.
-let voiceStudioReady = null, stopListening = null;
+let voiceStudioReady = null, stopListening = null, voiceTimer;
+// Terminal-style line under the HUD: what the mic is doing right now.
+function voiceLine(text, hold) {
+  const line = $("voiceStatus");
+  if (!line) return;
+  clearTimeout(voiceTimer);
+  line.textContent = text ? "> " + text : "";
+  line.hidden = !text;
+  if (hold) voiceTimer = setTimeout(() => { line.hidden = true; }, hold);
+}
 async function voiceStudio() {
   // Remember only success: VoiceStudio opened after Vesper is picked up on the next voice action.
   if (voiceStudioReady !== true) voiceStudioReady = location.protocol !== "file:" && await fetch("/api/voice").then(r => r.json()).then(j => j.voicestudio === true).catch(() => false);
@@ -274,14 +284,16 @@ async function speak(text) {
 // Mic button: first press listens, a second press stops early; the words run through runCommand.
 async function voiceCommand(button) {
   if (stopListening) return stopListening();
-  const on = state => { button.classList.toggle("listening", state); button.setAttribute("aria-pressed", String(state)); };
+  const on = state => { button.classList.toggle("listening", state); button.setAttribute("aria-pressed", String(state)); if (state) voiceLine("LISTENING · กดไมค์อีกครั้งเพื่อหยุด"); };
   const finish = async text => {
     stopListening = null;
     on(false);
     text = (text || "").trim();
-    if (!text) return;
+    if (!text) return voiceLine("");
     if ($("homePrompt")) $("homePrompt").value = text.slice(0, 256);
-    speak(await runCommand(text));
+    const reply = await runCommand(text);
+    voiceLine("READY · " + (reply || text), 6000);
+    speak(reply);
   };
   on(true);
   try {
@@ -290,9 +302,10 @@ async function voiceCommand(button) {
       recorder.ondataavailable = e => chunks.push(e.data);
       recorder.onstop = async () => {
         stream.getTracks().forEach(t => t.stop());
+        voiceLine("TRANSCRIBING…");
         const blob = new Blob(chunks, {type: recorder.mimeType || "audio/webm"});
         const response = await fetch("/api/voice/transcribe", {method: "POST", headers: {"Content-Type": blob.type.split(";")[0]}, body: blob}).catch(() => null);
-        if (!response?.ok) { finish(""); return speak("ถอดเสียงไม่สำเร็จ"); }
+        if (!response?.ok) { finish(""); voiceLine("ERROR · ถอดเสียงไม่สำเร็จ", 6000); return speak("ถอดเสียงไม่สำเร็จ"); }
         finish((await response.json()).text);
       };
       recorder.start();
@@ -313,6 +326,7 @@ async function voiceCommand(button) {
   } catch (error) {
     stopListening = null;
     on(false);
+    voiceLine("");
     dialog("คำสั่งเสียง", el("p", "", error.name === "NotAllowedError" ? "อนุญาตให้ Vesper ใช้ไมโครโฟนก่อน แล้วกดปุ่มอีกครั้ง" : error.message));
   }
 }
