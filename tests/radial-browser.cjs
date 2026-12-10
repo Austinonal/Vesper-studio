@@ -9,7 +9,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
   await p.locator("#homePage").waitFor();
   const open=async()=>{await p.mouse.click(650,120,{button:"right"});await p.locator(".radial").waitFor();};
   await open();
-  assert.equal(await p.locator(".radial [role=menuitem]").count(),10,"one slice per rail feature");
+  assert.equal(await p.locator(".radial [role=menuitem]").count(),11,"one slice per rail feature");
   await p.keyboard.press("Escape");assert.equal(await p.locator(".radial").count(),0);
   // Text fields keep the browser's own menu.
   await p.locator("#homePrompt").click({button:"right"});assert.equal(await p.locator(".radial").count(),0);await p.keyboard.press("Escape");
