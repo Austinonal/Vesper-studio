@@ -47,6 +47,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
   assert.equal(weather.length,2,"a fresh forecast is kept for 30 minutes");
 
   await p.click(".enigma-tile[data-room=moon]");assert.equal(await p.locator(".enigma-month li").count(),30);
+  await p.getByRole("button",{name:"ถัดไป ›"}).click();await p.getByRole("button",{name:"ถัดไป ›"}).click();assert.equal(await p.locator(".enigma-month li").count(),30);assert.equal(await p.locator(".enigma-month li.now").count(),0,"later pages have no today");
+  assert.match(await p.locator(".enigma-page h2, #enigmaPage h2").first().innerText(),/^30 คืน · /);await p.getByRole("button",{name:"กลับวันนี้"}).click();assert.equal(await p.locator(".enigma-month li.now").count(),1);
   await p.click("#railPantip");assert.ok(await p.locator("#enigmaPage").isHidden());assert.ok(await p.locator("#pantipPage").isVisible());
   await p.click("#railEnigma");assert.ok(await p.locator("#pantipPage").isHidden());assert.equal(await p.locator(".enigma-tile").count(),3,"opens on its tiles");
   assert.deepEqual(errors,[]);
