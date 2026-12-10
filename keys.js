@@ -1,5 +1,5 @@
 // Keys: shortcuts set in Settings (press once, twice or hold) that open a part of Vesper, and the Windows key that starts Vesper.
-const KEY_ACTIONS = [["home", "หน้าแรก"], ["railWorkspaces", "Workspaces"], ["railCalendar", "ปฏิทิน"], ["railLibrary", "Library"], ["railTools", "Tools"], ["quickView", "Vesper View"], ["railTrace", "Trace"], ["railPantip", "Pantip"], ["railEnigma", "Enigma"], ["railAlerts", "แจ้งเตือน"], ["railSettings", "ตั้งค่า"], ["palette", "Command palette"]];
+const KEY_ACTIONS = [["home", "หน้าแรก"], ["railWorkspaces", "Workspaces"], ["railCalendar", "ปฏิทิน"], ["railLibrary", "Library"], ["railTools", "Tools"], ["quickView", "Vesper View"], ["railTrace", "Trace"], ["railPantip", "Social (Pantip · Pinterest)"], ["railEnigma", "Enigma"], ["railAlerts", "แจ้งเตือน"], ["railSettings", "ตั้งค่า"], ["palette", "Command palette"]];
 const KEY_MODES = [["once", "กดครั้งเดียว"], ["double", "กด 2 ครั้ง"], ["hold", "กดค้าง"]];
 // Keys the app, the browser or typing already use.
 const KEY_RESERVED = new Set(["Escape", "Tab", "Enter", "Space", "Backspace", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "F5", "Alt+F4", "Ctrl+KeyK", "Ctrl+KeyZ", "Ctrl+KeyY", "Ctrl+Shift+KeyZ", "Ctrl+KeyS", "Ctrl+KeyC", "Ctrl+KeyV", "Ctrl+KeyD", "Ctrl+KeyW", "Ctrl+KeyR", "Ctrl+KeyT", "Ctrl+KeyN"]);

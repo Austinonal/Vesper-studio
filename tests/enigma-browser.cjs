@@ -14,7 +14,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
   // Moon math: 2000-01-21 04:40 UTC was a full moon; 2000-02-05 13:03 UTC a new moon.
   assert.deepEqual(await p.evaluate(()=>[Math.round(moonLight(moonAge(Date.UTC(2000,0,21,4,40)))*100),Math.round(moonLight(moonAge(Date.UTC(2000,1,5,13,3)))*100),moonName(moonAge(Date.UTC(2000,0,26)))[0]]),[100,0,"Waning Gibbous"]);
   const rail=await p.locator(".home-rail button").allInnerTexts();
-  assert.equal(rail.findIndex(t=>/Enigma/i.test(t)),rail.findIndex(t=>/Pantip/i.test(t))+1,"Enigma sits below Pantip");
+  assert.equal(rail.findIndex(t=>/Enigma/i.test(t)),rail.findIndex(t=>/Social/i.test(t))+1,"Enigma sits below Social");
   await p.click("#railEnigma");
   assert.ok(await p.locator("#enigmaPage").isVisible());assert.ok(!(await p.locator(".news-column").isVisible()),"full page, not a dialog");
   assert.equal(await p.locator(".enigma-tile").count(),3);

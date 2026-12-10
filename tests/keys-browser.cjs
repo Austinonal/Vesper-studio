@@ -18,7 +18,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
   await p.click(".key-record");await p.keyboard.press("Control+KeyK");assert.match(await note(),/ใช้กับงานอื่นอยู่แล้ว/);
   await p.keyboard.press("Escape");assert.ok(await p.locator("#dialog").evaluate(d=>d.open),"Esc while listening cancels, Settings stays open");
   assert.equal(await p.locator(".key-record").innerText(),"ตั้งปุ่ม");
-  await bind("Alt+KeyP","กดครั้งเดียว","Pantip");
+  await bind("Alt+KeyP","กดครั้งเดียว","Social (Pantip · Pinterest)");
   assert.deepEqual(await p.locator(".key-list li").first().locator("kbd").allInnerTexts(),["Alt","P"]);
   await bind("Alt+KeyP","กด 2 ครั้ง","Enigma");
   await bind("KeyJ","กดค้าง","หน้าแรก");
