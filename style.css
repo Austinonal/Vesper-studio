@@ -445,3 +445,4 @@ dialog:has(.inc),dialog:has(.inc-board){width:min(860px,96vw)}
 :root.crimson .enigma-bars i{border-top-color:#ffd6de;background:linear-gradient(#ff7a90,#c22745 55%,#5e0f20);box-shadow:0 -3px 12px -3px #ff4d6daa,inset 0 6px 8px -6px #ffffff70}
 :root.crimson .enigma-week li{border-bottom-color:#2b1a20}:root.crimson .enigma-week i{background:linear-gradient(90deg,#ff4d6d var(--fill),#2b1a20 var(--fill));box-shadow:0 0 10px -2px #ff4d6d66}
 :root.crimson :is(.plate,.platefoot,#projectPreview){background:#0d0e13}:root.crimson :is(.platefoot,#projectPreview){color:#b9b5bd}
+.enigma-moon-nav{display:flex;gap:8px;margin:0 0 10px}.enigma-moon-nav .command{width:auto;margin:0;min-height:40px}.enigma-moon-nav .command:active{transform:scale(.97)}
