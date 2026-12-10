@@ -68,7 +68,7 @@ async function traceScan(name) {
   Object.assign(traceState, {name, total: 0, done: 0, failed: 0, found: [], run, error: ""});
   traceDialog("username");
   try {
-    if (location.protocol === "file:") throw Error("การค้นชื่อผู้ใช้ต้องเปิดโปรแกรมผ่าน Start Vesper.cmd");
+    if (location.protocol === "file:") throw Error("การค้นชื่อผู้ใช้ต้องเปิดโปรแกรมผ่าน Start Trela.cmd");
     const response = await fetch("/api/trace/username", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({username: name}), signal: run.signal});
     if (!response.ok) throw Error(response.status === 400 ? "ชื่อนี้ใช้ค้นไม่ได้" : "เริ่มค้นหาไม่ได้ ลองใหม่อีกครั้ง");
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();

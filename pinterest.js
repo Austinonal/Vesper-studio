@@ -13,11 +13,11 @@ function paintPins() {
   };
   const note = el("p", "alert-hint");  // the footer status bar is hidden on this page
   note.id = "pinNote"; note.setAttribute("role", "status");
-  $("pinPane").replaceChildren(head, search, note, el("p", "alert-hint", "Pinterest ไม่ยอมให้แอปอื่นแสดงหน้าเว็บของมัน ผลค้นหาจึงเปิดในเบราว์เซอร์ ที่คุณล็อกอิน Pinterest ไว้ · เปิดซ้อน = หน้าต่าง Chrome เล็กแยก ไม่ใส่คำค้นจะเปิด feed ของคุณ · Vesper ไม่ได้ดึงหรือเก็บข้อมูลจาก Pinterest"));
+  $("pinPane").replaceChildren(head, search, note, el("p", "alert-hint", "Pinterest ไม่ยอมให้แอปอื่นแสดงหน้าเว็บของมัน ผลค้นหาจึงเปิดในเบราว์เซอร์ ที่คุณล็อกอิน Pinterest ไว้ · เปิดซ้อน = หน้าต่าง Chrome เล็กแยก ไม่ใส่คำค้นจะเปิด feed ของคุณ · Trela ไม่ได้ดึงหรือเก็บข้อมูลจาก Pinterest"));
 }
 
 // A small Chrome app window opened by the launcher; empty q opens your home feed.
 async function popPins(q) {
   const r = await fetch("/api/pin-window", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({q})}).catch(() => null);
-  $("pinNote").textContent = r?.ok ? "" : (r?.status === 501 ? "ไม่พบ Chrome ในเครื่อง · เปิดซ้อนใช้ได้กับ Chrome เท่านั้น" : "เปิดซ้อนได้เฉพาะ Vesper ที่เปิดผ่านตัวเปิดโปรแกรม");
+  $("pinNote").textContent = r?.ok ? "" : (r?.status === 501 ? "ไม่พบ Chrome ในเครื่อง · เปิดซ้อนใช้ได้กับ Chrome เท่านั้น" : "เปิดซ้อนได้เฉพาะ Trela ที่เปิดผ่านตัวเปิดโปรแกรม");
 }

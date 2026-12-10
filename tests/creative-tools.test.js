@@ -8,7 +8,7 @@ for (const file of ["vendor/creative-tools.js", "oss.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), env);
 }
 test("QR encoder preserves UTF-8 bytes, quiet-zone rendering uses a square matrix", () => {
-  const sample = "Vesper 🌀";
+  const sample = "Trela 🌀";
   const qr = env.qrModel(sample);
   assert.deepEqual(Buffer.from(qr.dataList[0].data, "latin1"), Buffer.from(sample));
   assert.equal(qr.getModuleCount(),21);

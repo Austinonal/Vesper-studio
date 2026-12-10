@@ -114,7 +114,7 @@ function parseChannel(xml) {
 }
 
 async function alertFetch(kind, body) {
-  if (location.protocol === "file:") throw Error("แจ้งเตือนต้องเปิดโปรแกรมผ่าน Start Vesper.cmd");
+  if (location.protocol === "file:") throw Error("แจ้งเตือนต้องเปิดโปรแกรมผ่าน Start Trela.cmd");
   const response = await fetch("/api/alerts/" + kind, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body), signal: AbortSignal.timeout(20000)}).catch(() => null);
   if (!response?.ok) throw Error(response?.status === 404 ? "ไม่พบช่องนี้บน YouTube" : response?.status === 400 ? "ลิงก์ไม่ถูกต้อง" : "ดึงข้อมูลไม่ได้ ลองใหม่ภายหลัง");
   return response.text();

@@ -98,7 +98,7 @@ async function refreshFeed(force=false){
   listNews(key);
   const kept=newsArchive().some(r=>r.key===key)||bundledNews[key];
   $("newsStatus").textContent=rows.length?"ดึงข่าวล่าสุด "+newsDate(now)+(missed.length?" · โหลดไม่ได้: "+missed.join(", "):"")
-    :kept?"โหลดข่าวใหม่ไม่ได้ · แสดงชุดที่เก็บไว้"+(at?" · "+newsDate(at):""):"โหลดพาดหัวไม่ได้ · เปิดเว็บไซต์ข่าวด้านล่าง หรือใช้ Start Vesper.cmd";
+    :kept?"โหลดข่าวใหม่ไม่ได้ · แสดงชุดที่เก็บไว้"+(at?" · "+newsDate(at):""):"โหลดพาดหัวไม่ได้ · เปิดเว็บไซต์ข่าวด้านล่าง หรือใช้ Start Trela.cmd";
 }
 // Archive: liked stories, and any kept day of a tab read from its first headline to its last.
 function newsArchiveDialog(view="liked",day){
@@ -111,7 +111,7 @@ function newsArchiveDialog(view="liked",day){
   }
   const rows=newsArchive().filter(r=>r.key===view),days=[...new Set(rows.map(r=>newsDay(r.date)))].sort().reverse();
   day=days.includes(day)?day:days[0];
-  if(!day)return dialog("คลังข่าว",tabs,el("p","empty","ยังไม่มีข่าว"+newsNames[view]+"ที่เก็บไว้ · Vesper เก็บพาดหัวทุกครั้งที่โหลดข่าว"));
+  if(!day)return dialog("คลังข่าว",tabs,el("p","empty","ยังไม่มีข่าว"+newsNames[view]+"ที่เก็บไว้ · Trela เก็บพาดหัวทุกครั้งที่โหลดข่าว"));
   const pick=el("select");
   for(const d of days){const o=el("option","",new Intl.DateTimeFormat("th-TH",{dateStyle:"full",timeZone:"UTC"}).format(new Date(d+"T00:00:00Z")));o.value=d;o.selected=d===day;pick.append(o);}
   pick.onchange=()=>newsArchiveDialog(view,pick.value);

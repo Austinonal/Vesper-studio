@@ -2,13 +2,13 @@
 const assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER});
+  const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER});
   try{
     const p=await browser.newPage(),opened=[],errors=[];p.on("pageerror",e=>errors.push(e.message));
     await p.route("http://localhost/**",route=>{
       const url=new URL(route.request().url());
       if(url.pathname==="/api/wiki"){
-        assert.equal(route.request().headers()["x-vesper"],"wiki");
+        assert.equal(route.request().headers()["x-trela"],"wiki");
         return route.fulfill({json:{title:"ดาวอังคาร ("+url.searchParams.get("lang")+")",extract:"ดาวอังคารเป็นดาวเคราะห์ลำดับที่สี่. มีสีแดง.",url:"https://th.wikipedia.org/wiki/x"}});
       }
       if(url.pathname==="/api/open"){opened.push(route.request().postDataJSON().url);return route.fulfill({json:{opened:true}});}

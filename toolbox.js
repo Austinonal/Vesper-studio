@@ -26,7 +26,7 @@ function textLab(){
   hint.setAttribute("role","status");dialog("Text & data",label("Operation",mode),label("Input",input),run,label("Result",out),hint,next,save);
 }
 function toolShelf(){
-  dialog("Studio tools",action("Vesper View · เปิดเว็บและดูวิดีโอ",vesperView),action("PDF reader · แปลและสรุปรายหน้า",pdfReader),action("Project copilot · สั่งงานโปรเจกต์",copilot),action("Image workshop · ปรับภาพ",mediaLab),action("Text & data · แปลงข้อความ",textLab),action("QR & comparison · สร้าง QR และเทียบข้อความ",ossLab));
+  dialog("Studio tools",action("Trela View · เปิดเว็บและดูวิดีโอ",vesperView),action("PDF reader · แปลและสรุปรายหน้า",pdfReader),action("Project copilot · สั่งงานโปรเจกต์",copilot),action("Image workshop · ปรับภาพ",mediaLab),action("Text & data · แปลงข้อความ",textLab),action("QR & comparison · สร้าง QR และเทียบข้อความ",ossLab));
 }
 $("toolShelf").onclick=toolShelf;
 
@@ -110,7 +110,7 @@ async function dashPlay(video,tracks,at,signal,fail){
 function vesperView(initial){
   const local=location.origin==="http://127.0.0.1:48731";
   const root=el("div","vv"),bar=el("form","vv-bar"),logo=el("button","vv-logo"),box=el("span","vv-search"),input=field("",2048),go=el("button","primary","ค้นหา");
-  logo.type="button";logo.append(el("b","","▶"),"หน้าแรก");logo.setAttribute("aria-label","หน้าแรก Vesper View");
+  logo.type="button";logo.append(el("b","","▶"),"หน้าแรก");logo.setAttribute("aria-label","หน้าแรก Trela View");
   input.type="search";input.placeholder="ค้นหา หรือวางลิงก์วิดีโอ/เว็บไซต์";input.setAttribute("aria-label",input.placeholder);
   box.append(input,go);bar.append(logo,box);
   const status=el("p","vv-status"),grid=el("div","vv-grid"),watch=el("div","vv-watch"),main=el("div","vv-main"),side=el("div","vv-side");
@@ -133,7 +133,7 @@ function vesperView(initial){
   function home(){request++;stop();watch.hidden=true;grid.hidden=false;}
   async function search(q){
     home();const token=request;grid.replaceChildren();
-    if(!local){status.textContent="เปิด Start Vesper.cmd ในโฟลเดอร์ที่แตก ZIP เพื่อค้นหาและเลือกคลิปใน Vesper View";return;}
+    if(!local){status.textContent="เปิด Start Trela.cmd ในโฟลเดอร์ที่แตก ZIP เพื่อค้นหาและเลือกคลิปใน Trela View";return;}
     status.textContent="กำลังค้นหาใน YouTube…";
     try{
       const found=await find(q);if(token!==request)return;
@@ -165,7 +165,7 @@ function vesperView(initial){
     outside.href="https://youtu.be/"+row.id;fillSide(row.id);screen.scrollIntoView?.({block:"nearest"});
     if(location.protocol==="file:"){
       const link=outside.cloneNode(true);link.textContent="เปิดคลิปบน YouTube ↗";screen.replaceChildren(link);
-      status.textContent="ไฟล์ HTML ที่เปิดตรงจากเครื่องไม่มีที่อยู่เว็บให้ YouTube ตรวจสอบ หากต้องการดูที่นี่ ให้เปิด Start Vesper.cmd";return;
+      status.textContent="ไฟล์ HTML ที่เปิดตรงจากเครื่องไม่มีที่อยู่เว็บให้ YouTube ตรวจสอบ หากต้องการดูที่นี่ ให้เปิด Start Trela.cmd";return;
     }
     if(!local){
       const frame=el("iframe");frame.title="เครื่องเล่น YouTube";frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");
@@ -174,7 +174,7 @@ function vesperView(initial){
     }
     status.textContent="กำลังเตรียมวิดีโอ…";
     let clip;
-    try{const r=await fetch("/api/clip/"+row.id,{headers:{"X-Vesper":"view"}});if(!r.ok)throw Error();clip=await r.json();}
+    try{const r=await fetch("/api/clip/"+row.id,{headers:{"X-Trela":"view"}});if(!r.ok)throw Error();clip=await r.json();}
     catch{
       if(token!==request)return;
       screen.replaceChildren(action("ลองโหลดคลิปอีกครั้ง",()=>play(row)));status.textContent="โหลดสตรีมไม่ได้ ลองอีกครั้งหรือเปิดคลิปบน YouTube";return;
@@ -205,7 +205,7 @@ function vesperView(initial){
     else site(target.url);
   };
   logo.onclick=()=>{home();status.textContent=rows.length?"":"ค้นหาคลิปหรือวางลิงก์";};
-  dialog("Vesper View",root);input.focus();
+  dialog("Trela View",root);input.focus();
   const first=typeof initial==="string"&&initial.trim(),last=localStorage.getItem("vesper-view-query");
   if(first){input.value=first;bar.requestSubmit();}
   else if(local&&last){input.value=last;search(last);}else status.textContent="ค้นหาคลิปหรือวางลิงก์";

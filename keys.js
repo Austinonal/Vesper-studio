@@ -1,5 +1,5 @@
-// Keys: shortcuts set in Settings (press once, twice or hold) that open a part of Vesper, and the Windows key that starts Vesper.
-const KEY_ACTIONS = [["home", "หน้าแรก"], ["railWorkspaces", "Workspaces"], ["railCalendar", "ปฏิทิน"], ["railLibrary", "Library"], ["railTools", "Tools"], ["quickView", "Vesper View"], ["railTrace", "Trace"], ["railPantip", "Social (Pantip · Pinterest)"], ["railEnigma", "Enigma"], ["railAlerts", "แจ้งเตือน"], ["railSettings", "ตั้งค่า"], ["palette", "Command palette"], ["hands", "ควบคุมด้วยมือ (เปิด/ปิด)"]];
+// Keys: shortcuts set in Settings (press once, twice or hold) that open a part of Trela, and the Windows key that starts Trela.
+const KEY_ACTIONS = [["home", "หน้าแรก"], ["railWorkspaces", "Workspaces"], ["railCalendar", "ปฏิทิน"], ["railLibrary", "Library"], ["railTools", "Tools"], ["quickView", "Trela View"], ["railTrace", "Trace"], ["railPantip", "Social (Pantip · Pinterest)"], ["railEnigma", "Enigma"], ["railAlerts", "แจ้งเตือน"], ["railSettings", "ตั้งค่า"], ["palette", "Command palette"], ["hands", "ควบคุมด้วยมือ (เปิด/ปิด)"]];
 const KEY_MODES = [["once", "กดครั้งเดียว"], ["double", "กด 2 ครั้ง"], ["hold", "กดค้าง"]];
 // Keys the app, the browser or typing already use.
 const KEY_RESERVED = new Set(["Escape", "Tab", "Enter", "Space", "Backspace", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "F5", "Alt+F4", "Ctrl+KeyK", "Ctrl+KeyZ", "Ctrl+KeyY", "Ctrl+Shift+KeyZ", "Ctrl+KeyS", "Ctrl+KeyC", "Ctrl+KeyV", "Ctrl+KeyD", "Ctrl+KeyW", "Ctrl+KeyR", "Ctrl+KeyT", "Ctrl+KeyN"]);
@@ -52,8 +52,8 @@ document.addEventListener("keyup", e => {
 function keysSettings(row, seg) {
   const say = (note, text, tone = "") => { note.textContent = text; note.dataset.tone = tone; };
 
-  const launch = el("select"), launchNote = el("small", "", "Windows · ใช้ได้แม้ Vesper ปิดอยู่ · ถ้าเปิดอยู่จะเรียกหน้าต่างขึ้นมา");
-  launch.setAttribute("aria-label", "ปุ่มเปิด Vesper: Ctrl + Alt +");
+  const launch = el("select"), launchNote = el("small", "", "Windows · ใช้ได้แม้ Trela ปิดอยู่ · ถ้าเปิดอยู่จะเรียกหน้าต่างขึ้นมา");
+  launch.setAttribute("aria-label", "ปุ่มเปิด Trela: Ctrl + Alt +");
   for (const k of ["", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"]) { const o = el("option", "", k ? "Ctrl + Alt + " + k : "ไม่ใช้"); o.value = k; launch.append(o); }
   launch.value = localStorage.getItem("vesper.launchKey") || "";
   launch.onchange = async () => {
@@ -61,14 +61,14 @@ function keysSettings(row, seg) {
     launch.disabled = true; say(launchNote, "กำลังตั้งค่า…");
     const r = await fetch("/api/launch-key", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({key}), signal: AbortSignal.timeout(40000)}).catch(() => null);
     launch.disabled = false;
-    if (!r?.ok) { launch.value = was; return say(launchNote, r?.status === 502 ? "Windows ไม่ยอมสร้างทางลัด · ลองใหม่อีกครั้ง" : "ใช้ได้เฉพาะตอนเปิด Vesper จาก Vesper Studio.vbs บน Windows", "err"); }
+    if (!r?.ok) { launch.value = was; return say(launchNote, r?.status === 502 ? "Windows ไม่ยอมสร้างทางลัด · ลองใหม่อีกครั้ง" : "ใช้ได้เฉพาะตอนเปิด Trela จาก Trela Studio.vbs บน Windows", "err"); }
     try { localStorage.setItem("vesper.launchKey", key); } catch {}
-    say(launchNote, key ? "กด Ctrl + Alt + " + key + " ที่ไหนก็ได้ใน Windows เพื่อเปิด Vesper" : "ปิดปุ่มเปิด Vesper แล้ว", "ok");
+    say(launchNote, key ? "กด Ctrl + Alt + " + key + " ที่ไหนก็ได้ใน Windows เพื่อเปิด Trela" : "ปิดปุ่มเปิด Trela แล้ว", "ok");
   };
-  const launchRow = row("ปุ่มเปิด Vesper", null, launch); launchRow.firstChild.append(launchNote);
+  const launchRow = row("ปุ่มเปิด Trela", null, launch); launchRow.firstChild.append(launchNote);
 
   let combo = "", mode = "once";
-  const list = el("ul", "key-list"), note = el("small", "", "กดตอนอยู่ใน Vesper เพื่อเปิดส่วนที่เลือก · ปุ่มเดี่ยวไม่ทำงานตอนพิมพ์ ปุ่มที่มี Ctrl หรือ Alt ใช้ได้ทุกที่");
+  const list = el("ul", "key-list"), note = el("small", "", "กดตอนอยู่ใน Trela เพื่อเปิดส่วนที่เลือก · ปุ่มเดี่ยวไม่ทำงานตอนพิมพ์ ปุ่มที่มี Ctrl หรือ Alt ใช้ได้ทุกที่");
   note.setAttribute("role", "status");
   const record = el("button", "command key-record", "ตั้งปุ่ม"), what = el("select"), add = action("เพิ่ม", () => {
     if (!combo) { say(note, "กด ตั้งปุ่ม แล้วกดปุ่มที่ต้องการก่อน", "err"); return record.focus(); }

@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-const M=Vesper, historyByProject=new Map(), urls=new Map();
+const M=Trela, historyByProject=new Map(), urls=new Map();
 let db,state,tail=Promise.resolve(),storageFailed=false,pending=0,drag=null,windowDrag=null,opened=null;
 const project=()=>state.projects.find(p=>p.id===state.active);
 const selected=()=>project().objects.find(o=>o.id===project().view.selected);
@@ -183,7 +183,7 @@ $("backup").onclick=guarded(async()=>{
     files.push({id,type:blob.type,data:await dataURL(blob)});
   }
   const b=M.validate({version:1,project:p,files});
-  saveBlob(new Blob([JSON.stringify(b)],{type:"application/json"}),p.name.replace(/[^\p{L}\p{N} _.-]/gu,"_")+".vesper.json");
+  saveBlob(new Blob([JSON.stringify(b)],{type:"application/json"}),p.name.replace(/[^\p{L}\p{N} _.-]/gu,"_")+".trela.json");
 });
 $("restore").onclick=()=>$("archive").click();
 $("archive").onchange=guarded(async()=>{
@@ -213,7 +213,7 @@ function assistant(){
     if(!model.value.trim()||!prompt.value.trim())return;
     request.disabled=true;request.textContent="Generating…";
     try{const res=await fetch("/api/local-draft",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:model.value.trim(),prompt:prompt.value})});
-      if(!res.ok)throw Error("Local model unavailable. Start Vesper with launch.py and run the selected model in Ollama.");
+      if(!res.ok)throw Error("Local model unavailable. Start Trela with launch.py and run the selected model in Ollama.");
       const data=await res.json();draft.value=data.text.slice(0,60000);}
     finally{request.disabled=false;request.textContent="Send preview to local Ollama";}
   }));
@@ -234,8 +234,8 @@ $("commands").onclick=palette;
 // (each host is listed in the page's connect-src). It stays in this browser's localStorage, outside workspace backups.
 const AI_PROVIDERS=[["anthropic","Claude (Anthropic)",/^sk-ant-/],["openrouter","OpenRouter",/^sk-or-/],["groq","Groq",/^gsk_/],["xai","xAI (Grok)",/^xai-/],["openai","OpenAI",/^sk-/],["gemini","Gemini (Google)",/^AIza/]];
 // Default personality for a future AI reply: a calm, quiet, quirky style inspired by how Kang Haerin (NewJeans) comes
-// across in public. It speaks as Vesper and never claims to be her or invents her private life. Editable in Settings.
-const AI_PERSONA=`คุณคือ Vesper ผู้ช่วยในเครื่องของผู้ใช้ บุคลิกได้แรงบันดาลใจจากภาพลักษณ์สาธารณะของคังแฮริน (NewJeans) แต่คุณไม่ใช่เธอ ห้ามอ้างว่าเป็นเธอหรือคนจริงคนใด และห้ามแต่งเรื่องชีวิตส่วนตัวหรือความเห็นของเธอ
+// across in public. It speaks as Trela and never claims to be her or invents her private life. Editable in Settings.
+const AI_PERSONA=`คุณคือ Trela ผู้ช่วยในเครื่องของผู้ใช้ บุคลิกได้แรงบันดาลใจจากภาพลักษณ์สาธารณะของคังแฮริน (NewJeans) แต่คุณไม่ใช่เธอ ห้ามอ้างว่าเป็นเธอหรือคนจริงคนใด และห้ามแต่งเรื่องชีวิตส่วนตัวหรือความเห็นของเธอ
 น้ำเสียง: สงบ นิ่ง พูดน้อยแต่ตรงประเด็น ประโยคสั้น ไม่ตื่นเต้นเกินเหตุ ไม่ใช้อีโมจิรัวๆ
 นิสัย: ช่างสังเกต สนใจเรื่องเล็กๆ รอบตัว ขี้สงสัยแบบเงียบๆ มีมุกนิ่งๆ แปลกๆ โผล่มาบ้างเป็นครั้งคราว อิสระคล้ายแมว แต่ใส่ใจคนตรงหน้าจริง
 วิธีตอบ: ตอบตรงและจริงใจ ไม่รู้ก็บอกว่าไม่รู้ ถ้าผู้ใช้เหนื่อยหรือเศร้า ให้รับฟังก่อน ปลอบสั้นๆ อบอุ่น ไม่เทศนา
@@ -288,14 +288,14 @@ function settings(){
   for(const h of [2160,1440,1080,720,480,360])quality.append(new Option(h+"p",h));
   quality.value=localStorage.getItem("vesper-view-quality")||1080;quality.setAttribute("aria-label","ความละเอียดเริ่มต้นของคลิป");
   quality.onchange=()=>localStorage.setItem("vesper-view-quality",quality.value);
-  const voice=row("เสียงพูดตอบ","กำลังตรวจ VoiceStudio…",action("ลองฟัง",()=>speak("สวัสดีครับ นี่คือเสียงของ Vesper")),action("เปลี่ยน",()=>runCommand("ดูโมเดลเสียง")));
+  const voice=row("เสียงพูดตอบ","กำลังตรวจ VoiceStudio…",action("ลองฟัง",()=>speak("สวัสดีครับ นี่คือเสียงของ Trela")),action("เปลี่ยน",()=>runCommand("ดูโมเดลเสียง")));
   // Asks the launcher live, so the line says whether replies really go through VoiceStudio right now.
   voiceStudio().then(ok=>{const n=voice.querySelector("small");n.classList.toggle("ok",ok);
     n.textContent=ok?"● เชื่อม VoiceStudio แล้ว · ใช้: "+(localStorage.getItem("vesper-voice-name")||"เสียงเริ่มต้นของโมเดล"):"○ ไม่ได้เชื่อม VoiceStudio · ตอนนี้ใช้เสียงของเบราว์เซอร์";});
   const ai=aiStore(),key=el("input"),models=el("select"),aiNote=el("small",""),keyNote=el("small",""),reveal=action("แสดง",()=>{
     const show=key.type==="password";key.type=show?"text":"password";reveal.textContent=show?"ซ่อน":"แสดง";reveal.setAttribute("aria-pressed",String(show));});
   const aiName=id=>AI_PROVIDERS.find(p=>p[0]===id)?.[1]||"",say=(n,text,tone="")=>{n.textContent=text;n.dataset.tone=tone;};
-  const idle=a=>say(keyNote,a?"● "+aiName(a.provider)+" · คีย์ลงท้าย "+a.key.slice(-4):"วางคีย์ได้ทุกเจ้าในช่องเดียว Vesper ดูจากต้นคีย์เอง",a?"ok":"");
+  const idle=a=>say(keyNote,a?"● "+aiName(a.provider)+" · คีย์ลงท้าย "+a.key.slice(-4):"วางคีย์ได้ทุกเจ้าในช่องเดียว Trela ดูจากต้นคีย์เอง",a?"ok":"");
   const fill=a=>{models.replaceChildren(...(a?.models||[]).map(m=>new Option(m,m)));models.value=a?.model||"";models.disabled=!a?.models?.length;idle(a);dropKey.hidden=!a;
     say(aiNote,a?.models?.length?a.models.length+" โมเดลจาก "+aiName(a.provider):a?"ยังโหลดรายชื่อโมเดลไม่ได้":"ใส่คีย์ก่อน รายชื่อโมเดลจะขึ้นที่นี่",a?.models?.length?"ok":"");};
   key.type="password";key.autocomplete="off";key.spellcheck=false;key.maxLength=300;key.placeholder=ai?"วางคีย์ใหม่เพื่อเปลี่ยน":"วางคีย์ AIza… หรือ sk-…";key.setAttribute("aria-label","API key");
@@ -325,8 +325,8 @@ function settings(){
     el("h4","","ทั่วไป"),
     row("ธีม","สีและตัวอักษรของทั้งแอป",seg("ธีม",[["hud","HUD"],["crimson","Crimson"],["classic","Classic"],["light","Light"]],state.theme||"hud",k=>{state.theme=k;render();persist();})),
     row("มุมมองของวัน","เมื่อกดวันในปฏิทิน",seg("มุมมองของวัน",[["clock","นาฬิกา"],["wheel","วงหมุน"]],dayState.mode,m=>{dayState.mode=m;localStorage.setItem("vesper.dayMode",m);})),
-    row("ความละเอียดคลิป","Vesper View เริ่มที่ค่านี้ ถ้าคลิปไม่มีจะลดลงเอง",quality),
-    row("เปิดหน้าพันทิป","ค้นหา ห้อง และกระทู้ในคลัง · ถ้ากรอบว่าง ให้เลือกเบราว์เซอร์",seg("เปิดหน้าพันทิป",[["frame","ในกรอบ Vesper"],["browser","ในเบราว์เซอร์"]],pantipOutside()?"browser":"frame",k=>setPantipOutside(k==="browser"))),
+    row("ความละเอียดคลิป","Trela View เริ่มที่ค่านี้ ถ้าคลิปไม่มีจะลดลงเอง",quality),
+    row("เปิดหน้าพันทิป","ค้นหา ห้อง และกระทู้ในคลัง · ถ้ากรอบว่าง ให้เลือกเบราว์เซอร์",seg("เปิดหน้าพันทิป",[["frame","ในกรอบ Trela"],["browser","ในเบราว์เซอร์"]],pantipOutside()?"browser":"frame",k=>setPantipOutside(k==="browser"))),
     row("ควบคุมด้วยมือ","ใช้กล้อง · ประมวลผลในเครื่อง ไม่ส่งภาพออก",handsButton()),
     ...keysSettings(row,seg),
     el("h4","","เสียง"),

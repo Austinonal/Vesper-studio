@@ -1,5 +1,5 @@
 "use strict";
-const Vesper = (() => {
+const Trela = (() => {
   const id = () => crypto.randomUUID();
   const MAX_FILE = 6 * 1024 * 1024;
   const MAX_TOTAL = 18 * 1024 * 1024;
@@ -75,4 +75,4 @@ const Vesper = (() => {
   }
   return {id,object,workspace,seed,validate,digest,MAX_FILE,MAX_TOTAL,MAX_INK,MAX_INK_POINTS};
 })();
-if(typeof module!=="undefined") module.exports=Vesper;
+if(typeof module!=="undefined") module.exports=Trela;

@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER});
+ const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER});
  try{
   const p=await browser.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));
   await p.route("http://localhost/**",r=>new URL(r.request().url()).pathname.startsWith("/api/")?r.fulfill({status:404}):r.fulfill({path:process.argv[2],contentType:"text/html"}));

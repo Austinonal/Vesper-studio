@@ -1,4 +1,4 @@
-# Vesper Studio · how Claude works here
+# Trela Studio · how Claude works here
 
 Always work in Ponytail mode (full level), without being asked. The rules below are the ponytail skill (MIT), kept here so they load once per session instead of with every message.
 

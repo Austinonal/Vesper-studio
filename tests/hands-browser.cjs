@@ -4,7 +4,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const vendor=path.join(__dirname,"..","vendor","mediapipe");
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER,args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
+ const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER,args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
  try{
   const open=async withModel=>{
    const c=await browser.newContext({permissions:["camera"],viewport:{width:1280,height:800}}),p=await c.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));

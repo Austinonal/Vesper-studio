@@ -7,7 +7,7 @@ const gd=(type,id,level,lat,lon,ago,country,proto="https")=>`<item><title>${leve
 const gdacs=`<?xml version="1.0"?><rss xmlns:gdacs="http://www.gdacs.org" xmlns:geo="http://www.w3.org/2003/01/geo/wgs84_pos#"><channel>${[
   gd("TC","9","Red",-20,60,25,"Mauritius"),gd("FL","7","Green",16,103,8,"Thailand","http"),gd("VO","5","Green",-8,112,40,"Indonesia"),gd("EQ","3","Orange",14,100,30,"Thailand")].join("")}</channel></rss>`;
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER});
+ const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER});
  try{
   const p=await browser.newPage({viewport:{width:1280,height:860}}),errors=[],opened=[];p.on("pageerror",e=>errors.push(e.message));
   await p.route(/^https:/,r=>r.abort());

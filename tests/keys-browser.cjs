@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER});
+ const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER});
  try{
   const p=await browser.newPage(),errors=[],launch=[];let windows=false;p.on("pageerror",e=>errors.push(e.message));
   await p.route("http://localhost/**",r=>{const u=new URL(r.request().url());
@@ -24,10 +24,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
   await bind("KeyJ","กดค้าง","หน้าแรก");
   assert.equal(await p.locator(".key-list li").count(),3);
   // Launch key: refused outside the Windows launcher, kept when it works.
-  await p.locator("select[aria-label^='ปุ่มเปิด Vesper']").selectOption("V");
-  await p.waitForFunction(()=>/Windows/.test(document.querySelector("select[aria-label^='ปุ่มเปิด Vesper']").closest(".set-row").innerText)&&!document.querySelector("select[aria-label^='ปุ่มเปิด Vesper']").disabled);
-  assert.equal(await p.locator("select[aria-label^='ปุ่มเปิด Vesper']").inputValue(),"","reverts when the launcher cannot set it");
-  windows=true;await p.locator("select[aria-label^='ปุ่มเปิด Vesper']").selectOption("V");
+  await p.locator("select[aria-label^='ปุ่มเปิด Trela']").selectOption("V");
+  await p.waitForFunction(()=>/Windows/.test(document.querySelector("select[aria-label^='ปุ่มเปิด Trela']").closest(".set-row").innerText)&&!document.querySelector("select[aria-label^='ปุ่มเปิด Trela']").disabled);
+  assert.equal(await p.locator("select[aria-label^='ปุ่มเปิด Trela']").inputValue(),"","reverts when the launcher cannot set it");
+  windows=true;await p.locator("select[aria-label^='ปุ่มเปิด Trela']").selectOption("V");
   await p.locator(".set-row",{hasText:"กด Ctrl + Alt + V ที่ไหนก็ได้"}).waitFor();assert.deepEqual(launch,["V","V"]);
   await p.keyboard.press("Escape");
 
@@ -44,7 +44,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
   await p.keyboard.press("Alt+KeyP");await p.waitForTimeout(500);assert.ok(await p.locator("#pantipPage").isVisible(),"Alt keys work from a text box");
 
   await p.reload();await open();
-  assert.equal(await p.locator(".key-list li").count(),3);assert.equal(await p.locator("select[aria-label^='ปุ่มเปิด Vesper']").inputValue(),"V");
+  assert.equal(await p.locator(".key-list li").count(),3);assert.equal(await p.locator("select[aria-label^='ปุ่มเปิด Trela']").inputValue(),"V");
   await p.getByRole("button",{name:"ลบ J กดค้าง"}).click();assert.equal(await p.locator(".key-list li").count(),2);
   assert.deepEqual(errors,[]);
   console.log("PASS keys: record, reserved, Esc, once/twice/hold, typing, launch key, persistence, delete");

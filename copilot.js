@@ -88,7 +88,7 @@ function copilot(query) {
 }
 
 // Sites the open command knows by name: [label, home page, search prefix]. They open in the default browser;
-// YouTube stays with the play intent, which opens Vesper View like the home prompt does.
+// YouTube stays with the play intent, which opens Trela View like the home prompt does.
 const SITES = {
   google: ["Google", "https://www.google.com/", "https://www.google.com/search?q="],
   gmail: ["Gmail", "https://mail.google.com/", "https://mail.google.com/mail/u/0/#search/"],
@@ -204,8 +204,8 @@ function routeCommand(text) {
 
 // Small talk: whole short sentences only (optional lead-in and polite endings), so real commands never land here.
 // Checked in order; the reply in talkReply reads the user's own calendar, mood and news.
-const TALK_LEAD = "(?:(?:hey\\s+)?vesper|เวสเปอร์|วันนี้|ตอนนี้|ผม|ฉัน|เรา|คุณ|เธอ|นาย)";
-const TALK_END = "(?:\\s*(?:ครับ|คับ|ค่ะ|คะ|นะ|จ้า|จ๊ะ|จัง|เลย|หน่อย|มั้ย|ไหม|บ้าง|ล่ะ|vesper|เวสเปอร์|[?!？.]))*";
+const TALK_LEAD = "(?:(?:hey\\s+)?(?:trela|vesper)|เทรล่า|เทรลา|เวสเปอร์|วันนี้|ตอนนี้|ผม|ฉัน|เรา|คุณ|เธอ|นาย)";
+const TALK_END = "(?:\\s*(?:ครับ|คับ|ค่ะ|คะ|นะ|จ้า|จ๊ะ|จัง|เลย|หน่อย|มั้ย|ไหม|บ้าง|ล่ะ|trela|vesper|เทรล่า|เทรลา|เวสเปอร์|[?!？.]))*";
 const TALK = [
   ["greet", "สวัสดี|หวัดดี|ดีจ้า|ดีครับ|ดีค่ะ|hello|hi|hey|good\\s+(?:morning|afternoon|evening)"],
   ["mood", "(?:อารมณ์|รู้สึก)\\s*(?:ก็)?\\s*(ดีมาก|ดี|เฉย\\s?ๆ|เฉยๆ|แย่มาก|แย่)"],
@@ -249,7 +249,7 @@ function talkIntent(step) {
 }
 
 const pickOne = list => list[Math.floor(Math.random() * list.length)];
-// Today's not-done Vesper tasks plus Google Calendar events, soonest first; next is the first still ahead.
+// Today's not-done Trela tasks plus Google Calendar events, soonest first; next is the first still ahead.
 const tomorrowKey = () => { const d = new Date(); d.setDate(d.getDate() + 1); return E.dkey(d); };
 function todayPlan(day = localDay()) {
   const now = new Date(), min = day === localDay() ? now.getHours() * 60 + now.getMinutes() : -1;
@@ -286,7 +286,7 @@ function talkReply(key) {
     case "thanks": return pickOne(["ยินดีครับ", "ด้วยความยินดีครับ", "ได้เสมอครับ"]);
     case "praise": return pickOne(["ขอบคุณครับ", "ดีใจที่ช่วยได้ครับ", "เขินเลยครับ"]);
     case "help": return "ลองพูดว่า วันนี้มีอะไรบ้าง, มีข่าวอะไรบ้าง, จัดตาราง อ่านหนังสือ 30 นาที, หาข้อมูล ดาวอังคาร, จดโน้ต ไอเดีย, เปิดเพลง lofi หรือ รู้สึกดี ก็ได้ครับ คุยเล่นก็ได้ เช่น พรุ่งนี้มีอะไร, เบื่อจัง, กินอะไรดี, เล่ามุก, หัวหรือก้อย";
-    case "who": return "ผมชื่อ Vesper ครับ ผู้ช่วยที่ทำงานอยู่ในเครื่องนี้ ดูตาราง ข่าว อารมณ์ และสั่งงานในแอปให้ได้ครับ";
+    case "who": return "ผมชื่อ Trela ครับ ผู้ช่วยที่ทำงานอยู่ในเครื่องนี้ ดูตาราง ข่าว อารมณ์ และสั่งงานในแอปให้ได้ครับ";
     case "bored": {
       const today = localDay(), on = outings.filter(o => /ช่วงจัดงาน|ตลอดปี/.test(outingStatus(o, today))), o = on.length && pickOne(on);
       return pickOne(["เบื่อเหรอครับ", "งั้นหาอะไรทำกัน"]) + " " + (o ? "ลองไป " + o.title + " ที่ " + o.venue + " ไหมครับ" : "") + " หรือพูดว่า เปิดเพลง lofi ก็ได้ครับ";
@@ -358,9 +358,9 @@ async function runCommand(input) {
       const topic = entity || carry?.title || "";
       if (intent === "wiki") {
         if (!topic) throw Error("ระบุหัวข้อ เช่น หาข้อมูล ดาวอังคาร");
-        if (location.protocol === "file:") throw Error("หาข้อมูลจาก Wikipedia ต้องเปิดโปรแกรมผ่าน Start Vesper.cmd");
+        if (location.protocol === "file:") throw Error("หาข้อมูลจาก Wikipedia ต้องเปิดโปรแกรมผ่าน Start Trela.cmd");
         const lang = /[฀-๿]/u.test(topic) ? "th" : "en";
-        const response = await fetch("/api/wiki?" + new URLSearchParams({q: topic, lang}), {headers: {"X-Vesper": "wiki"}, signal: AbortSignal.timeout(12000)});
+        const response = await fetch("/api/wiki?" + new URLSearchParams({q: topic, lang}), {headers: {"X-Trela": "wiki"}, signal: AbortSignal.timeout(12000)});
         if (!response.ok) throw Error(response.status === 404 ? "ไม่พบบทความเรื่อง " + topic : "ดึงข้อมูลจาก Wikipedia ไม่ได้ ลองใหม่อีกครั้ง");
         const page = await response.json();
         carry = {title: page.title, text: page.extract, url: page.url};
@@ -394,7 +394,7 @@ async function runCommand(input) {
         reply = scheduleToday(topic);
       } else if (intent === "play") {
         vesperView(topic);
-        return topic ? "เปิดคลิป " + topic : "เปิด Vesper View";
+        return topic ? "เปิดคลิป " + topic : "เปิด Trela View";
       } else if (intent === "site") {
         const site = siteLink(entity, carry?.title);
         await openLink(site.url);
@@ -480,7 +480,7 @@ function pickVoice({voices, tts, asr}) {
   dialog("เสียงและโมเดล",
     el("h4", "", "เสียงพูดตอบ · ใช้อยู่: " + (localStorage.getItem("vesper-voice-name") || "เสียงเริ่มต้นของโมเดล")), choose(null), ...voices.map(choose),
     ...models("โมเดลพูด (TTS)", tts), ...models("โมเดลถอดเสียง (ASR)", asr),
-    el("p", "", "สลับโมเดลได้ที่หน้า \"โมเดล\" ใน VoiceStudio · Vesper ใช้โมเดลที่ใช้งานอยู่เสมอ"));
+    el("p", "", "สลับโมเดลได้ที่หน้า \"โมเดล\" ใน VoiceStudio · Trela ใช้โมเดลที่ใช้งานอยู่เสมอ"));
 }
 
 // Speech: VoiceStudio on this machine when the launcher reaches it, otherwise the browser's Web Speech API.
@@ -495,7 +495,7 @@ function voiceLine(text, hold) {
   if (hold) voiceTimer = setTimeout(() => { line.hidden = true; }, hold);
 }
 async function voiceStudio() {
-  // Remember only success: VoiceStudio opened after Vesper is picked up on the next voice action.
+  // Remember only success: VoiceStudio opened after Trela is picked up on the next voice action.
   if (voiceStudioReady !== true) voiceStudioReady = location.protocol !== "file:" && await fetch("/api/voice").then(r => r.json()).then(j => j.voicestudio === true).catch(() => false);
   return voiceStudioReady;
 }
@@ -557,7 +557,7 @@ async function voiceCommand(button) {
     let heard = "";
     recognition.lang = "th-TH";  // Thai recognition still picks up common English words
     recognition.onresult = e => { heard = e.results[0][0].transcript; };
-    recognition.onerror = e => { if (e.error === "not-allowed") notice("คำสั่งเสียง", "อนุญาตให้ Vesper ใช้ไมโครโฟนก่อน แล้วกดปุ่มอีกครั้ง"); };
+    recognition.onerror = e => { if (e.error === "not-allowed") notice("คำสั่งเสียง", "อนุญาตให้ Trela ใช้ไมโครโฟนก่อน แล้วกดปุ่มอีกครั้ง"); };
     recognition.onend = () => finish(heard);
     recognition.start();
     stopListening = () => recognition.stop();
@@ -565,7 +565,7 @@ async function voiceCommand(button) {
     stopListening = null;
     on(false);
     voiceLine("");
-    notice("คำสั่งเสียง", error.name === "NotAllowedError" ? "อนุญาตให้ Vesper ใช้ไมโครโฟนก่อน แล้วกดปุ่มอีกครั้ง" : error.message);
+    notice("คำสั่งเสียง", error.name === "NotAllowedError" ? "อนุญาตให้ Trela ใช้ไมโครโฟนก่อน แล้วกดปุ่มอีกครั้ง" : error.message);
   }
 }
 

@@ -5,7 +5,7 @@ const fs=require("node:fs/promises");
 const path=require("node:path");
 const root=path.join(__dirname,"..");
 async function main(){
-  const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER||undefined});
+  const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER||undefined});
   const errors=[];
   try{
     async function fresh(width=1300,height=800){
@@ -18,7 +18,7 @@ async function main(){
       p.on("pageerror",e=>errors.push(e.message));await p.goto("http://localhost/");await p.click("#resumeProject");
       await p.locator(".study").waitFor();return p;
     }
-    const p=await fresh();if(process.env.VESPER_SCREENSHOT)await p.screenshot({path:process.env.VESPER_SCREENSHOT});
+    const p=await fresh();if(process.env.TRELA_SCREENSHOT)await p.screenshot({path:process.env.TRELA_SCREENSHOT});
     const note=p.locator(".card.note").first();
     await note.click();assert.ok(await p.locator("#editor").isHidden());
     await note.click({button:"right"});

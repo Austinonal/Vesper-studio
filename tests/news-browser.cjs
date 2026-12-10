@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const now=new Date(),hourAgo=new Date(now-60e3),yesterday=new Date(now-86400e3);
 const rss=items=>"<rss><channel>"+items.map(([title,link,date])=>"<item><title>"+title+"</title><link>"+link+"</link><pubDate>"+date.toUTCString()+"</pubDate></item>").join("")+"</channel></rss>";
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER});
+ const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER});
  try{
   const p=await browser.newPage();let offline=false;
   const feeds={

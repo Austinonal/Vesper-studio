@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const added=[];
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER,args:["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--autoplay-policy=no-user-gesture-required"]});
+  const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER,args:["--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream","--autoplay-policy=no-user-gesture-required"]});
   try{
     async function page(studio,heard){
       added.length=0;const context=await browser.newContext({permissions:["microphone"]}),p=await context.newPage(),spoken=[],errors=[];

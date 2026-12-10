@@ -24,5 +24,5 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python package_release.py $env:RUNNER_TEMP $runtime
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $zip = Join-Path $env:RUNNER_TEMP "Vesper-Studio-v$version-Windows-x64.zip"
-          gh release create "v$version" $zip --target $env:GITHUB_SHA --title "Vesper Studio v$version" --notes "Extract the Windows ZIP and open Vesper Studio.vbs."
+          $zip = Join-Path $env:RUNNER_TEMP "Trela-Studio-v$version-Windows-x64.zip"
+          gh release create "v$version" $zip --target $env:GITHUB_SHA --title "Trela Studio v$version" --notes "Extract the Windows ZIP and open Trela Studio.vbs."
