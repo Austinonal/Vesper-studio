@@ -1,5 +1,5 @@
-// Pantip: a full page on Home to search Pantip (opens pantip.com) and keep topics you want to read again.
-// Nothing is fetched from Pantip; the topic list is only what you saved, kept in this browser.
+// Pantip: a full page on Home that shows pantip.com in a frame (search, rooms, saved topics) and keeps topics you want to read again.
+// Vesper fetches nothing from Pantip: the frame loads pantip.com straight in this browser; the topic list is only what you saved.
 const PANTIP_ROOMS = [["chalermthai", "เฉลิมไทย"], ["rajdumnern", "ราชดำเนิน"], ["blueplanet", "บลูแพลนเน็ต"], ["food", "ก้นครัว"], ["siam", "สยามสแควร์"], ["mbk", "มาบุญครอง"], ["sinthorn", "สินธร"], ["klaibann", "ไกลบ้าน"]];
 const pantipState = {view: "all"};
 
@@ -9,14 +9,32 @@ function pantipSaved() {
 function storePantip(list) {
   try { localStorage.setItem("vesper.pantip.saved", JSON.stringify(list)); return true; } catch { message("บันทึกไม่ได้ · พื้นที่ในเบราว์เซอร์เต็ม"); return false; }
 }
-const pantipOpen = url => openLink(url).catch(e => message(e.message));
+const pantipOpen = url => {
+  const view = $("pantipView"), frame = view.querySelector("iframe");
+  view.hidden = false; frame.src = url;
+  view.scrollIntoView?.({block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+};
 const roomName = slug => PANTIP_ROOMS.find(([s]) => s === slug)?.[1] || "";
 
 function pantipPage() {
   document.body.classList.add("at-pantip");
   $("railPantip").setAttribute("aria-current", "page");
   let page = $("pantipPage");
-  if (!page) { page = el("section", "pantip"); page.id = "pantipPage"; page.setAttribute("aria-labelledby", "pantipTitle"); $("homePage").append(page); }
+  if (!page) {
+    page = el("section", "pantip"); page.id = "pantipPage"; page.setAttribute("aria-labelledby", "pantipTitle");
+    // The frame lives outside the repainted parts so liking or saving a topic does not reload Pantip.
+    const view = el("div", "pantip-view"), bar = el("div", "pantip-view-bar"), outside = el("button", "command", "เปิดในเบราว์เซอร์ ↗"), shut = el("button", "command", "ปิดกรอบ"), frame = el("iframe");
+    view.id = "pantipView"; view.hidden = true;
+    frame.title = "พันทิป"; frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox");
+    // shortcut: opens the page Vesper loaded, not where you clicked inside the frame (cross-origin frames hide their URL); fine until Pantip offers a way to read it.
+    outside.onclick = () => openLink(frame.src).catch(e => message(e.message));
+    shut.onclick = () => { view.hidden = true; frame.removeAttribute("src"); };
+    bar.append(el("small", "", "หน้าพันทิปเปิดตรงในกรอบนี้ · ถ้าไม่ขึ้นให้เปิดในเบราว์เซอร์"), outside, shut);
+    view.append(bar, frame);
+    page.append(el("div"), view, el("div"));
+    $("homePage").append(page);
+  }
   page.hidden = false;
   paintPantip();
   $("pantipQuery").focus();
@@ -43,7 +61,7 @@ function paintPantip() {
   };
   const rooms = el("div", "chips");
   rooms.setAttribute("role", "group"); rooms.setAttribute("aria-label", "ห้องในพันทิป");
-  rooms.append(...PANTIP_ROOMS.map(([slug, name]) => action(name, () => pantipOpen("https://pantip.com/forum/" + slug))), action("หน้าแรกพันทิป ↗", () => pantipOpen("https://pantip.com/")));
+  rooms.append(...PANTIP_ROOMS.map(([slug, name]) => action(name, () => pantipOpen("https://pantip.com/forum/" + slug))), action("หน้าแรกพันทิป", () => pantipOpen("https://pantip.com/")));
 
   const link = field("", 300), name = field("", 160), room = el("select"), keep = el("button", "command", "เก็บกระทู้"), add = el("form", "pantip-add"), note = el("p", "alert-note");
   link.id = "pantipLink"; link.type = "url"; link.placeholder = "https://pantip.com/topic/43000000";
@@ -84,9 +102,9 @@ function paintPantip() {
   const empty = el("p", "empty", saved.length ? "ยังไม่มีกระทู้ในหมวดนี้" : "ยังไม่มีกระทู้ที่เก็บไว้ · ค้นในพันทิป เจอกระทู้ที่ชอบแล้วคัดลอกลิงก์มาวางด้านบน");
   note.id = "pantipNote";
 
-  page.replaceChildren(head, search, rooms,
-    el("h2", "", "คลังกระทู้"), add, note, tabs, shown.length ? list : empty,
-    el("p", "alert-hint", "Vesper ไม่ได้ดึงข้อมูลจากพันทิป ผลค้นหาและกระทู้เปิดในเบราว์เซอร์ · คลังเก็บไว้ในเครื่องนี้เท่านั้น"));
+  page.firstChild.replaceChildren(head, search, rooms);
+  page.lastChild.replaceChildren(el("h2", "", "คลังกระทู้"), add, note, tabs, shown.length ? list : empty,
+    el("p", "alert-hint", "Vesper ไม่ได้ดึงหรือเก็บข้อมูลจากพันทิป กรอบด้านบนโหลด pantip.com ตรงจากเบราว์เซอร์นี้ · คลังเก็บไว้ในเครื่องนี้เท่านั้น"));
 }
 
 $("railPantip").onclick = pantipPage;
