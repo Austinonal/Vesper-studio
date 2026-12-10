@@ -406,7 +406,7 @@ async function runCommand(input) {
         return "เปิดข่าว" + newsNames[tab[1]];
       } else if (intent === "pantip") {
         openHome();
-        pantipPage();
+        pantipPage("pantip");
         if (!topic) return "เปิดหน้า Pantip";
         await openLink("https://pantip.com/search?q=" + encodeURIComponent(topic));
         return "ค้นพันทิปเรื่อง " + topic;

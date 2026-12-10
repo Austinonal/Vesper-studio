@@ -1,7 +1,8 @@
-// Pantip: a full page on Home that shows pantip.com in a frame (search, rooms, saved topics) and keeps topics you want to read again.
+// Social: a full page on Home with two tabs. Pantip shows pantip.com in a frame (search, rooms, saved topics) and keeps topics
+// you want to read again; Pinterest lives in pinterest.js.
 // Vesper fetches nothing from Pantip: the frame loads pantip.com straight in this browser; the topic list is only what you saved.
 const PANTIP_ROOMS = [["chalermthai", "เฉลิมไทย"], ["rajdumnern", "ราชดำเนิน"], ["blueplanet", "บลูแพลนเน็ต"], ["food", "ก้นครัว"], ["siam", "สยามสแควร์"], ["mbk", "มาบุญครอง"], ["sinthorn", "สินธร"], ["klaibann", "ไกลบ้าน"]];
-const pantipState = {view: "all"};
+const pantipState = {view: "all", site: localStorage.getItem("vesper.social.tab") === "pinterest" ? "pinterest" : "pantip"};
 
 function pantipSaved() {
   try { return (JSON.parse(localStorage.getItem("vesper.pantip.saved")) || []).filter(t => /^\d{5,10}$/.test(t?.id) && typeof t.title === "string"); } catch { return []; }
@@ -22,13 +23,19 @@ const pantipOpen = url => {
 };
 const roomName = slug => PANTIP_ROOMS.find(([s]) => s === slug)?.[1] || "";
 
-function pantipPage() {
+function pantipPage(site) {
   if (typeof closeEnigma === "function") closeEnigma();  // pantip.js loads before enigma.js
   document.body.classList.add("at-pantip");
   $("railPantip").setAttribute("aria-current", "page");
+  if (site === "pantip" || site === "pinterest") pantipState.site = site;
   let page = $("pantipPage");
   if (!page) {
-    page = el("section", "pantip"); page.id = "pantipPage"; page.setAttribute("aria-labelledby", "pantipTitle");
+    page = el("section", "pantip"); page.id = "pantipPage"; page.setAttribute("aria-label", "Social");
+    const pane = el("div"), pins = el("div", "pin-pane"), tabs = segTabs("Social", [["pantip", "Pantip"], ["pinterest", "Pinterest"]], pantipState.site, s => {
+      pantipState.site = s; try { localStorage.setItem("vesper.social.tab", s); } catch {}
+      pantipPage();
+    });
+    tabs.classList.add("social-tabs"); pane.id = "pantipPane"; pins.id = "pinPane";
     // The frame lives outside the repainted parts so liking or saving a topic does not reload Pantip.
     const view = el("div", "pantip-view"), bar = el("div", "pantip-view-bar"), outside = el("button", "command", "เปิดในเบราว์เซอร์ ↗"), shut = el("button", "command", "ปิดกรอบ"), frame = el("iframe");
     view.id = "pantipView"; view.hidden = true;
@@ -39,12 +46,15 @@ function pantipPage() {
     shut.onclick = () => { view.hidden = true; frame.removeAttribute("src"); };
     bar.append(el("small", "", "กรอบว่าง? ตั้งค่า → เปิดหน้าพันทิป → ในเบราว์เซอร์"), outside, shut);
     view.append(bar, frame);
-    page.append(el("div"), view, el("div"));
+    pane.append(el("div"), view, el("div"));
+    page.append(tabs, pane, pins);
     $("homePage").append(page);
   }
   page.hidden = false;
-  paintPantip();
-  $("pantipQuery").focus();
+  for (const b of page.querySelector(".social-tabs").children) b.setAttribute("aria-pressed", String(b.textContent.toLowerCase() === pantipState.site));
+  const pin = pantipState.site === "pinterest";
+  $("pantipPane").hidden = pin; $("pinPane").hidden = !pin;
+  if (pin) { paintPins(); $("pinQuery").focus(); } else { paintPantip(); $("pantipQuery").focus(); }
 }
 function closePantip() {
   document.body.classList.remove("at-pantip");
@@ -53,7 +63,7 @@ function closePantip() {
 }
 
 function paintPantip() {
-  const page = $("pantipPage"), head = el("div", "pantip-head"), title = el("h1", "", "Pantip");
+  const page = $("pantipPane"), head = el("div", "pantip-head"), title = el("h1", "", "Pantip");
   title.id = "pantipTitle";
   head.append(el("small", "", "PANTIP · ค้นกระทู้และเก็บไว้อ่าน"), title);
 

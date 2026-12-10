@@ -23,7 +23,7 @@ PUBLIC = {"index.html", "style.css", "app.js", "model.js", "vendor/creative-tool
 PORT = 48731
 for _ext, _kind in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".html", "text/html")):
     mimetypes.add_type(_kind, _ext)  # the Windows registry can map these to text/plain, which nosniff then blocks
-PUBLIC.update({"outings.js", "alerts.js", "trace.js", "pantip.js", "enigma.js", "keys.js", "starter-python.js", "mood.js", "vendor/exifr.js", "ink.js", "vendor/perfect-freehand.js"})
+PUBLIC.update({"outings.js", "alerts.js", "trace.js", "pantip.js", "pinterest.js", "enigma.js", "keys.js", "starter-python.js", "mood.js", "vendor/exifr.js", "ink.js", "vendor/perfect-freehand.js"})
 
 
 def video_results(query):
@@ -384,6 +384,9 @@ class Studio(BaseHTTPRequestHandler):
         if self.path == "/api/launch-key":
             self.launch_key()
             return
+        if self.path == "/api/pin-window":
+            self.pin_window()
+            return
         if self.path != "/api/local-draft":
             self.send_error(404)
             return
@@ -465,6 +468,29 @@ class Studio(BaseHTTPRequestHandler):
             self.send_error(502, "Shortcut not saved")
             return
         self.send_bytes(200, json.dumps({"key": key}).encode(), "application/json")
+
+    def pin_window(self):
+        """A small Chrome app window on Pinterest: search results for q, or your home feed when q is empty."""
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 1024 or self.headers.get_content_type() != "application/json":
+                raise ValueError()
+            q = json.loads(self.rfile.read(size))["q"]
+            if not isinstance(q, str) or len(q) > 200:
+                raise ValueError()
+        except (KeyError, TypeError, ValueError):
+            self.send_error(400)
+            return
+        q = q.strip()
+        url = "https://www.pinterest.com/search/pins/?q=" + quote(q, safe="") if q else "https://www.pinterest.com/"
+        for root in ("ProgramFiles", "ProgramFiles(x86)", "LocalAppData"):
+            exe = Path(os.environ.get(root) or "/nonexistent") / "Google/Chrome/Application/chrome.exe"
+            if exe.is_file():
+                # Chrome's own default profile, so the window shares your Pinterest login in Chrome.
+                subprocess.Popen([str(exe), "--app=" + url, "--window-size=480,820"])
+                self.send_bytes(200, b'{"opened":true}', "application/json")
+                return
+        self.send_error(501, "Chrome not found")
 
     def trace(self):
         """Stream one JSON line per site as each check finishes, so the page shows progress live."""

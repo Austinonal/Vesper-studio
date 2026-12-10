@@ -1,4 +1,5 @@
 import io
+import tempfile
 import json
 from pathlib import Path
 import sys
@@ -278,6 +279,22 @@ class LauncherTest(unittest.TestCase):
             unlink.assert_called_once_with(missing_ok=True)
             run.assert_not_called()
         self.assertIn(b"403", self.request("POST", "/api/launch-key", origin="https://evil.example", data={"key": "V"}).splitlines()[0])
+
+    def test_pin_window_opens_chrome_only(self):
+        origin = "http://127.0.0.1:48731"
+        for bad in ({"q": 5}, {"q": "x" * 201}, {}):
+            self.assertIn(b"400", self.request("POST", "/api/pin-window", origin=origin, data=bad).splitlines()[0])
+        with tempfile.TemporaryDirectory() as home, patch.dict(launch.os.environ, {"LocalAppData": home, "ProgramFiles": "", "ProgramFiles(x86)": ""}), \
+                patch.object(launch.subprocess, "Popen") as popen:
+            self.assertIn(b"501", self.request("POST", "/api/pin-window", origin=origin, data={"q": ""}).splitlines()[0])
+            chrome = Path(home, "Google/Chrome/Application/chrome.exe")
+            chrome.parent.mkdir(parents=True)
+            chrome.touch()
+            self.assertIn(b"200", self.request("POST", "/api/pin-window", origin=origin, data={"q": " a/b & c "}).splitlines()[0])
+            self.assertEqual(popen.call_args.args[0][:2], [str(chrome), "--app=https://www.pinterest.com/search/pins/?q=a%2Fb%20%26%20c"])
+            self.request("POST", "/api/pin-window", origin=origin, data={"q": "  "})
+            self.assertEqual(popen.call_args.args[0][1], "--app=https://www.pinterest.com/")
+        self.assertIn(b"403", self.request("POST", "/api/pin-window", origin="https://evil.example", data={"q": ""}).splitlines()[0])
 
 
 if __name__ == "__main__":
