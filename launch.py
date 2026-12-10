@@ -23,7 +23,7 @@ PUBLIC = {"index.html", "style.css", "app.js", "model.js", "vendor/creative-tool
 PORT = 48731
 for _ext, _kind in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".html", "text/html")):
     mimetypes.add_type(_kind, _ext)  # the Windows registry can map these to text/plain, which nosniff then blocks
-PUBLIC.update({"outings.js", "alerts.js", "trace.js", "pantip.js", "pinterest.js", "enigma.js", "keys.js", "starter-python.js", "mood.js", "vendor/exifr.js", "ink.js", "vendor/perfect-freehand.js"})
+PUBLIC.update({"outings.js", "alerts.js", "trace.js", "pantip.js", "pinterest.js", "enigma.js", "keys.js", "deck.js", "starter-python.js", "mood.js", "vendor/exifr.js", "ink.js", "vendor/perfect-freehand.js"})
 
 
 def video_results(query):

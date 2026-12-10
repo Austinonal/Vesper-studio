@@ -12,7 +12,7 @@ async function main(){
       const context=await browser.newContext({viewport:{width,height}});
       await context.route("http://localhost/**",route=>{
         const file=new URL(route.request().url()).pathname.slice(1)||"index.html";
-        return ['index.html', 'app.js', 'model.js', 'style.css', 'vendor/creative-tools.js', 'vendor/fuse.js', 'oss.js', 'media.js', 'copilot.js', 'toolbox.js','schedule.js','planner.js','dayview.js','book.js','radial.js','notelab.js','pdf-reader.js','home.js','outings.js','alerts.js','trace.js','pantip.js','pinterest.js','enigma.js','keys.js','starter-python.js','mood.js','vendor/exifr.js','ink.js','vendor/perfect-freehand.js'].includes(file)?route.fulfill({path:path.join(root,file)}):route.abort();
+        return ['index.html', 'app.js', 'model.js', 'style.css', 'vendor/creative-tools.js', 'vendor/fuse.js', 'oss.js', 'media.js', 'copilot.js', 'toolbox.js','schedule.js','planner.js','dayview.js','book.js','radial.js','notelab.js','pdf-reader.js','home.js','outings.js','alerts.js','trace.js','pantip.js','pinterest.js','enigma.js','keys.js','deck.js','starter-python.js','mood.js','vendor/exifr.js','ink.js','vendor/perfect-freehand.js'].includes(file)?route.fulfill({path:path.join(root,file)}):route.abort();
       });
       const p=await context.newPage();p.setDefaultTimeout(6000);
       p.on("pageerror",e=>errors.push(e.message));await p.goto("http://localhost/");await p.click("#resumeProject");
