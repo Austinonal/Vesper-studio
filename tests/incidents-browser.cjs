@@ -23,11 +23,11 @@ const gdacs=`<?xml version="1.0"?><rss xmlns:gdacs="http://www.gdacs.org" xmlns:
   // Thailand and the far red storm (not the far green volcano, not GDACS's own quake).
   const ping=p.locator("#incidentPing");await ping.waitFor({timeout:15000});
   assert.equal(await ping.locator("b").innerText(),"6");
-  // A toast shows the newest one with where it is, and opens its card.
+  // A toast shows a fire first (newer quake waits), with where it is and how long ago, and opens its card.
   const toast=p.locator("#incidentToast");await toast.waitFor();assert.equal(await toast.getAttribute("role"),"status");
-  const t=await toast.innerText();assert.match(t,/แผ่นดินไหว M5\.2/);assert.match(t,/กม\. จากกรุงเทพ/);assert.match(t,/และอีก 5 เหตุ/);assert.equal(await toast.locator(".inc-map .hit").count(),1);
-  await toast.getByRole("button",{name:"ดูรายละเอียด"}).click();await p.locator("#dialogTitle",{hasText:"แผ่นดินไหว"}).waitFor();await toast.waitFor({state:"detached"});
-  const card=await p.locator("#dialogBody").innerText();assert.match(card,/M 5\.2/);assert.match(card,/ห่างกรุงเทพ/);assert.match(card,/20\.500, 97\.000/);
+  const t=await toast.innerText();assert.match(t,/ไฟไหม้โกดัง/);assert.match(t,/10 นาทีที่แล้ว/);assert.match(t,/กม\. จากกรุงเทพ/);assert.match(t,/และอีก 5 เหตุ/);assert.equal(await toast.locator(".inc-map .hit").count(),1);
+  await toast.getByRole("button",{name:"ดูรายละเอียด"}).click();await p.locator("#dialogTitle",{hasText:"ไฟไหม้"}).waitFor();await toast.waitFor({state:"detached"});
+  assert.match(await p.locator("#dialogBody").innerText(),/เลย \(จากพาดหัว/);
   assert.equal(await ping.locator("b").innerText(),"5","opening one marks it read");
   // The ping opens the latest unread: the flood near Thailand, with its level, place, coordinates and report link.
   await p.keyboard.press("Escape");await ping.click();await p.locator("#dialogTitle",{hasText:"อุทกภัย"}).waitFor();
@@ -43,6 +43,8 @@ const gdacs=`<?xml version="1.0"?><rss xmlns:gdacs="http://www.gdacs.org" xmlns:
   // Disasters (quakes + GDACS) and Thai wanted news; no US notices.
   await p.getByRole("button",{name:"ศูนย์เหตุด่วน"}).click();await p.getByRole("button",{name:"ภัยพิบัติ",exact:true}).click();
   assert.equal(await p.locator(".inc-list li").count(),5);assert.equal(await p.locator(".inc-list li.unread").count(),3,"nearby or red ones are highlighted");
+  await p.getByRole("button",{name:/แผ่นดินไหว M5\.2/}).click();const card=await p.locator("#dialogBody").innerText();assert.match(card,/M 5\.2/);assert.match(card,/ห่างกรุงเทพ/);assert.match(card,/20\.500, 97\.000/);
+  await p.getByRole("button",{name:"ศูนย์เหตุด่วน"}).click();await p.getByRole("button",{name:"ภัยพิบัติ",exact:true}).click();
   await p.getByRole("button",{name:/พายุหมุนเขตร้อน · ระดับแดง/}).click();assert.match(await p.locator("#dialogTitle").innerText(),/พายุหมุนเขตร้อน/);
   await p.getByRole("button",{name:"ศูนย์เหตุด่วน"}).click();
   await p.getByRole("button",{name:"ประกาศจับ · รางวัล"}).click();

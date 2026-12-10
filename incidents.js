@@ -2,10 +2,10 @@
 // เหตุด่วน: crime, accident and disaster headlines (Google News, Thai), earthquakes (USGS), floods, storms and other
 // disasters (GDACS), and Thai wanted / missing-person news. New ones raise alerts, a red ping and a toast; each opens a card
 // with where, a map and charts. News is placed at the province named in the headline (approximate); USGS and GDACS carry coordinates.
-const INC_POLL = 10 * 60000, BANGKOK = [13.7563, 100.5018];
+const INC_POLL = 5 * 60000, BANGKOK = [13.7563, 100.5018];
 const INC_DIRECT = {
   inc0: "https://news.google.com/rss/search?q=" + encodeURIComponent("อุบัติเหตุ OR อาชญากรรม OR คนร้าย OR รวบตัว") + "&hl=th&gl=TH&ceid=TH:th",
-  inc1: "https://news.google.com/rss/search?q=" + encodeURIComponent("น้ำท่วม OR ไฟไหม้ OR แผ่นดินไหว OR ดินถล่ม OR พายุ") + "&hl=th&gl=TH&ceid=TH:th",
+  inc1: "https://news.google.com/rss/search?q=" + encodeURIComponent("ไฟไหม้ OR เพลิงไหม้ OR ระเบิด OR ตึกถล่ม OR น้ำท่วม OR แผ่นดินไหว OR ดินถล่ม OR พายุ") + "&hl=th&gl=TH&ceid=TH:th",
   quake: "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson",
   inc2: "https://news.google.com/rss/search?q=" + encodeURIComponent("ประกาศจับ OR รางวัลนำจับ OR ประกาศตามตัว OR ช่วยตามหา OR ประกาศตามหา") + "&hl=th&gl=TH&ceid=TH:th",
   gdacs: "https://www.gdacs.org/xml/rss.xml"
@@ -24,7 +24,7 @@ function incProvince(text) {
   return "";
 }
 const INC_KINDS = [["quake", "แผ่นดินไหว", /แผ่นดินไหว|earthquake/i], ["disaster", "ภัยพิบัติ", /น้ำท่วม|ดินถล่ม|พายุ|น้ำป่า|สึนามิ|อุทกภัย|ไฟป่า|ภัยแล้ง/],
-  ["fire", "ไฟไหม้ · ระเบิด", /ไฟไหม้|เพลิงไหม้|ระเบิด/], ["accident", "อุบัติเหตุ", /อุบัติเหตุ|รถชน|ชนกัน|ชนท้าย|พุ่งชน|ประสานงา|รถคว่ำ|พลิกคว่ำ|ตกถนน|จมน้ำ/],
+  ["fire", "ไฟไหม้ · ระเบิด · ถล่ม", /ไฟไหม้|เพลิงไหม้|ไฟลุก|ระเบิด|ตึกถล่ม|อาคารถล่ม/], ["accident", "อุบัติเหตุ", /อุบัติเหตุ|รถชน|ชนกัน|ชนท้าย|พุ่งชน|ประสานงา|รถคว่ำ|พลิกคว่ำ|ตกถนน|จมน้ำ/],
   ["crime", "อาชญากรรม · คดี", /ยิง|แทง|ฆ่า|ฆาตกรรม|ปล้น|ชิงทรัพย์|ลักทรัพย์|ขโมย|จับกุม|รวบ|ยาเสพติด|ยาบ้า|ฉ้อโกง|แก๊งคอล|หลอกลวง|ข่มขืน|ทำร้าย|คดี|หมายจับ|ผู้ต้องหา|คนร้าย/]];
 const incKind = title => INC_KINDS.find(k => k[2].test(title)) || ["other", "เหตุอื่นๆ"];
 function incKm([a, b], [c, d]) {  // great-circle distance
@@ -82,7 +82,9 @@ async function incPoll(force) {
   hazards.filter(h => h.time > since && hazardMatters(h)).forEach(h =>
     push({key: "gd:" + h.type + h.id, source: "incident", title: hazardTitle(h), detail: "ห่างกรุงเทพ " + Math.round(incKm(BANGKOK, [h.lat, h.lon])).toLocaleString() + " กม.", at: h.time, url: h.url, data: {kind: "hazard", ...h}}));
   incPing();
-  if (fresh.length) incToast(fresh.sort((a, b) => b.at - a.at)[0], fresh.length - 1);
+  // Fire, blast or collapse goes first in the toast; then the newest.
+  const urgent = a => a.data.kind === "news" && incKind(a.title)[0] === "fire";
+  if (fresh.length) incToast(fresh.sort((a, b) => urgent(b) - urgent(a) || b.at - a.at)[0], fresh.length - 1);
 }
 
 // ---- The red ping ----
@@ -119,7 +121,7 @@ function incToast(a, more) {
   const w = incWhere(a.data), toast = el("div", "inc-toast"), text = el("div"), close = el("button", "inc-x", "×");
   toast.id = "incidentToast"; toast.setAttribute("role", "status");
   close.type = "button"; close.setAttribute("aria-label", "ปิดการแจ้งเตือน");
-  const where = [w.place, w.at && Math.round(incKm(BANGKOK, w.at)).toLocaleString() + " กม. จากกรุงเทพ", incTime(a.at)].filter(Boolean).join(" · ");
+  const where = [w.place, w.at && Math.round(incKm(BANGKOK, w.at)).toLocaleString() + " กม. จากกรุงเทพ", incAgo(a.at)].filter(Boolean).join(" · ");
   const open = action("ดูรายละเอียด", () => { hide(); openIncidentAlert(a); });
   text.append(el("span", "inc-chip", w.kind), el("strong", "", a.title), el("small", "", where), ...(more ? [el("small", "", "และอีก " + more + " เหตุ")] : []), open);
   toast.append(incMap(w.at, [], 0, a.data.kind === "news" ? TH_BOX : incBox(w.at)), text, close);
@@ -159,6 +161,7 @@ function incBars(rows) {  // [label, value, hot] -> horizontal bars
   return box;
 }
 const incFact = (k, v) => { const r = el("div"); r.append(el("dt", "", k), el("dd", "", v)); return r; };
+const incAgo = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "เมื่อสักครู่" : m < 60 ? m + " นาทีที่แล้ว" : incTime(t); };
 const incTime = t => new Intl.DateTimeFormat("th-TH", {dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok"}).format(t);
 const mapsLink = ([lat, lon]) => "https://www.google.com/maps/search/?api=1&query=" + lat.toFixed(4) + "," + lon.toFixed(4);
 const TH_BOX = [5.4, 20.6, 97.2, 105.8];
