@@ -7,6 +7,7 @@ const INC_DIRECT = {
   inc0: "https://news.google.com/rss/search?q=" + encodeURIComponent("อุบัติเหตุ OR อาชญากรรม OR คนร้าย OR รวบตัว") + "&hl=th&gl=TH&ceid=TH:th",
   inc1: "https://news.google.com/rss/search?q=" + encodeURIComponent("น้ำท่วม OR ไฟไหม้ OR แผ่นดินไหว OR ดินถล่ม OR พายุ") + "&hl=th&gl=TH&ceid=TH:th",
   quake: "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson",
+  inc2: "https://news.google.com/rss/search?q=" + encodeURIComponent("ประกาศจับ OR รางวัลนำจับ OR ประกาศตามตัว OR ช่วยตามหา OR ประกาศตามหา") + "&hl=th&gl=TH&ceid=TH:th",
   wanted: "https://api.fbi.gov/wanted/v1/list?pageSize=20"
 };
 // Province centres (lat, lon). Short names that are also everyday words need "จ." or "จังหวัด" in front.
@@ -43,6 +44,10 @@ function parseWanted(json) {
     what: incText(w.description), caution: incText(w.caution || w.details), offices: (w.field_offices || []).join(", ")}))
     .filter(w => w.uid && w.name && /^https:\/\/www\.fbi\.gov\//.test(w.url || ""));
 }
+
+// Thai wanted and missing notices only exist as news, so the tag and the reward are read from the headline.
+const incWantedKind = t => /ประกาศจับ|หมายจับ|รางวัลนำจับ|ตามตัว|หลบหนี/.test(t) ? "ประกาศจับ" : /ตามหา|หายตัว|สูญหาย|พลัดหลง|หายออกจากบ้าน/.test(t) ? "ช่วยตามหา" : "ข่าวเกี่ยวข้อง";
+const incReward = t => /รางวัล|สินบน/.test(t) && t.match(/(\d[\d,.]*)\s*(ล้าน|แสน|หมื่น)?\s*บาท/)?.[0].replace(/\s+/g, " ") || "";
 
 async function incGet(name) {
   const local = location.hostname === "127.0.0.1" && location.port === "48731";
@@ -170,9 +175,20 @@ async function incidentBoard(view = incView) {
   }
   const refresh = action("โหลดใหม่", async () => { status.textContent = "กำลังโหลด…"; await incPoll(true).catch(() => {}); incidentBoard(view); });
   if (view !== "wanted") return dialog("ศูนย์เหตุด่วน", el("div", "inc-board"), tabs, list, status, foot(toggle, refresh));
-  const grid = el("div", "wanted-grid");
+  const grid = el("div", "wanted-grid"), th = el("ul", "alert-list inc-list"), thStatus = el("p", "alert-note", "กำลังโหลดข่าว…");
   dialog("ศูนย์เหตุด่วน", el("div", "inc-board"), tabs,
-    el("p", "inc-warn", "ประกาศทางการของ FBI (สหรัฐฯ) · ถ้าเห็นบุคคลในประกาศ อย่าติดตามหรือเข้าไปเผชิญหน้าเอง ให้แจ้งเจ้าหน้าที่ · ในไทยโทร 191"), grid, status);
+    el("p", "inc-warn", "ถ้าเห็นบุคคลในประกาศ อย่าติดตามหรือเข้าไปเผชิญหน้าเอง ให้แจ้งตำรวจ 191 หรือช่องทางที่ประกาศระบุ"),
+    el("h4", "", "ประกาศจับ · ช่วยตามหา · รางวัล (จากข่าวไทย)"), th, thStatus, el("h4", "", "FBI (สหรัฐฯ) · ประกาศทางการ"), grid, status);
+  incGet("inc2").then(xml => {
+    const rows = parseNews(xml, "inc").sort((a, b) => b.date - a.date);
+    thStatus.textContent = "";
+    for (const r of rows) {
+      const li = el("li", incReward(r.title) ? "unread" : ""), b = el("button", "alert-open"), tags = [incWantedKind(r.title), incReward(r.title) && "รางวัล " + incReward(r.title), incProvince(r.title), incTime(r.date)];
+      b.type = "button"; b.append(el("strong", "", r.title), el("small", "", tags.filter(Boolean).join(" · ")));
+      b.onclick = () => openLink(r.url).catch(e => message(e.message));
+      li.append(b); th.append(li);
+    }
+  }).catch(() => { thStatus.textContent = "โหลดข่าวประกาศไม่ได้ · ต้องเปิดผ่าน Start Vesper.cmd หรือลองใหม่ภายหลัง"; });
   status.textContent = "กำลังโหลดประกาศ…";
   try {
     const wanted = parseWanted(await incGet("wanted"));
@@ -188,7 +204,7 @@ async function incidentBoard(view = incView) {
   } catch { status.textContent = "โหลดประกาศไม่ได้ · ต้องเปิดผ่าน Start Vesper.cmd หรือลองใหม่ภายหลัง"; }
 }
 
-if (typeof module !== "undefined") module.exports = {incProvince, incKind, incKm, parseQuakes, quakeMatters, parseWanted, PROVINCES};
+if (typeof module !== "undefined") module.exports = {incProvince, incKind, incWantedKind, incReward, incKm, parseQuakes, quakeMatters, parseWanted, PROVINCES};
 else {
   incPing();
   const tick = () => { if (location.protocol !== "file:") incPoll().catch(() => {}); };

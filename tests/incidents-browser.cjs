@@ -10,7 +10,8 @@ const quake=(id,mag,lat,lon,ago)=>({id,properties:{mag,place:"place "+id,time:no
   await p.route(/^https:/,r=>r.abort());
   await p.route("http://localhost/**",r=>{const u=new URL(r.request().url());if(u.pathname==="/api/open"){opened.push(r.request().postDataJSON().url);return r.fulfill({json:{opened:true}});}
    return u.pathname.startsWith("/api/")?r.fulfill({status:404}):r.fulfill({path:process.argv[2],contentType:"text/html"});});
-  await p.route(/news\.google\.com\/rss\/search/,r=>r.fulfill({contentType:"application/xml",body:/%E0%B8%99%E0%B9%89%E0%B8%B3/.test(r.request().url())
+  await p.route(/news\.google\.com\/rss\/search/,r=>r.fulfill({contentType:"application/xml",body:decodeURIComponent(r.request().url()).includes("ประกาศจับ")
+    ?rss([["ตั้งรางวัลนำจับ 200,000 บาท มือยิงหนีไปเชียงราย - ไทยรัฐ","w1",60],["ช่วยตามหาเด็กหญิงหายตัวจากบ้าน - มติชน","w2",90]]):/%E0%B8%99%E0%B9%89%E0%B8%B3/.test(r.request().url())
     ?rss([["น้ำท่วมหนัก เชียงใหม่ ชาวบ้านอพยพ - Thai PBS","b1",20]]):rss([["ไฟไหม้โกดัง จ.เลย คนร้ายลอบวางเพลิง - ไทยรัฐ","a1",10],["รวบคนร้ายชิงทรัพย์ร้านทอง พัทยา - มติชน","a2",30]])}));
   await p.route(/earthquake\.usgs\.gov/,r=>r.fulfill({json:{features:[quake("near",5.2,20.5,97.0,5),quake("far",4.6,-30,-71,15)]}}));
   await p.route(/api\.fbi\.gov/,r=>r.fulfill({json:{items:[{uid:"w1",title:"JOHN DOE",url:"https://www.fbi.gov/wanted/w1",reward_text:"<p>The FBI is offering a reward of up to $100,000</p>",subjects:["Violent Crime"],description:"<p>Armed robbery</p>",field_offices:["newyork"],images:[]}]}}));
@@ -32,7 +33,9 @@ const quake=(id,mag,lat,lon,ago)=>({id,properties:{mag,place:"place "+id,time:no
   await p.getByRole("button",{name:"ศูนย์เหตุด่วน"}).click();await p.getByRole("button",{name:"แผ่นดินไหว"}).click();
   assert.equal(await p.locator(".inc-list li").count(),2);assert.equal(await p.locator(".inc-list li.unread").count(),1,"only the nearby one is highlighted");
   await p.getByRole("button",{name:"ประกาศจับ · รางวัล"}).click();await p.locator(".wanted").waitFor();
-  const wanted=await p.locator("#dialogBody").innerText();assert.match(wanted,/JOHN DOE/);assert.match(wanted,/\$100,000/);assert.match(wanted,/อย่าติดตามหรือเข้าไปเผชิญหน้าเอง/);
+  await p.locator(".inc-list li",{hasText:"ช่วยตามหา"}).waitFor();const wanted=await p.locator("#dialogBody").innerText();assert.match(wanted,/JOHN DOE/);
+  assert.match(wanted,/ประกาศจับ · รางวัล 200,000 บาท · เชียงราย/);assert.match(wanted,/ช่วยตามหา · /);
+  await p.getByRole("button",{name:/ตั้งรางวัลนำจับ/}).click();assert.equal(opened.at(-1),"https://news.google.com/rss/articles/w1?oc=5");assert.match(wanted,/\$100,000/);assert.match(wanted,/อย่าติดตามหรือเข้าไปเผชิญหน้าเอง/);
   // Turning incident alerts off sticks.
   await p.getByRole("button",{name:"ข่าวเหตุ"}).click();await p.getByRole("button",{name:/แจ้งเตือนเหตุด่วน: เปิด/}).click();
   assert.equal(await p.evaluate(()=>localStorage.getItem("vesper.incidents.off")),"1");

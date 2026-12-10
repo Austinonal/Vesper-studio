@@ -20,3 +20,10 @@ test("quakes keep only well-formed USGS events; nearby or strong ones matter",()
   assert.deepEqual(q.map(x=>x.id),["a","b","c"]);
   assert.deepEqual(q.filter(I.quakeMatters).map(x=>x.id),["a","c"]);
 });
+test("wanted and missing headlines: tag and reward from the words",()=>{
+  assert.equal(I.incWantedKind("ตร.ออกหมายจับคนร้าย"),"ประกาศจับ");
+  assert.equal(I.incWantedKind("ช่วยตามหาเด็กหายตัว"),"ช่วยตามหา");
+  assert.equal(I.incReward("ตั้งรางวัลนำจับ 100,000 บาท มือยิง"),"100,000 บาท");
+  assert.equal(I.incReward("ตั้งรางวัล 1 ล้านบาท ตามหาลูก"),"1 ล้านบาท");
+  assert.equal(I.incReward("ขายรถราคา 50,000 บาท"),"","no reward word, no reward");
+});
