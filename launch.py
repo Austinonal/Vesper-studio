@@ -23,7 +23,7 @@ PUBLIC = {"index.html", "style.css", "app.js", "model.js", "vendor/creative-tool
 PORT = 48731
 for _ext, _kind in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".html", "text/html")):
     mimetypes.add_type(_kind, _ext)  # the Windows registry can map these to text/plain, which nosniff then blocks
-PUBLIC.update({"outings.js", "alerts.js", "trace.js", "pantip.js", "enigma.js", "mood.js", "vendor/exifr.js", "ink.js", "vendor/perfect-freehand.js"})
+PUBLIC.update({"outings.js", "alerts.js", "trace.js", "pantip.js", "enigma.js", "keys.js", "mood.js", "vendor/exifr.js", "ink.js", "vendor/perfect-freehand.js"})
 
 
 def video_results(query):
@@ -381,6 +381,9 @@ class Studio(BaseHTTPRequestHandler):
         if self.path in ("/api/alerts/youtube", "/api/alerts/calendar"):
             self.alerts(self.path.rsplit("/", 1)[1])
             return
+        if self.path == "/api/launch-key":
+            self.launch_key()
+            return
         if self.path != "/api/local-draft":
             self.send_error(404)
             return
@@ -428,6 +431,40 @@ class Studio(BaseHTTPRequestHandler):
             return
         webbrowser.open(url)
         self.send_bytes(200, b'{"opened":true}', "application/json")
+
+    def launch_key(self):
+        """Ctrl+Alt+key starts Vesper from anywhere in Windows: a Start Menu shortcut with that hotkey (or none)."""
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 100 or self.headers.get_content_type() != "application/json":
+                raise ValueError()
+            key = json.loads(self.rfile.read(size))["key"]
+            if not isinstance(key, str) or not re.fullmatch(r"[A-Z0-9]?", key):
+                raise ValueError()
+        except (KeyError, TypeError, ValueError):
+            self.send_error(400)
+            return
+        vbs = ROOT / "Vesper Studio.vbs"
+        if sys.platform != "win32" or not vbs.is_file():
+            self.send_error(501, "Windows release only")
+            return
+        lnk = Path(os.environ.get("APPDATA", "")) / "Microsoft/Windows/Start Menu/Programs/Vesper Studio.lnk"
+        try:
+            if not key:
+                lnk.unlink(missing_ok=True)
+            else:
+                # Values go in through the environment so a folder name can never become PowerShell code.
+                script = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:VESPER_LNK);$s.TargetPath=$env:VESPER_WSCRIPT;"
+                          "$s.Arguments='\"'+$env:VESPER_VBS+'\"';$s.WorkingDirectory=$env:VESPER_ROOT;$s.Hotkey=$env:VESPER_HOTKEY;$s.Save()")
+                subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], check=True, timeout=30,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                               env={**os.environ, "VESPER_LNK": str(lnk), "VESPER_VBS": str(vbs), "VESPER_ROOT": str(ROOT),
+                                    "VESPER_WSCRIPT": str(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/wscript.exe"),
+                                    "VESPER_HOTKEY": "CTRL+ALT+" + key})
+        except (OSError, subprocess.SubprocessError):
+            self.send_error(502, "Shortcut not saved")
+            return
+        self.send_bytes(200, json.dumps({"key": key}).encode(), "application/json")
 
     def trace(self):
         """Stream one JSON line per site as each check finishes, so the page shows progress live."""

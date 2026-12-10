@@ -261,6 +261,24 @@ class LauncherTest(unittest.TestCase):
         root = Path(launch.__file__).parent
         self.assertIn("v" + (root / "VERSION").read_text().strip() + "</small>", (root / "index.html").read_text(encoding="utf-8"))
 
+    def test_launch_key_writes_a_start_menu_hotkey_on_windows_only(self):
+        origin = "http://127.0.0.1:48731"
+        for bad in ({"key": "ctrl"}, {"key": "VV"}, {"key": 5}, {}):
+            self.assertIn(b"400", self.request("POST", "/api/launch-key", origin=origin, data=bad).splitlines()[0])
+        with patch.object(launch.sys, "platform", "linux"):
+            self.assertIn(b"501", self.request("POST", "/api/launch-key", origin=origin, data={"key": "V"}).splitlines()[0])
+        with patch.object(launch.sys, "platform", "win32"), patch.object(launch.subprocess, "run") as run:
+            self.assertIn(b"200", self.request("POST", "/api/launch-key", origin=origin, data={"key": "V"}).splitlines()[0])
+            env = run.call_args.kwargs["env"]
+            self.assertEqual(env["VESPER_HOTKEY"], "CTRL+ALT+V")
+            self.assertTrue(env["VESPER_VBS"].endswith("Vesper Studio.vbs"))
+            self.assertNotIn(env["VESPER_VBS"], run.call_args.args[0][-1], "paths reach PowerShell only through the environment")
+        with patch.object(launch.sys, "platform", "win32"), patch.object(launch.Path, "unlink") as unlink, patch.object(launch.subprocess, "run") as run:
+            self.assertIn(b"200", self.request("POST", "/api/launch-key", origin=origin, data={"key": ""}).splitlines()[0])
+            unlink.assert_called_once_with(missing_ok=True)
+            run.assert_not_called()
+        self.assertIn(b"403", self.request("POST", "/api/launch-key", origin="https://evil.example", data={"key": "V"}).splitlines()[0])
+
 
 if __name__ == "__main__":
     unittest.main()
