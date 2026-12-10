@@ -9,7 +9,9 @@ function pantipSaved() {
 function storePantip(list) {
   try { localStorage.setItem("vesper.pantip.saved", JSON.stringify(list)); return true; } catch { message("บันทึกไม่ได้ · พื้นที่ในเบราว์เซอร์เต็ม"); return false; }
 }
+const pantipOutside = () => localStorage.getItem("vesper.pantip.outside") === "1";
 const pantipOpen = url => {
+  if (pantipOutside()) return openLink(url).catch(e => message(e.message));  // fallback for when Pantip refuses to be framed
   const view = $("pantipView"), frame = view.querySelector("iframe");
   view.hidden = false; frame.src = url;
   view.scrollIntoView?.({block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
@@ -63,6 +65,13 @@ function paintPantip() {
   rooms.setAttribute("role", "group"); rooms.setAttribute("aria-label", "ห้องในพันทิป");
   rooms.append(...PANTIP_ROOMS.map(([slug, name]) => action(name, () => pantipOpen("https://pantip.com/forum/" + slug))), action("หน้าแรกพันทิป", () => pantipOpen("https://pantip.com/")));
 
+  const outside = el("input"), mode = label("เปิดพันทิปในเบราว์เซอร์แทนกรอบ · ใช้เมื่อกรอบไม่ขึ้น", outside);
+  outside.type = "checkbox"; outside.checked = pantipOutside(); mode.className = "pantip-mode";
+  outside.onchange = () => {
+    try { localStorage.setItem("vesper.pantip.outside", outside.checked ? "1" : ""); } catch {}
+    if (outside.checked) $("pantipView").querySelector("button:last-child").click();
+  };
+
   const link = field("", 300), name = field("", 160), room = el("select"), keep = el("button", "command", "เก็บกระทู้"), add = el("form", "pantip-add"), note = el("p", "alert-note");
   link.id = "pantipLink"; link.type = "url"; link.placeholder = "https://pantip.com/topic/43000000";
   name.placeholder = "ชื่อกระทู้ (ไม่ใส่ก็ได้)";
@@ -102,7 +111,7 @@ function paintPantip() {
   const empty = el("p", "empty", saved.length ? "ยังไม่มีกระทู้ในหมวดนี้" : "ยังไม่มีกระทู้ที่เก็บไว้ · ค้นในพันทิป เจอกระทู้ที่ชอบแล้วคัดลอกลิงก์มาวางด้านบน");
   note.id = "pantipNote";
 
-  page.firstChild.replaceChildren(head, search, rooms);
+  page.firstChild.replaceChildren(head, search, rooms, mode);
   page.lastChild.replaceChildren(el("h2", "", "คลังกระทู้"), add, note, tabs, shown.length ? list : empty,
     el("p", "alert-hint", "Vesper ไม่ได้ดึงหรือเก็บข้อมูลจากพันทิป กรอบด้านบนโหลด pantip.com ตรงจากเบราว์เซอร์นี้ · คลังเก็บไว้ในเครื่องนี้เท่านั้น"));
 }
