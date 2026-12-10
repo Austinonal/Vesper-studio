@@ -186,7 +186,10 @@ $("restore").onclick=()=>$("archive").click();
 $("archive").onchange=guarded(async()=>{
   const f=$("archive").files[0];$("archive").value="";if(!f||!canLeave())return;
   if(f.size>64*1024*1024)throw Error("Backup size limit is 64 MiB.");
-  const b=M.validate(JSON.parse(await f.text())),p=M.workspace(b.project.name),files=[],ids=new Map();
+  importBackup(M.validate(JSON.parse(await f.text())));
+});
+function importBackup(b,open=true){
+  const p=M.workspace(b.project.name),files=[],ids=new Map();
   for(const f of b.files){
     const id=M.id(),data=Uint8Array.from(atob(f.data),c=>c.charCodeAt(0));ids.set(f.id,id);files.push([id,new Blob([data],{type:f.type})]);
   }
@@ -195,8 +198,8 @@ $("archive").onchange=guarded(async()=>{
   for(const k of ["x","y","z","tab"])p.view[k]=v[k];
   for(const k of ["width","height","winX","winY"])if(Number.isFinite(v[k]))p.view[k]=v[k];
   p.view.dock=v.dock===true;p.view.selected=p.objects.some(o=>o.id===v.selected)?v.selected:null;
-  state.projects.push(p);state.active=p.id;opened=null;persist(files);render();
-});
+  state.projects.push(p);if(open){state.active=p.id;opened=null;}persist(files);render();
+}
 function assistant(){
   const pid=state.active,objects=structuredClone(project().objects);
   const context=objects.map(o=>o.title+"\n"+o.body).join("\n\n").slice(0,12000);
@@ -349,7 +352,10 @@ function selectedSafe(){return state&&opened&&selected();}
 async function start(){
   db=await new Promise((resolve,reject)=>{const q=indexedDB.open("vesper-studio",1);q.onupgradeneeded=()=>{q.result.createObjectStore("state");q.result.createObjectStore("assets");};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
   const saved=await read("state","desktop");state=saved||M.seed();render();
-  if(!saved){fit(false);persist();}else message("Saved locally");openHome();
+  if(!saved){fit(false);persist();}else message("Saved locally");
+  // Once per browser, and not again if it was imported by hand or later deleted.
+  if(!localStorage.getItem("vesper.starter.python")){if(!state.projects.some(p=>p.name===STARTER_PYTHON.project.name))importBackup(M.validate(STARTER_PYTHON),false);try{localStorage.setItem("vesper.starter.python","1");}catch{}}
+  openHome();
 }
 window.addEventListener('DOMContentLoaded',()=>start().catch(e=>{message("Storage unavailable");alert("Could not open local storage: "+e.message);}));
 

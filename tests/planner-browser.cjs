@@ -21,7 +21,7 @@ page.setDefaultTimeout(5000);
  await preview();await page.getByText("Apply this plan",{exact:true}).waitFor();await page.click("#closeDialog");assert.equal(await page.evaluate(()=>project().events[0].date),"2090-04-10");
  await preview();await page.getByText("Apply this plan",{exact:true}).click();assert.equal(await page.evaluate(()=>project().events[0].date),"2090-04-11");
  const [download]=await Promise.all([page.waitForEvent("download"),page.click("#backup")]);const data=await fs.readFile(await download.path());
- await page.setInputFiles("#archive",{name:"backup.json",mimeType:"application/json",buffer:data});await page.waitForFunction(()=>state.projects.length===2);await page.click("#canvasTab");await page.waitForFunction(()=>document.querySelectorAll(".note img").length===2);assert.equal(await page.locator("#wires line").count(),1);assert.equal(await page.evaluate(()=>project().events[0].date),"2090-04-11");assert.deepEqual(errors,[]);console.log("PASS note images before/after, editable arrows, calendar adapt preview/cancel/apply, backup restore");
+ await page.setInputFiles("#archive",{name:"backup.json",mimeType:"application/json",buffer:data});await page.waitForFunction(()=>state.projects.length===3);await page.click("#canvasTab");await page.waitForFunction(()=>document.querySelectorAll(".note img").length===2);assert.equal(await page.locator("#wires line").count(),1);assert.equal(await page.evaluate(()=>project().events[0].date),"2090-04-11");assert.deepEqual(errors,[]);console.log("PASS note images before/after, editable arrows, calendar adapt preview/cancel/apply, backup restore");
  await page.click("#fit");
  const original=page.locator(".note").filter({hasText:"Picture note"}).first();
  await original.click({button:"right"});
