@@ -45,7 +45,7 @@ const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4n
   assert.ok(await p.locator("#results .shelf").isVisible());
   const backup=await p.evaluate(()=>JSON.stringify({version:1,project:project(),files:[]}));
   await p.setInputFiles("#archive",{name:"books.vesper.json",mimeType:"application/json",buffer:Buffer.from(backup)});
-  await p.waitForFunction(()=>state.projects.length===2&&project().objects.find(o=>o.title==="Material direction")?.book?.pages.length===2);
+  await p.waitForFunction(()=>state.projects.length===3&&project().objects.find(o=>o.title==="Material direction")?.book?.pages.length===2);
   assert.deepEqual(errors,[]);
   console.log("PASS library: spine shelf, search, kind chips, arrow keys, open book, body edit, text block, photo, keyboard move, add page, font and cover, backup check, import keeps books, Escape back to shelf");
  }finally{await browser.close();}
