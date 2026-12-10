@@ -23,6 +23,7 @@ const pantipOpen = url => {
 const roomName = slug => PANTIP_ROOMS.find(([s]) => s === slug)?.[1] || "";
 
 function pantipPage() {
+  if (typeof closeEnigma === "function") closeEnigma();  // pantip.js loads before enigma.js
   document.body.classList.add("at-pantip");
   $("railPantip").setAttribute("aria-current", "page");
   let page = $("pantipPage");

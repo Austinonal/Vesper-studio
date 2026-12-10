@@ -117,7 +117,7 @@ function newsArchiveDialog(view="liked",day){
 }
 function openHome(){
   if(!state||!canLeave())return;
-  if(typeof closePantip==="function")closePantip();  // home.js loads before pantip.js
+  if(typeof closePantip==="function")closePantip();if(typeof closeEnigma==="function")closeEnigma();  // home.js loads before pantip.js and enigma.js
   document.body.classList.add("at-home");$("homePage").hidden=false;
   $("resumeProject").querySelector("strong").textContent=project().name;
   $("projectPreview").replaceChildren(project().objects.some(o=>o.kind==="study")?plate():el("span","","รายการในโปรเจกต์ · "+project().objects.length));$("homeDate").textContent=new Intl.DateTimeFormat("th-TH",{dateStyle:"full",timeZone:"Asia/Bangkok"}).format(new Date());
