@@ -368,18 +368,5 @@ kbd.keycap,.keycaps kbd{display:inline-grid;place-items:center;min-width:28px;he
 .key-mode{font-size:12px;color:var(--sub);padding:2px 8px;border:1px solid var(--edge);border-radius:99px}.key-to{flex:1;min-width:0}.key-list .set-drop{width:auto;margin:0;min-height:32px;padding:0 10px;border:1px solid transparent;background:none;color:var(--sub)}.key-list .set-drop:hover{color:var(--amber)}
 @media (prefers-reduced-motion:reduce){.key-record.listening{animation:none}}
 
-/* Social: Pantip / Pinterest tabs; Pinterest embeds on a white card, boards full width, pins in columns. */
-.social-tabs{margin-bottom:18px}.pin-pane{display:block}
-.pin-grid{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-items:start}
-.pin-grid li{display:grid;border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--side);transition:border-color 160ms ease-out,box-shadow 200ms ease-out}
-@media(hover:hover){.pin-grid li:hover{border-color:var(--mint);box-shadow:0 12px 30px -14px #000}}
-.pin-grid li.wide{grid-column:1/-1}
-.pin-frame{display:block;width:100%;height:470px;border:0;background:transparent;color-scheme:light}.pin-frame.board,.pin-frame.profile{height:min(70vh,620px)}
-.pin-bar{display:flex;align-items:center;gap:8px;padding:10px 12px}.pin-bar>div{flex:1;min-width:0;display:grid;gap:2px}.pin-bar b{font-weight:560;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pin-bar small{color:var(--sub);font:12px/1.4 var(--mono,monospace)}
-.pin-bar .command{width:auto;margin:0;min-height:36px;padding:0 12px;white-space:nowrap}
-.pantip-list .pin-bar{padding:0;flex:1}.pin-grid li:not(.wide) .pin-bar{flex-wrap:wrap}.pin-grid li:not(.wide) .pin-bar>div{flex-basis:100%}
-.pin-add{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) auto}
-#dialog .pin-frame.floated{height:min(60vh,560px);border-radius:8px;margin-bottom:10px}#dialog .pin-frame.floated.pin{height:min(62vh,600px)}
-:root.hud .pin-grid li{border-radius:2px}
-@media(max-width:850px){.pin-add{grid-template-columns:1fr}}
-@media (prefers-reduced-motion:reduce){.pin-grid li{transition:none}}
+/* Social: Pantip / Pinterest tabs. */
+.social-tabs{margin-bottom:18px}
