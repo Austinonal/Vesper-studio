@@ -370,16 +370,3 @@ kbd.keycap,.keycaps kbd{display:inline-grid;place-items:center;min-width:28px;he
 
 /* Social: Pantip / Pinterest tabs. */
 .social-tabs{margin-bottom:18px}
-/* Vesper Deck: the curved HUD keyboard on the middle mouse button */
-.deck{position:fixed;z-index:60;left:50%;bottom:16px;width:min(1000px,96vw);translate:-50% 0;padding:10px 14px 12px;border:1px solid color-mix(in srgb,var(--mint) 35%,transparent);border-radius:16px;background:color-mix(in srgb,var(--base) 78%,transparent);backdrop-filter:blur(8px);box-shadow:0 18px 50px #000a,inset 0 0 40px color-mix(in srgb,var(--mint) 7%,transparent);outline:none!important;user-select:none;animation:deck-in 160ms var(--ease-out)}
-@keyframes deck-in{from{opacity:0;transform:translateY(14px) scale(.98)}}.deck.leaving{opacity:0;transform:translateY(10px);transition:opacity 110ms ease-in,transform 110ms ease-in}
-.deck-read{display:flex;align-items:baseline;gap:14px;min-height:22px;color:var(--sub);font:12px var(--mono,ui-monospace,monospace);letter-spacing:.04em}
-.deck-read b{color:var(--mint);font-size:13px}.deck-read span{color:var(--text)}.deck-read small{margin-left:auto;font-size:12px}
-.deck svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--mint) 40%,transparent))}
-.deck .k{cursor:pointer}.deck .k path,.deck .k polygon{fill:color-mix(in srgb,var(--base) 70%,transparent);stroke:var(--mint);stroke-width:1.1;stroke-opacity:.7;transition:fill 90ms,stroke-opacity 90ms}
-.deck .k.on path,.deck .k.on polygon{fill:color-mix(in srgb,var(--mint) 20%,var(--base));stroke-opacity:1}
-.deck .k:active path,.deck .k:active polygon,.deck .k.hit path,.deck .k.hit polygon{fill:color-mix(in srgb,var(--mint) 42%,var(--base))}
-.deck text{fill:var(--mint);font:600 12px var(--mono,ui-monospace,monospace);letter-spacing:.06em;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-.deck .kb text{font:400 21px "Segoe UI",Tahoma,sans-serif;letter-spacing:0;fill:var(--text)}.deck .k.off{opacity:.3;cursor:default}
-.deck .deck-hole{font-size:15px;fill:var(--amber)}
-@media (prefers-reduced-motion:reduce){.deck{animation:none}.deck.leaving{transition:none}}
