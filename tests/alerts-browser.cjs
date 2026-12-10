@@ -46,7 +46,7 @@ const ical=()=>["BEGIN:VCALENDAR","BEGIN:VEVENT","UID:soon","SUMMARY:ประ�
     await p.getByRole("button",{name:"เชื่อมปฏิทิน"}).click();
     await p.locator(".alert-note",{hasText:"นัดใน 2 วันข้างหน้า 2 รายการ"}).waitFor();
     assert.equal(await badge(),"2");
-    assert.deepEqual(await p.locator(".seg-tabs button").allTextContents(),["ทั้งหมด · 2","YouTube · 1","Google Calendar · 1"]);
+    assert.deepEqual(await p.locator(".seg-tabs button").allTextContents(),["ทั้งหมด · 2","YouTube · 1","Google Calendar · 1","เหตุด่วน"]);
     assert.deepEqual(await p.locator(".alert-list strong").allInnerTexts(),["ประชุมทีม","New clip"]);
     // Filter by source, mark that tab read, open the other alert.
     await p.getByRole("button",{name:"YouTube · 1"}).click();

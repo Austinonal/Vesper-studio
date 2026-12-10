@@ -23,7 +23,7 @@ PUBLIC = {"index.html", "style.css", "app.js", "model.js", "vendor/creative-tool
 PORT = 48731
 for _ext, _kind in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".html", "text/html")):
     mimetypes.add_type(_kind, _ext)  # the Windows registry can map these to text/plain, which nosniff then blocks
-PUBLIC.update({"outings.js", "alerts.js", "trace.js", "pantip.js", "pinterest.js", "enigma.js", "keys.js", "starter-python.js", "mood.js", "vendor/exifr.js", "ink.js", "vendor/perfect-freehand.js"})
+PUBLIC.update({"outings.js", "alerts.js", "trace.js", "pantip.js", "pinterest.js", "enigma.js", "keys.js", "incidents.js", "starter-python.js", "mood.js", "vendor/exifr.js", "ink.js", "vendor/perfect-freehand.js"})
 
 
 def video_results(query):
@@ -244,6 +244,12 @@ NEWS_FEEDS = {  # keep in step with `sources` in home.js: api/news/<tab><index>
     'api/news/nj1': 'https://news.google.com/rss/search?q=NewJeans&hl=th&gl=TH&ceid=TH:th',
     'api/news/nj2': 'https://news.google.com/rss/search?q=%EB%89%B4%EC%A7%84%EC%8A%A4&hl=ko&gl=KR&ceid=KR:ko',
     'api/news/nj3': 'https://news.google.com/rss/search?q=NewJeans&hl=ja&gl=JP&ceid=JP:ja',
+    # เหตุด่วน: keep in step with INC_DIRECT in incidents.js
+    'api/news/inc0': 'https://news.google.com/rss/search?q=' + quote('อุบัติเหตุ OR อาชญากรรม OR คนร้าย OR รวบตัว') + '&hl=th&gl=TH&ceid=TH:th',
+    'api/news/inc1': 'https://news.google.com/rss/search?q=' + quote('น้ำท่วม OR ไฟไหม้ OR แผ่นดินไหว OR ดินถล่ม OR พายุ') + '&hl=th&gl=TH&ceid=TH:th',
+    'api/news/inc2': 'https://news.google.com/rss/search?q=' + quote('ประกาศจับ OR รางวัลนำจับ OR ประกาศตามตัว OR ช่วยตามหา OR ประกาศตามหา') + '&hl=th&gl=TH&ceid=TH:th',
+    'api/news/quake': 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson',
+    'api/news/gdacs': 'https://www.gdacs.org/xml/rss.xml',
 }
 
 

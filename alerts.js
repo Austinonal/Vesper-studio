@@ -1,6 +1,6 @@
 // Alerts: new videos from followed YouTube channels and upcoming Google Calendar events, kept as a history
 // that filters by source. Both feeds come through the launcher (YouTube and Google send no CORS headers).
-const ALERT_SOURCES = {youtube: "YouTube", calendar: "Google Calendar"};
+const ALERT_SOURCES = {youtube: "YouTube", calendar: "Google Calendar", incident: "เหตุด่วน"};
 const ALERT_LEAD = 15 * 60000, ALERT_POLL = 30 * 60000, DAY = 86400000;
 let alertTab = "all";
 
@@ -196,7 +196,7 @@ function alertsCenter(tab = alertTab, note = "") {
     open.onclick = () => {
       alertSave("items", alertStore("items", []).map(x => x.key === a.key ? {...x, read: true} : x));
       alertBadge();
-      if (a.source === "youtube") vesperView(a.url); else { $("dialog").close(); openLink(a.url).catch(e => message(e.message)); }
+      if (a.source === "youtube") vesperView(a.url); else if (a.source === "incident") { incPing(); incidentCard(a.data); } else { $("dialog").close(); openLink(a.url).catch(e => message(e.message)); }
     };
     row.append(open);
     list.append(row);
@@ -244,7 +244,8 @@ function alertsCenter(tab = alertTab, note = "") {
   dialog("แจ้งเตือน", tabs, ...(shown.length ? [list, foot(clear, readAll)] : [empty]),
     el("h4", "", "แหล่งแจ้งเตือน"), el("p", "alert-hint", "ตรวจคลิปใหม่ทุก 30 นาที · เตือนนัดก่อนเริ่ม 15 นาที · เก็บไว้ในเครื่องนี้เท่านั้น"),
     row(label("ติดตามช่อง YouTube", channel), follow), channels,
-    row(label("Google Calendar · ที่อยู่ลับ iCal", calendar), link), status);
+    row(label("Google Calendar · ที่อยู่ลับ iCal", calendar), link),
+    row(el("p", "alert-hint", "เหตุด่วน: ข่าวอุบัติเหตุ อาชญากรรม ภัยพิบัติ แผ่นดินไหว และประกาศจับ · เช็กทุก 10 นาที"), action("ศูนย์เหตุด่วน", () => incidentBoard())), status);
 }
 
 if (typeof module !== "undefined") module.exports = {upcomingEvents, channelKey};

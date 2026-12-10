@@ -370,3 +370,38 @@ kbd.keycap,.keycaps kbd{display:inline-grid;place-items:center;min-width:28px;he
 
 /* Social: Pantip / Pinterest tabs. */
 .social-tabs{margin-bottom:18px}
+/* เหตุด่วน: the red ping, the incident card and the board */
+:root{--alert:#ff5d5d}
+.inc-ping{position:fixed;right:20px;bottom:20px;z-index:55;width:48px;height:48px;padding:0;border-radius:50%;border:1px solid var(--alert);background:color-mix(in srgb,var(--alert) 18%,var(--base));color:var(--alert);display:grid;place-items:center;box-shadow:0 0 0 0 color-mix(in srgb,var(--alert) 55%,transparent);animation:inc-ping 2s var(--ease-out) infinite;transition:transform 120ms var(--ease-out)}
+.inc-ping:active{transform:scale(.94)}.inc-ping svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.inc-ping b{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--alert);color:#1a0606;font:700 11px/20px var(--mono,monospace)}
+@keyframes inc-ping{70%{box-shadow:0 0 0 12px transparent}100%{box-shadow:0 0 0 0 transparent}}
+#incidentNews.inc-tab{color:var(--alert)}#incidentNews.inc-tab[aria-pressed=true]{background:var(--alert);color:#1a0606;border-color:var(--alert)}
+dialog:has(.inc),dialog:has(.inc-board){width:min(860px,96vw)}
+.inc{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);grid-template-areas:"map facts" "map side";gap:14px 20px;margin-bottom:12px}
+.inc-map{grid-area:map;width:100%;max-height:440px;border:1px solid color-mix(in srgb,var(--alert) 45%,var(--edge));border-radius:6px;background:color-mix(in srgb,var(--alert) 4%,var(--base))}
+.inc-map .grid{stroke:var(--edge);stroke-width:.5;opacity:.6}.inc-map .prov{fill:var(--sub);opacity:.45}.inc-map .other{fill:var(--alert);opacity:.35}.inc-map .bkk{fill:none;stroke:var(--mint);stroke-width:1.2}
+.inc-map .area{fill:color-mix(in srgb,var(--alert) 16%,transparent);stroke:var(--alert);stroke-dasharray:3 3}.inc-map .hit{fill:var(--alert)}
+.inc-map .pulse{fill:none;stroke:var(--alert);transform-box:fill-box;transform-origin:center;animation:inc-pulse 1.8s var(--ease-out) infinite}
+@keyframes inc-pulse{from{opacity:.9;transform:scale(.5)}to{opacity:0;transform:scale(2.4)}}
+.inc-facts{grid-area:facts;margin:0;display:grid;gap:8px}.inc-facts div{display:grid;grid-template-columns:130px 1fr;gap:10px}.inc-facts dt{color:var(--sub);font:12px var(--mono,monospace);letter-spacing:.04em}.inc-facts dd{margin:0}
+.inc-side{grid-area:side}.inc-side h4{margin:4px 0 8px;color:var(--alert);font:600 12px var(--mono,monospace);letter-spacing:.06em}
+.inc-bars{display:grid;gap:6px}.inc-bars div{display:grid;grid-template-columns:120px 1fr 34px;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+.inc-track{height:8px;border-radius:4px;background:var(--edge)}.inc-track i{display:block;height:100%;border-radius:4px;background:color-mix(in srgb,var(--alert) 55%,var(--sub));transition:width 300ms var(--ease-out)}
+.inc-bars .hot{color:var(--text)}.inc-bars .hot .inc-track i{background:var(--alert);box-shadow:0 0 8px var(--alert)}.inc-bars b{text-align:right;font-family:var(--mono,monospace)}
+.inc-warn{border-left:3px solid var(--amber);padding:8px 12px;background:color-mix(in srgb,var(--amber) 8%,transparent)}
+.inc-ping.bump{animation:inc-bump 320ms var(--ease-out),inc-ping 2s var(--ease-out) infinite}
+@keyframes inc-bump{40%{transform:scale(1.18)}}
+.inc-facts>div,.inc-bars>div{animation:inc-rise 260ms var(--ease-out) both;animation-delay:calc(var(--i,0) * 35ms)}
+@keyframes inc-rise{from{opacity:0;transform:translateY(6px)}}
+.inc-track i{transform-origin:left;animation:inc-grow 480ms var(--ease-out) both;animation-delay:calc(120ms + var(--i,0) * 40ms)}
+@keyframes inc-grow{from{transform:scaleX(0)}}
+.inc-toast{position:fixed;right:20px;bottom:80px;z-index:56;width:min(380px,calc(100vw - 40px));display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 36px 12px 12px;border:1px solid var(--alert);border-radius:10px;background:color-mix(in srgb,var(--alert) 8%,var(--panel));box-shadow:0 12px 32px rgb(0 0 0/.35);animation:inc-in 220ms var(--ease-out)}
+.inc-toast.out{animation:inc-out 150ms ease-in forwards}
+@keyframes inc-in{from{opacity:0;transform:translateY(12px) scale(.97)}}@keyframes inc-out{to{opacity:0;transform:translateY(8px) scale(.97)}}
+.inc-toast .inc-map{grid-area:auto;align-self:start;max-height:120px}.inc-toast>div{display:grid;gap:4px;min-width:0;align-content:start}.inc-toast strong{font-size:14px;line-height:1.35;overflow-wrap:anywhere}.inc-toast small{color:var(--sub)}
+.inc-toast .command{justify-self:start;width:auto;margin:4px 0 0;min-height:36px}
+.inc-chip{justify-self:start;padding:2px 8px;border-radius:999px;background:var(--alert);color:#1a0606;font:700 11px var(--mono,monospace);letter-spacing:.04em}
+.inc-x{position:absolute;top:6px;right:6px;width:44px;height:44px;padding:0;border:0;background:none;color:var(--sub);font-size:20px;border-radius:8px}.inc-x:hover{color:var(--text)}
+@media (max-width:640px){.inc{grid-template-columns:1fr;grid-template-areas:"map" "facts" "side"}}
+@media (prefers-reduced-motion:reduce){.inc-ping,.inc-ping.bump,.inc-map .pulse,.inc-facts>div,.inc-bars>div,.inc-track i,.inc-toast,.inc-toast.out{animation:none}}
