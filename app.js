@@ -77,14 +77,16 @@ function fit(save=true){
 }
 // An original axonometric optical plate, drawn at display resolution.
 function plate(){
-  const c=el("canvas","plate");c.width=716;c.height=430;c.setAttribute("aria-label","Exploded lens assembly in teal and copper");const g=c.getContext("2d");g.scale(2,2);
-  g.strokeStyle="#26404a";g.lineWidth=.6;
+  // Crimson theme: graphite glass and crimson metal instead of teal and copper; render() redraws it on a theme change.
+  const red=document.documentElement.classList.contains("crimson"),ink=red?{hatch:"#2a2d36",axis:"#c9c5cc",glass:"#e6e2e8",glassShade:"#5d5a66",metal:"#ff6b85",metalShade:"#8a1f35"}:{hatch:"#26404a",axis:"#9cd7d2",glass:"#b6eee6",glassShade:"#416e72",metal:"#ffc992",metalShade:"#916743"};
+  const c=el("canvas","plate");c.width=716;c.height=430;c.setAttribute("aria-label",red?"Exploded lens assembly in graphite and crimson":"Exploded lens assembly in teal and copper");const g=c.getContext("2d");g.scale(2,2);
+  g.strokeStyle=ink.hatch;g.lineWidth=.6;
   for(let i=-220;i<550;i+=18){g.beginPath();g.moveTo(i,215);g.lineTo(i+215,0);g.stroke();}
   g.translate(176,111);g.rotate(-.29);
   function ring(x,r,color,width=1){g.beginPath();g.ellipse(x,0,r*.39,r,.02,0,Math.PI*2);g.strokeStyle=color;g.lineWidth=width;g.stroke();}
-  g.setLineDash([4,5]);g.beginPath();g.moveTo(-165,0);g.lineTo(165,0);g.strokeStyle="#9cd7d2";g.stroke();g.setLineDash([]);
+  g.setLineDash([4,5]);g.beginPath();g.moveTo(-165,0);g.lineTo(165,0);g.strokeStyle=ink.axis;g.stroke();g.setLineDash([]);
   for(const [x,r,depth,metal] of [[-105,37,12,false],[-76,52,18,true],[-29,61,29,false],[36,54,15,true],[84,46,26,false],[125,33,6,false]]){
-    const edge=metal?"#ffc992":"#b6eee6",shade=metal?"#916743":"#416e72";
+    const edge=metal?ink.metal:ink.glass,shade=metal?ink.metalShade:ink.glassShade;
     for(let k=0;k<=depth;k+=2)ring(x+k,r,shade,.65);
     for(let j=0;j<48;j++){const a=j*Math.PI/24,dx=Math.cos(a)*r*.39,dy=Math.sin(a)*r;g.beginPath();g.moveTo(x+dx,dy);g.lineTo(x+depth+dx,dy);g.strokeStyle=shade;g.lineWidth=.7;g.stroke();}
     ring(x,r,edge);ring(x+depth,r,edge);ring(x+depth,r*.78,shade);ring(x+depth,r*.58,shade);
@@ -118,8 +120,9 @@ function editor(){
 }
 function render(){
   const p=project(),canvas=p.view.tab==="canvas";
-  const theme=state.theme==="light"||state.theme==="classic"?state.theme:"hud",root=document.documentElement;
-  root.classList.toggle("light",theme==="light");root.classList.toggle("hud",theme==="hud");$("theme").textContent="◐\u00a0 Theme · "+{hud:"HUD",classic:"Classic",light:"Classic light"}[theme];
+  const theme=["light","classic","crimson"].includes(state.theme)?state.theme:"hud",root=document.documentElement;
+  // Crimson is the HUD layout in another palette, so it keeps the hud class.
+  root.classList.toggle("light",theme==="light");root.classList.toggle("hud",theme==="hud"||theme==="crimson");root.classList.toggle("crimson",theme==="crimson");$("projectPreview")?.querySelector(".plate")?.replaceWith(plate());$("theme").textContent="◐\u00a0 Theme · "+{hud:"HUD",classic:"Classic",light:"Classic light",crimson:"Crimson"}[theme];
   $("crumb").textContent=$("name").textContent=p.name;
   $("projects").replaceChildren(...state.projects.map(item=>{const b=action("◇  "+item.name,()=>{if(!canLeave())return;state.active=item.id;opened=null;$("filter").value="";render();persist();});b.className=item.id===p.id?"current":"";return b;}));
   $("board").hidden=!canvas;$("library").hidden=p.view.tab!=="library";$("calendar").hidden=p.view.tab!=="calendar";$("calendarTab").classList.toggle("active",!$("calendar").hidden);if(!$("calendar").hidden)drawCalendar();$("canvasTab").classList.toggle("active",canvas);$("libTab").classList.toggle("active",p.view.tab==="library");
@@ -157,7 +160,7 @@ $("delete").onclick=()=>{const o=selected();if(confirm("Delete “"+o.title+"”
 $("closeEditor").onclick=()=>choose(null);$("dock").onclick=()=>{project().view.dock=!project().view.dock;editor();persist();};
 $("newProject").onclick=newProject;$("canvasTab").onclick=()=>tab("canvas");$("libTab").onclick=()=>tab("library");$("filter").oninput=library;
 $("add").onclick=()=>addObject("note","Untitled note");$("plus").onclick=()=>zoom(1.2);$("minus").onclick=()=>zoom(1/1.2);$("fit").onclick=()=>fit();
-$("theme").onclick=()=>{const order=["hud","classic","light"];state.theme=order[(Math.max(0,order.indexOf(state.theme))+1)%3];render();persist();};
+$("theme").onclick=()=>{const order=["hud","classic","light","crimson"];state.theme=order[(Math.max(0,order.indexOf(state.theme))+1)%order.length];render();persist();};
 $("closeDialog").onclick=()=>$("dialog").close();
 
 function guarded(fn){return async(...args)=>{try{await fn(...args);}catch(e){message(e.message);alert(e.message);}};}
@@ -320,7 +323,7 @@ function settings(){
   const personaRow=row("บุคลิก","ใช้เป็นคำสั่งตั้งต้นตอนต่อ AI · แก้ได้",persona,action("คืนค่าเดิม",()=>{persona.value=AI_PERSONA;persona.onchange();}));personaRow.classList.add("set-wide");
   dialog("ตั้งค่า",
     el("h4","","ทั่วไป"),
-    row("ธีม","สีและตัวอักษรของทั้งแอป",seg("ธีม",[["hud","HUD"],["classic","Classic"],["light","Light"]],state.theme||"hud",k=>{state.theme=k;render();persist();})),
+    row("ธีม","สีและตัวอักษรของทั้งแอป",seg("ธีม",[["hud","HUD"],["crimson","Crimson"],["classic","Classic"],["light","Light"]],state.theme||"hud",k=>{state.theme=k;render();persist();})),
     row("มุมมองของวัน","เมื่อกดวันในปฏิทิน",seg("มุมมองของวัน",[["clock","นาฬิกา"],["wheel","วงหมุน"]],dayState.mode,m=>{dayState.mode=m;localStorage.setItem("vesper.dayMode",m);})),
     row("ความละเอียดคลิป","Vesper View เริ่มที่ค่านี้ ถ้าคลิปไม่มีจะลดลงเอง",quality),
     row("เปิดหน้าพันทิป","ค้นหา ห้อง และกระทู้ในคลัง · ถ้ากรอบว่าง ให้เลือกเบราว์เซอร์",seg("เปิดหน้าพันทิป",[["frame","ในกรอบ Vesper"],["browser","ในเบราว์เซอร์"]],pantipOutside()?"browser":"frame",k=>setPantipOutside(k==="browser"))),
