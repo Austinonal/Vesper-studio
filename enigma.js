@@ -158,8 +158,83 @@ function spendRoom(box) {
   box.replaceChildren(add, total, el("h2", "", "รายการเดือนนี้"), shown.length ? rows : el("p", "enigma-note", "ยังไม่มีรายการเดือนนี้"), el("p", "enigma-note", "เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ได้ส่งไปที่ไหน"));
 }
 
+// Temp: the air temperature where this computer is. A PC has no thermometer, so this is the nearest Open-Meteo reading for the
+// computer's location (rounded to ~1 km before it leaves), or Bangkok when location is off.
+const TEMP_URL = (lat, lon) => `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m&timezone=auto&forecast_days=2`;
+const TEMP_BKK = {lat: 13.76, lon: 100.5};
+function tempSet() { try { const v = JSON.parse(localStorage.getItem("vesper.enigma.tempset")); return {unit: v?.unit === "f" ? "f" : "c", place: v?.place === "bkk" ? "bkk" : "here"}; } catch { return {unit: "c", place: "here"}; } }
+function storeTempSet(v) { try { localStorage.setItem("vesper.enigma.tempset", JSON.stringify(v)); } catch {} }
+function tempKept() { try { const k = JSON.parse(localStorage.getItem("vesper.enigma.temp")); return Number.isFinite(k?.at) && Number.isFinite(k.data?.current?.temperature_2m) ? k : null; } catch { return null; } }
+// ask=false (the tile) uses location only if it was allowed before, so opening Enigma never pops a permission prompt.
+async function herePos(ask) {
+  if (!navigator.geolocation) return null;
+  if (!ask) { try { if ((await navigator.permissions.query({name: "geolocation"})).state !== "granted") return null; } catch { return null; } }
+  return new Promise(ok => navigator.geolocation.getCurrentPosition(p => ok({lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2)}), () => ok(null), {timeout: 10000, maximumAge: 6e5}));
+}
+let tempLoading = null;
+function tempData(ask, force = false) {
+  const kept = tempKept(), {place} = tempSet();
+  if (!force && kept && kept.want === place && (kept.here || place === "bkk" || !ask) && Date.now() - kept.at < 6e5) return Promise.resolve(kept);
+  return tempLoading ||= (async () => {
+    const pos = place === "here" ? await herePos(ask) : null, at = pos || TEMP_BKK;
+    try {
+      const r = await fetch(TEMP_URL(at.lat, at.lon), {credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(12000)});
+      const data = r.ok ? await r.json() : null;
+      if (!Number.isFinite(data?.current?.temperature_2m)) throw Error();
+      const fresh = {at: Date.now(), want: place, here: !!pos, data};
+      try { localStorage.setItem("vesper.enigma.temp", JSON.stringify(fresh)); } catch {}
+      return fresh;
+    } catch { return kept && {...kept, stale: true}; }
+  })().finally(() => { tempLoading = null; });
+}
+const tempIn = (c, unit) => Math.round(unit === "f" ? c * 9 / 5 + 32 : c) + "°";
+const tempMode = c => c >= 30 ? "hot" : c <= 18 ? "cool" : "mild";
+function tempTop(kept, unit) {
+  const c = kept.data.current, top = el("div", "temp-top");
+  top.append(el("b", "", kept.here ? "TEMP HERE" : "TEMP BKK"), el("strong", "", tempIn(c.temperature_2m, unit)), el("span", "", "ชื้น " + Math.round(num(c.relative_humidity_2m)) + "%"));
+  return top;
+}
+function tempBar(c) { const bar = el("div", "temp-bar"); bar.style.setProperty("--at", Math.min(100, Math.max(0, (c + 10) / 55 * 100)) + "%"); bar.setAttribute("aria-hidden", "true"); return bar; }
+function tempTile(box) {
+  box.append(gauge("Temp", "กำลังวัด…", ""), el("div", "temp-bar"), el("small", "", "ตำแหน่งเครื่องนี้"));
+  tempData(false).then(kept => {
+    if (!box.isConnected) return;
+    if (!kept) return box.replaceChildren(gauge("Temp", "ออฟไลน์", "—"), el("div", "temp-bar"), el("small", "", "วัดไม่ได้ · แตะเพื่อลองใหม่"));
+    const c = kept.data.current, {unit, place} = tempSet();
+    box.dataset.mode = tempMode(c.temperature_2m);
+    box.replaceChildren(tempTop(kept, unit), tempBar(c.temperature_2m), el("small", "", kept.here || place === "bkk" ? "รู้สึกเหมือน " + tempIn(num(c.apparent_temperature), unit) + (kept.stale ? " · ข้อมูลเก่า" : "") : "กรุงเทพฯ · แตะเพื่อวัดตรงที่คุณอยู่"));
+  });
+}
+async function tempRoom(box, force = false) {
+  const status = el("p", "enigma-note", "กำลังวัดอุณหภูมิตรงที่เครื่องนี้อยู่…");
+  status.setAttribute("role", "status");
+  box.replaceChildren(status);
+  const kept = await tempData(true, force);
+  if (!box.isConnected) return;
+  const set = tempSet(), again = action("วัดใหม่", () => tempRoom(box, true)), tools = el("div", "enigma-moon-nav");
+  const pick = (text, on, change) => { const b = action(text, () => { storeTempSet({...tempSet(), ...change}); tempRoom(box, "place" in change); }); b.setAttribute("aria-pressed", on); return b; };
+  tools.append(again, pick("°C", set.unit === "c", {unit: "c"}), pick("°F", set.unit === "f", {unit: "f"}), pick("ตำแหน่งเครื่องนี้", set.place === "here", {place: "here"}), pick("กรุงเทพฯ", set.place === "bkk", {place: "bkk"}));
+  if (!kept) return box.replaceChildren(el("p", "enigma-note", "วัดไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่"), tools);
+  const c = kept.data.current, hero = el("div", "enigma-panel temp-hero"), scale = el("div", "temp-scale"), hours = el("ol", "enigma-panel temp-hours");
+  hero.dataset.mode = tempMode(c.temperature_2m);
+  for (const t of [-10, 0, 10, 20, 30, 40]) scale.append(el("span", "", tempIn(t, set.unit)));
+  scale.setAttribute("aria-hidden", "true");
+  hero.append(tempTop(kept, set.unit), el("p", "", "รู้สึกเหมือน " + tempIn(num(c.apparent_temperature), set.unit) + " · ลม " + Math.round(num(c.wind_speed_10m)) + " กม./ชม."), tempBar(c.temperature_2m), scale);
+  const h = kept.data.hourly || {}, from = Math.max(0, (h.time || []).findIndex(t => String(t).slice(0, 13) === String(c.time).slice(0, 13)));
+  (h.time || []).slice(from, from + 12).forEach((t, i) => {
+    const v = num(h.temperature_2m?.[from + i]), li = el("li"), b = el("b", "", tempIn(v, set.unit));
+    li.dataset.mode = tempMode(v);
+    li.append(el("small", "", i ? String(t).slice(11, 16) : "NOW"), b); hours.append(li);
+  });
+  hours.setAttribute("aria-label", "12 ชั่วโมงข้างหน้า");
+  const where = kept.here ? "ตำแหน่งของเครื่องนี้ (" + kept.data.latitude?.toFixed?.(2) + ", " + kept.data.longitude?.toFixed?.(2) + ")" : set.place === "here" ? "กรุงเทพฯ เพราะเครื่องไม่ได้ให้ตำแหน่ง (เปิด Location ใน Windows แล้วกดวัดใหม่)" : "กรุงเทพฯ";
+  const source = el("a", "", "Open-Meteo.com"), foot = el("p", "enigma-note", "อากาศที่ " + where + " · วัด " + new Date(kept.at).toLocaleTimeString("th-TH", {hour: "2-digit", minute: "2-digit"}) + (kept.stale ? " (ข้อมูลเก่า)" : "") + " · คอมไม่มีเทอร์โมมิเตอร์ในตัว ค่านี้มาจาก ");
+  source.href = "https://open-meteo.com/"; source.target = "_blank"; source.rel = "noopener noreferrer"; foot.append(source);
+  box.replaceChildren(hero, tools, el("h2", "", "12 ชั่วโมงข้างหน้า"), hours, foot);
+}
+
 const gauge = (tag, name, value) => { const row = el("div", "enigma-top"); row.append(el("b", "", name), el("strong", "", value)); row.dataset.tag = tag; return row; };
-const ENIGMA_ROOMS = [["moon", "Moon", "ดวงจันทร์", moonTile, moonRoom], ["rain", "Rain", "ฝน", rainTile, rainRoom], ["spend", "Spend", "รายจ่าย", spendTile, spendRoom]];
+const ENIGMA_ROOMS = [["moon", "Moon", "ดวงจันทร์", moonTile, moonRoom], ["rain", "Rain", "ฝน", rainTile, rainRoom], ["spend", "Spend", "รายจ่าย", spendTile, spendRoom], ["temp", "Temp", "อุณหภูมิ", tempTile, tempRoom]];
 
 function enigmaPage(room = "") {
   if (typeof closePantip === "function") closePantip();
