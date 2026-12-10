@@ -249,7 +249,7 @@ NEWS_FEEDS = {  # keep in step with `sources` in home.js: api/news/<tab><index>
     'api/news/inc1': 'https://news.google.com/rss/search?q=' + quote('น้ำท่วม OR ไฟไหม้ OR แผ่นดินไหว OR ดินถล่ม OR พายุ') + '&hl=th&gl=TH&ceid=TH:th',
     'api/news/inc2': 'https://news.google.com/rss/search?q=' + quote('ประกาศจับ OR รางวัลนำจับ OR ประกาศตามตัว OR ช่วยตามหา OR ประกาศตามหา') + '&hl=th&gl=TH&ceid=TH:th',
     'api/news/quake': 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson',
-    'api/news/wanted': 'https://api.fbi.gov/wanted/v1/list?pageSize=20',
+    'api/news/gdacs': 'https://www.gdacs.org/xml/rss.xml',
 }
 
 

@@ -19,6 +19,8 @@ test("quakes keep only well-formed USGS events; nearby or strong ones matter",()
   const q=I.parseQuakes(JSON.stringify({features:[f("a",5,20,97),f("b",4.6,-30,-71),f("c",7,-30,-71),f("d",5,20,97,"https://evil.example/")]}));
   assert.deepEqual(q.map(x=>x.id),["a","b","c"]);
   assert.deepEqual(q.filter(I.quakeMatters).map(x=>x.id),["a","c"]);
+  // GDACS: near Thailand or red anywhere.
+  assert.deepEqual([{level:"Green",lat:16,lon:103},{level:"Red",lat:-20,lon:60},{level:"Orange",lat:-8,lon:112}].map(I.hazardMatters),[true,true,false]);
 });
 test("wanted and missing headlines: tag and reward from the words",()=>{
   assert.equal(I.incWantedKind("ตร.ออกหมายจับคนร้าย"),"ประกาศจับ");

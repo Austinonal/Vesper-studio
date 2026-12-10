@@ -390,8 +390,18 @@ dialog:has(.inc),dialog:has(.inc-board){width:min(860px,96vw)}
 .inc-track{height:8px;border-radius:4px;background:var(--edge)}.inc-track i{display:block;height:100%;border-radius:4px;background:color-mix(in srgb,var(--alert) 55%,var(--sub));transition:width 300ms var(--ease-out)}
 .inc-bars .hot{color:var(--text)}.inc-bars .hot .inc-track i{background:var(--alert);box-shadow:0 0 8px var(--alert)}.inc-bars b{text-align:right;font-family:var(--mono,monospace)}
 .inc-warn{border-left:3px solid var(--amber);padding:8px 12px;background:color-mix(in srgb,var(--amber) 8%,transparent)}
-.wanted-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:12px 0}
-.wanted{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--edge);border-radius:6px;background:var(--base)}.wanted img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:4px;background:var(--panel)}
-.wanted small{color:var(--sub)}.wanted .reward{margin:0;color:var(--amber);font-weight:600}.wanted details p{font-size:13px;color:var(--sub)}.wanted .command{margin:0}
+.inc-ping.bump{animation:inc-bump 320ms var(--ease-out),inc-ping 2s var(--ease-out) infinite}
+@keyframes inc-bump{40%{transform:scale(1.18)}}
+.inc-facts>div,.inc-bars>div{animation:inc-rise 260ms var(--ease-out) both;animation-delay:calc(var(--i,0) * 35ms)}
+@keyframes inc-rise{from{opacity:0;transform:translateY(6px)}}
+.inc-track i{transform-origin:left;animation:inc-grow 480ms var(--ease-out) both;animation-delay:calc(120ms + var(--i,0) * 40ms)}
+@keyframes inc-grow{from{transform:scaleX(0)}}
+.inc-toast{position:fixed;right:20px;bottom:80px;z-index:56;width:min(380px,calc(100vw - 40px));display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 36px 12px 12px;border:1px solid var(--alert);border-radius:10px;background:color-mix(in srgb,var(--alert) 8%,var(--panel));box-shadow:0 12px 32px rgb(0 0 0/.35);animation:inc-in 220ms var(--ease-out)}
+.inc-toast.out{animation:inc-out 150ms ease-in forwards}
+@keyframes inc-in{from{opacity:0;transform:translateY(12px) scale(.97)}}@keyframes inc-out{to{opacity:0;transform:translateY(8px) scale(.97)}}
+.inc-toast .inc-map{grid-area:auto;align-self:start;max-height:120px}.inc-toast>div{display:grid;gap:4px;min-width:0;align-content:start}.inc-toast strong{font-size:14px;line-height:1.35;overflow-wrap:anywhere}.inc-toast small{color:var(--sub)}
+.inc-toast .command{justify-self:start;width:auto;margin:4px 0 0;min-height:36px}
+.inc-chip{justify-self:start;padding:2px 8px;border-radius:999px;background:var(--alert);color:#1a0606;font:700 11px var(--mono,monospace);letter-spacing:.04em}
+.inc-x{position:absolute;top:6px;right:6px;width:44px;height:44px;padding:0;border:0;background:none;color:var(--sub);font-size:20px;border-radius:8px}.inc-x:hover{color:var(--text)}
 @media (max-width:640px){.inc{grid-template-columns:1fr;grid-template-areas:"map" "facts" "side"}}
-@media (prefers-reduced-motion:reduce){.inc-ping,.inc-map .pulse{animation:none}}
+@media (prefers-reduced-motion:reduce){.inc-ping,.inc-ping.bump,.inc-map .pulse,.inc-facts>div,.inc-bars>div,.inc-track i,.inc-toast,.inc-toast.out{animation:none}}
