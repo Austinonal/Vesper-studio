@@ -25,3 +25,9 @@ test("a book passes; bad colours, fonts, positions and non-JPEG images do not",(
     {...good,pages:[{blocks:[{id:"t",type:"text",text:"a",x:120,y:0,w:10}]}]},
     {...good,pages:[{blocks:[{id:"i",type:"image",src:"javascript:alert(1)",x:0,y:0,w:10}]}]}]){o.book=bad;assert.throws(()=>M.validate(b),/Invalid book/);}
 });
+test("ink strokes are validated on import", () => {
+  const b={version:1,project:M.seed().projects[0],files:[]};
+  b.project.ink=[{points:[[1,2,.5],[3.5,4,1]],pen:true}];assert.doesNotThrow(()=>M.validate(b));
+  for(const bad of [{points:[],pen:false},{points:[[1,2]],pen:false},{points:[[1,2,7]],pen:false},{points:[[1,"x",.5]],pen:false},{points:[[1,2,.5]],pen:"yes"},null]){b.project.ink=[bad];assert.throws(()=>M.validate(b),/Invalid ink/);}
+  b.project.ink=Array(M.MAX_INK+1).fill({points:[[0,0,.5]],pen:false});assert.throws(()=>M.validate(b),/Invalid ink/);
+});

@@ -3,6 +3,7 @@ const Vesper = (() => {
   const id = () => crypto.randomUUID();
   const MAX_FILE = 6 * 1024 * 1024;
   const MAX_TOTAL = 18 * 1024 * 1024;
+  const MAX_INK = 1000, MAX_INK_POINTS = 2000;
   function object(kind, title, body, x, y, asset = null) {
     return {id:id(), kind, title, body, x, y, asset};
   }
@@ -58,6 +59,8 @@ const Vesper = (() => {
         assert(t&&str(t.id,100)&&!keys.has(t.id)&&str(t.title,160)&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)&&Number.isInteger(t.dur)&&t.dur>0&&t.dur<=2880&&(t.start===null||Number.isInteger(t.start)&&t.start>=0&&t.start<1440)&&[1,2,3].includes(t.prio)&&(t.photo===undefined||typeof t.photo==="string"&&t.photo.length<=300000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(t.photo)),"Invalid event.");keys.add(t.id);
       }
     }
+    assert(p.ink===undefined||Array.isArray(p.ink)&&p.ink.length<=MAX_INK&&p.ink.every(s=>s&&typeof s.pen==="boolean"&&Array.isArray(s.points)&&s.points.length>=1&&s.points.length<=MAX_INK_POINTS
+      &&s.points.every(q=>Array.isArray(q)&&q.length===3&&coord(q[0])&&coord(q[1])&&Number.isFinite(q[2])&&q[2]>=0&&q[2]<=1)),"Invalid ink.");
     const v=p.view;
     assert(v && coord(v.x) && coord(v.y) && Number.isFinite(v.z) && v.z>=.2 && v.z<=3 && ["canvas","library","calendar"].includes(v.tab),"Invalid view.");
     return b;
@@ -70,6 +73,6 @@ const Vesper = (() => {
     const score=s=>{const w=words(s);return w.reduce((a,k)=>a+(freq.get(k)||0),0)/Math.max(1,w.length);};
     return sentences.sort((a,b)=>score(b.s)-score(a.s)).slice(0,4).map(a=>a.title+" — "+a.s).join("\n\n") || "Add a note with text to generate a digest.";
   }
-  return {id,object,workspace,seed,validate,digest,MAX_FILE,MAX_TOTAL};
+  return {id,object,workspace,seed,validate,digest,MAX_FILE,MAX_TOTAL,MAX_INK,MAX_INK_POINTS};
 })();
 if(typeof module!=="undefined") module.exports=Vesper;

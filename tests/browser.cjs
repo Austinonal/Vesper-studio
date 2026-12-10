@@ -12,7 +12,7 @@ async function main(){
       const context=await browser.newContext({viewport:{width,height}});
       await context.route("http://localhost/**",route=>{
         const file=new URL(route.request().url()).pathname.slice(1)||"index.html";
-        return ['index.html', 'app.js', 'model.js', 'style.css', 'vendor/creative-tools.js', 'vendor/fuse.js', 'oss.js', 'media.js', 'copilot.js', 'toolbox.js','schedule.js','planner.js','dayview.js','book.js','radial.js','notelab.js','pdf-reader.js','home.js','outings.js','alerts.js','trace.js','pantip.js','mood.js','vendor/exifr.js'].includes(file)?route.fulfill({path:path.join(root,file)}):route.abort();
+        return ['index.html', 'app.js', 'model.js', 'style.css', 'vendor/creative-tools.js', 'vendor/fuse.js', 'oss.js', 'media.js', 'copilot.js', 'toolbox.js','schedule.js','planner.js','dayview.js','book.js','radial.js','notelab.js','pdf-reader.js','home.js','outings.js','alerts.js','trace.js','pantip.js','mood.js','vendor/exifr.js','ink.js','vendor/perfect-freehand.js'].includes(file)?route.fulfill({path:path.join(root,file)}):route.abort();
       });
       const p=await context.newPage();p.setDefaultTimeout(6000);
       p.on("pageerror",e=>errors.push(e.message));await p.goto("http://localhost/");await p.click("#resumeProject");
@@ -47,6 +47,10 @@ async function main(){
     assert.equal(await p.locator("html").getAttribute("class"),"");assert.match(await p.textContent("#theme"),/Classic$/);
     await p.keyboard.press("Control+k");await p.fill("dialog input","switch theme");await p.press("dialog input","Enter");
     assert.equal(await p.locator("html").getAttribute("class"),"light");
+    await p.click("#canvasTab");await p.click("#pen");assert.equal(await p.getAttribute("#pen","aria-pressed"),"true");const bb=await p.locator("#board").boundingBox();
+    await p.mouse.move(bb.x+300,bb.y+300);await p.mouse.down();await p.mouse.move(bb.x+420,bb.y+340,{steps:8});await p.mouse.up();
+    assert.equal(await p.locator("#ink path").count(),1);await p.keyboard.press("Control+z");assert.equal(await p.locator("#ink path").count(),0);
+    await p.keyboard.press("Control+y");assert.equal(await p.locator("#ink path").count(),1);await p.keyboard.press("p");assert.equal(await p.getAttribute("#pen","aria-pressed"),"false");
     await p.waitForFunction(()=>document.querySelector("#status").textContent==="Saved locally");await p.reload();await p.click("#resumeProject");
     await p.waitForSelector(".card");assert.equal(await p.locator(".card").count(),6);
     const [dl]=await Promise.all([p.waitForEvent("download"),p.click("#backup")]);
@@ -54,10 +58,11 @@ async function main(){
     const other=await fresh(390,760);
     await other.setInputFiles("#archive",{name:"backup.json",mimeType:"application/json",buffer:backup});
     await other.waitForFunction(()=>document.querySelectorAll(".card").length===6);
+    assert.equal(await other.locator("#ink path").count(),1);
     await other.locator(".file").focus();await other.keyboard.press("Enter");
     const [asset]=await Promise.all([other.waitForEvent("download"),other.click("#download")]);
     assert.equal(await fs.readFile(await asset.path(),"utf8"),"original asset");
-    assert.deepEqual(errors,[]);console.log("PASS · workspace edit, history, keyboard move, zoom, projects, file, library, assistant, palette, theme, reload and portable restore");
+    assert.deepEqual(errors,[]);console.log("PASS · workspace edit, history, keyboard move, zoom, projects, file, library, assistant, palette, theme, pen ink, reload and portable restore");
   }finally{await browser.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

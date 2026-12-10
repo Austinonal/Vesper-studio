@@ -320,3 +320,10 @@ dialog:not([open])::backdrop{opacity:0;transition-duration:130ms}
 #dialogBody .set-text small[data-tone=ok]{color:var(--mint)}#dialogBody .set-text small[data-tone=err]{color:var(--amber)}.set-ctl .set-save{min-width:7.5em;text-align:center;justify-content:center}.set-ctl .set-drop{border-color:transparent;background:none;color:var(--sub)}.set-ctl .set-drop:hover{color:var(--amber)}.set-ctl [hidden]{display:none}
 .set-wide{grid-template-columns:1fr}.set-wide:has(textarea) .set-ctl{flex-wrap:wrap;justify-content:flex-end}.set-wide textarea{flex:1 1 100%;margin:0;font:inherit;line-height:1.6;resize:vertical}.set-wide .set-ctl{justify-content:stretch;flex-wrap:nowrap}.set-wide input{flex:1;min-width:0;height:34px;margin:0}.set-ctl select{max-width:260px}.set-ctl select:disabled{opacity:.5}
 @media(max-width:600px){.set-row{grid-template-columns:1fr}.set-ctl{justify-content:flex-start}.set-ctl .command,.set-ctl select{min-height:44px}}
+/* Pen mode. Ink is amber so it never reads as a mint mind-map arrow. */
+#ink{position:absolute;width:1px;height:1px;overflow:visible;transform-origin:0 0;pointer-events:none;fill:var(--amber)}
+#zoombar #pen{display:flex;align-items:center;gap:6px;min-height:36px;border-left:1px solid var(--edge);transition:background-color 150ms ease-out,color 150ms ease-out}
+#zoombar #pen[aria-pressed="true"]{background:var(--amber);color:var(--base)}
+#zoombar #clearInk{border-left:1px solid var(--edge)}
+#board.inking,#board.inking .card{cursor:crosshair}
+@media (prefers-reduced-motion:reduce){#zoombar #pen{transition:none}}

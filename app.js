@@ -27,14 +27,14 @@ function persist(files=[]){
   state.rev++;
 }
 function edit(change,files=[]){
-  const h=history();h.past.push(structuredClone(project().objects));if(h.past.length>40)h.past.shift();h.future=[];
+  const h=history();h.past.push(structuredClone([project().objects,project().ink||[]]));if(h.past.length>40)h.past.shift();h.future=[];
   change();persist(files);render();
 }
 function travel(reverse){
   if(!canLeave())return;
   const h=history(),from=reverse?h.future:h.past,to=reverse?h.past:h.future;
   if(!from.length){message(reverse?"Nothing to redo":"Nothing to undo");return;}
-  to.push(project().objects);project().objects=from.pop();project().view.selected=null;persist();render();
+  to.push([project().objects,project().ink||[]]);[project().objects,project().ink]=from.pop();project().view.selected=null;persist();render();
 }
 function dialog(title,...children){const d=$("dialog");if(d.open&&d.classList.contains("floating")&&$("dialogTitle").textContent!==title){d.close();d.classList.remove("floating");}  // another window takes over from a floating one
   $("dialogTitle").textContent=title;$("dialogBody").replaceChildren(...children);if(!d.open)d.classList.contains("floating")?d.show():d.showModal();}
@@ -58,7 +58,7 @@ function addObject(kind,title,body="",asset=null,files=[]){
 }
 function transform(){
   const v=project().view;$("world").style.transform="translate("+v.x+"px,"+v.y+"px) scale("+v.z+")";
-  $("wires").style.transform=$("world").style.transform;$("zoom").textContent=Math.round(v.z*100)+"%";
+  $("wires").style.transform=$("ink").style.transform=$("world").style.transform;$("zoom").textContent=Math.round(v.z*100)+"%";
 }
 function zoom(factor,x=$("board").clientWidth/2,y=$("board").clientHeight/2){
   const v=project().view,n=Math.max(.2,Math.min(3,v.z*factor));v.x=x-(x-v.x)*n/v.z;v.y=y-(y-v.y)*n/v.z;v.z=n;transform();persist();
@@ -125,11 +125,11 @@ function render(){
   $("board").hidden=!canvas;$("library").hidden=p.view.tab!=="library";$("calendar").hidden=p.view.tab!=="calendar";$("calendarTab").classList.toggle("active",!$("calendar").hidden);if(!$("calendar").hidden)drawCalendar();$("canvasTab").classList.toggle("active",canvas);$("libTab").classList.toggle("active",p.view.tab==="library");
   $("world").replaceChildren(...p.objects.map(card));$("board").querySelector(".empty")?.remove();
   if(!p.objects.length)$("board").append(el("p","empty","Start this board with a note or file."));
-  $("count").textContent=p.objects.length+" objects";transform();library();editor();drawWires();
+  $("count").textContent=p.objects.length+" objects";transform();library();editor();drawWires();drawInk();
 }
 function tab(t){project().view.tab=t;render();persist();}
 $("board").onpointerdown=e=>{
-  if(e.target.closest("#zoombar")||e.button!==0)return;
+  if(e.target.closest("#zoombar")||e.button!==0||penDown(e))return;
   const b=e.target.closest(".card"),o=b&&project().objects.find(o=>o.id===b.dataset.id),v=project().view;
   drag={x:e.clientX,y:e.clientY,ox:o?o.x:v.x,oy:o?o.y:v.y,o,b,moved:false,id:e.pointerId};$("board").setPointerCapture(e.pointerId);
 };
@@ -190,7 +190,7 @@ $("archive").onchange=guarded(async()=>{
   for(const f of b.files){
     const id=M.id(),data=Uint8Array.from(atob(f.data),c=>c.charCodeAt(0));ids.set(f.id,id);files.push([id,new Blob([data],{type:f.type})]);
   }
-  p.objects=b.project.objects.map(o=>({...M.object(o.kind,o.title,o.body,o.x,o.y,ids.get(o.asset)||null),id:o.id,color:o.color,links:o.links}));p.events=b.project.events||[];
+  p.objects=b.project.objects.map(o=>({...M.object(o.kind,o.title,o.body,o.x,o.y,ids.get(o.asset)||null),id:o.id,color:o.color,links:o.links}));p.events=b.project.events||[];p.ink=b.project.ink||[];
   const v=b.project.view;
   for(const k of ["x","y","z","tab"])p.view[k]=v[k];
   for(const k of ["width","height","winX","winY"])if(Number.isFinite(v[k]))p.view[k]=v[k];
