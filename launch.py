@@ -21,9 +21,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROOT = Path(__file__).resolve().parent
 PUBLIC = {"index.html", "style.css", "app.js", "model.js", "vendor/creative-tools.js", "vendor/fuse.js", "oss.js", "media.js", "copilot.js", "toolbox.js","schedule.js","planner.js","dayview.js","book.js","radial.js","notelab.js","pdf-reader.js","home.js","vendor/pdf.min.mjs","vendor/pdf.worker.min.mjs"}
 PORT = 48731
-for _ext, _kind in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".html", "text/html")):
+for _ext, _kind in ((".wasm", "application/wasm"), (".task", "application/octet-stream"), (".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".html", "text/html")):
     mimetypes.add_type(_kind, _ext)  # the Windows registry can map these to text/plain, which nosniff then blocks
-PUBLIC.update({"outings.js", "alerts.js", "trace.js", "pantip.js", "pinterest.js", "enigma.js", "keys.js", "incidents.js", "starter-python.js", "mood.js", "vendor/exifr.js", "ink.js", "vendor/perfect-freehand.js"})
+PUBLIC.update({"outings.js", "alerts.js", "trace.js", "pantip.js", "pinterest.js", "enigma.js", "keys.js", "incidents.js", "starter-python.js", "mood.js", "vendor/exifr.js", "ink.js", "vendor/perfect-freehand.js", "hands.js"})
+# Hand control: fetched by fetch_hands.py at release time, so they can be missing in a checkout.
+PUBLIC.update("vendor/mediapipe/" + n for n in ("vision_bundle.mjs", "vision_wasm_internal.js", "vision_wasm_internal.wasm", "gesture_recognizer.task"))
 
 
 def video_results(query):
@@ -336,7 +338,7 @@ class Studio(BaseHTTPRequestHandler):
             except (OSError, ValueError, http.client.HTTPException):
                 self.send_error(502, "Feed unavailable")
             return
-        if not self.valid_host() or name not in PUBLIC:
+        if not self.valid_host() or name not in PUBLIC or not (ROOT / name).is_file():
             self.send_error(404)
             return
         self.send_bytes(200, (ROOT / name).read_bytes(), mimetypes.guess_type(name)[0] or "text/javascript")
