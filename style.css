@@ -405,3 +405,26 @@ dialog:has(.inc),dialog:has(.inc-board){width:min(860px,96vw)}
 .inc-x{position:absolute;top:6px;right:6px;width:44px;height:44px;padding:0;border:0;background:none;color:var(--sub);font-size:20px;border-radius:8px}.inc-x:hover{color:var(--text)}
 @media (max-width:640px){.inc{grid-template-columns:1fr;grid-template-areas:"map" "facts" "side"}}
 @media (prefers-reduced-motion:reduce){.inc-ping,.inc-ping.bump,.inc-map .pulse,.inc-facts>div,.inc-bars>div,.inc-track i,.inc-toast,.inc-toast.out{animation:none}}
+/* Hand control: the camera panel (bottom left) and the finger cursor, both popovers so they stay above open windows */
+.hand-hud{inset:auto auto 20px 104px;margin:0;width:248px;padding:10px;border:1px solid var(--mint);border-radius:10px;background:color-mix(in srgb,var(--panel) 95%,transparent);color:var(--text);box-shadow:0 12px 32px rgb(0 0 0/.35);animation:hand-in 200ms var(--ease-out)}
+@keyframes hand-in{from{opacity:0;transform:translateY(10px) scale(.97)}}
+.hand-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}.hand-head b{margin-right:auto;font-size:13px}
+.hand-head .command{width:auto;margin:0;min-height:36px;padding:4px 12px}.hand-head .command:active{transform:scale(.96)}
+.hand-live{display:inline-flex;align-items:center;gap:5px;font:600 11px var(--mono,monospace);color:var(--alert,#ff5d5d)}
+.hand-live::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;animation:hand-blink 1.6s ease-in-out infinite}
+@keyframes hand-blink{50%{opacity:.35}}
+.hand-hud.failed .hand-live{color:var(--sub)}.hand-hud.failed .hand-live::before{animation:none}
+.hand-view{position:relative;aspect-ratio:4/3;border-radius:6px;overflow:hidden;background:#000;transform:scaleX(-1)}
+.hand-view video,.hand-view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.hand-view video{opacity:.55}
+.hand-say{margin:8px 0 6px;font-size:13px;color:var(--mint)}.hand-say[data-tone=err]{color:var(--alert,#ff5d5d)}
+.hand-help{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-size:12px;color:var(--sub)}
+.hand-help li{display:flex;gap:8px;align-items:center;padding:3px 6px;border-radius:4px;transition:background-color 150ms var(--ease-out),color 150ms var(--ease-out)}
+.hand-help kbd{min-width:78px;font:600 11px var(--mono,monospace)}.hand-help li.now{background:color-mix(in srgb,var(--mint) 16%,transparent);color:var(--text)}
+.hand-cursor{inset:0 auto auto 0;margin:0;padding:0;border:0;background:none;overflow:visible;pointer-events:none;width:0;height:0}
+.hand-cursor::before{content:"";position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:2px solid var(--mint);background:color-mix(in srgb,var(--mint) 14%,transparent);box-shadow:0 0 10px color-mix(in srgb,var(--mint) 55%,transparent);transition:transform 120ms var(--ease-out),border-color 120ms var(--ease-out),background-color 120ms var(--ease-out)}
+.hand-cursor.over::before{border-color:#fff;transform:scale(1.15)}
+.hand-cursor.down::before{transform:scale(.7);background:color-mix(in srgb,var(--mint) 45%,transparent)}
+.hand-cursor::after{content:"";position:absolute;left:-21px;top:-21px;width:42px;height:42px;border-radius:50%;background:conic-gradient(var(--mint) calc(var(--hold,0) * 360deg),transparent 0);-webkit-mask:radial-gradient(circle,transparent 18px,#000 19px);mask:radial-gradient(circle,transparent 18px,#000 19px);opacity:calc(var(--hold,0) * 1)}
+.hand-cursor.tap::before{animation:hand-tap 320ms var(--ease-out)}
+@keyframes hand-tap{from{box-shadow:0 0 0 0 var(--mint)}to{box-shadow:0 0 0 20px transparent}}
+@media (prefers-reduced-motion:reduce){.hand-hud,.hand-live::before,.hand-cursor.tap::before{animation:none}.hand-cursor::before,.hand-help li{transition:none}}

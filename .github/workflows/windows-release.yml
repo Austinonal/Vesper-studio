@@ -20,6 +20,8 @@ jobs:
           $version = (Get-Content VERSION -Raw).Trim()
           $runtime = Join-Path $env:RUNNER_TEMP python-embed.zip
           Invoke-WebRequest https://www.python.org/ftp/python/3.13.9/python-3.13.9-embed-amd64.zip -OutFile $runtime
+          python fetch_hands.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python package_release.py $env:RUNNER_TEMP $runtime
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $zip = Join-Path $env:RUNNER_TEMP "Vesper-Studio-v$version-Windows-x64.zip"

@@ -4,3 +4,4 @@ node_modules/
 *.vesper.json
 .DS_Store
 
+vendor/mediapipe/
