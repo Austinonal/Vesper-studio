@@ -1,5 +1,6 @@
 "use strict";
 // Pen mode: freehand ink over the board. Strokes live in project().ink, so undo, saving and backups cover them.
+// shortcut: ink is anchored to the board, not to cards, so moving a card leaves its circle behind; anchor strokes to a card id when that is wanted.
 let pen=false,stroke=null;
 const svgNode=(tag,attrs)=>{const n=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 function inkPath(points,real){
