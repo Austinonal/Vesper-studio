@@ -11,6 +11,10 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
   assert.equal(await p.locator("#dialogTitle").textContent(),"ตั้งค่า");
   const dlg=p.locator("#dialogBody");
   await p.getByText("ไม่ได้เชื่อม VoiceStudio",{exact:false}).waitFor();
+  // Crimson is the HUD layout in another palette: both classes, and the theme button names it.
+  await dlg.getByRole("button",{name:"Crimson",exact:true}).click();
+  assert.deepEqual(await p.evaluate(()=>[...document.documentElement.classList].sort()),["crimson","hud"]);assert.match(await p.textContent("#theme"),/Crimson$/);
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--mint").trim()),"#ff4d6d");
   await dlg.getByRole("button",{name:"Light",exact:true}).click();
   assert.ok(await p.evaluate(()=>document.documentElement.classList.contains("light")),"theme applies");
   assert.equal(await dlg.getByRole("button",{name:"Light",exact:true}).getAttribute("aria-pressed"),"true","pick marked in place");

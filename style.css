@@ -428,3 +428,19 @@ dialog:has(.inc),dialog:has(.inc-board){width:min(860px,96vw)}
 .hand-cursor.tap::before{animation:hand-tap 320ms var(--ease-out)}
 @keyframes hand-tap{from{box-shadow:0 0 0 0 var(--mint)}to{box-shadow:0 0 0 20px transparent}}
 @media (prefers-reduced-motion:reduce){.hand-hud,.hand-live::before,.hand-cursor.tap::before{animation:none}.hand-cursor::before,.hand-help li{transition:none}}
+/* Crimson theme: the HUD layout on near-black, with a crimson accent and graphite lines (picked in Settings → ธีม).
+   Accent #ff4d6d on #06070a is 6.3:1, sub text #a6a3ab is 8.1:1; alerts move to gold so they stay apart from the accent. */
+:root.hud.crimson{--base:#06070a;--side:#0a0b0f;--panel:#101117;--edge:#2b2d36;--control:#6f6b78;--text:#eeeaec;--sub:#a6a3ab;--mint:#ff4d6d;--amber:#ffb454;--active:#2a0d16;--scroll-thumb:#5b1a2b;
+  --glow:0 0 14px #ff2e5440;--strip:linear-gradient(90deg,#7a1529,#4a0d1a 70%,#22070d);
+  background:radial-gradient(ellipse at 50% -10%,#2a0912 0,var(--base) 62%) fixed}
+:root.crimson header{background:linear-gradient(#13060b,var(--side));border-bottom-color:#4a1824;box-shadow:0 1px 0 #ff4d6d1f}
+:root.crimson #board{background-image:linear-gradient(#ffffff0a 1px,transparent 1px),linear-gradient(90deg,#ffffff0a 1px,transparent 1px)}
+:root.crimson :is(dialog,#editor){border-color:#4a1824}
+:root.crimson footer{border-top-color:#4a1824}
+/* The title strip is dark crimson here, so its text and buttons are light. */
+:root.crimson :is(dialog,#editor)>.windowhead,:root.crimson .windowhead button,:root.crimson #editor .windowhead button{color:var(--text)}
+:root.crimson .windowhead button:hover:enabled,:root.crimson #editor .windowhead button:hover:enabled{background:#ffffff1a;border-color:#ffffff33}
+:root.crimson :is(.enigma-tile,.enigma-panel){--rain:#ff4d6d;--tint:#ff4d6d;border-color:#3a1520}
+:root.crimson .enigma-bars{border-bottom-color:#3a1520;background:repeating-linear-gradient(#ff4d6d0d 0 1px,transparent 1px 16px),linear-gradient(#2a091200,#4a0d1ab3)}
+:root.crimson .enigma-bars i{border-top-color:#ffd6de;background:linear-gradient(#ff7a90,#c22745 55%,#5e0f20);box-shadow:0 -3px 12px -3px #ff4d6daa,inset 0 6px 8px -6px #ffffff70}
+:root.crimson .enigma-week li{border-bottom-color:#2b1a20}:root.crimson .enigma-week i{background:linear-gradient(90deg,#ff4d6d var(--fill),#2b1a20 var(--fill));box-shadow:0 0 10px -2px #ff4d6d66}
