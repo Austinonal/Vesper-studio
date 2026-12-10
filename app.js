@@ -190,7 +190,7 @@ $("archive").onchange=guarded(async()=>{
   for(const f of b.files){
     const id=M.id(),data=Uint8Array.from(atob(f.data),c=>c.charCodeAt(0));ids.set(f.id,id);files.push([id,new Blob([data],{type:f.type})]);
   }
-  p.objects=b.project.objects.map(o=>({...M.object(o.kind,o.title,o.body,o.x,o.y,ids.get(o.asset)||null),id:o.id,color:o.color,links:o.links}));p.events=b.project.events||[];p.ink=b.project.ink||[];
+  p.objects=b.project.objects.map(o=>({...M.object(o.kind,o.title,o.body,o.x,o.y,ids.get(o.asset)||null),id:o.id,color:o.color,links:o.links,book:o.book}));p.events=b.project.events||[];p.ink=b.project.ink||[];
   const v=b.project.view;
   for(const k of ["x","y","z","tab"])p.view[k]=v[k];
   for(const k of ["width","height","winX","winY"])if(Number.isFinite(v[k]))p.view[k]=v[k];

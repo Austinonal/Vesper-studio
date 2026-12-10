@@ -43,7 +43,10 @@ const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4n
   const spine=p.locator("#results .spine",{hasText:"Material direction"});
   assert.equal(await spine.evaluate(s=>getComputedStyle(s).fontFamily.includes("Consolas")),true,"the spine takes the book's font");
   assert.ok(await p.locator("#results .shelf").isVisible());
+  const backup=await p.evaluate(()=>JSON.stringify({version:1,project:project(),files:[]}));
+  await p.setInputFiles("#archive",{name:"books.vesper.json",mimeType:"application/json",buffer:Buffer.from(backup)});
+  await p.waitForFunction(()=>state.projects.length===2&&project().objects.find(o=>o.title==="Material direction")?.book?.pages.length===2);
   assert.deepEqual(errors,[]);
-  console.log("PASS library: spine shelf, search, kind chips, arrow keys, open book, body edit, text block, photo, keyboard move, add page, font and cover, backup check, Escape back to shelf");
+  console.log("PASS library: spine shelf, search, kind chips, arrow keys, open book, body edit, text block, photo, keyboard move, add page, font and cover, backup check, import keeps books, Escape back to shelf");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
