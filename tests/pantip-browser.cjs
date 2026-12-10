@@ -36,15 +36,15 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
   assert.equal(await framed(),"https://pantip.com/forum/chalermthai","liking and filtering keep the frame");
   await p.locator(".pantip-list a").click();assert.equal(await framed(),"https://pantip.com/topic/43123456");
   await p.getByRole("button",{name:"ปิดกรอบ"}).click();assert.ok(await p.locator("#pantipView").isHidden());
-  await p.getByLabel("เปิดพันทิปในเบราว์เซอร์แทนกรอบ").check();await p.getByRole("button",{name:"มาบุญครอง"}).click();
+  await p.click("#railSettings");await p.locator("#dialog .set-seg button",{hasText:"ในเบราว์เซอร์"}).click();await p.keyboard.press("Escape");await p.getByRole("button",{name:"มาบุญครอง"}).click();
   assert.ok(await p.locator("#pantipView").isHidden(),"fallback skips the frame");
-  await p.reload();await p.click("#railPantip");assert.ok(await p.getByLabel("เปิดพันทิปในเบราว์เซอร์แทนกรอบ").isChecked(),"fallback remembered");
+  await p.reload();await p.click("#railSettings");assert.equal(await p.locator("#dialog .set-seg button",{hasText:"ในเบราว์เซอร์"}).getAttribute("aria-pressed"),"true","fallback remembered");await p.keyboard.press("Escape");await p.click("#railPantip");
   await p.getByRole("button",{name:"ลบ กระทู้ 43000001"}).click();assert.deepEqual(await p.locator(".pantip-list a").allInnerTexts(),["รีวิวเที่ยวโอซาก้า"]);
   assert.equal(await p.getByRole("button",{name:"เลิกถูกใจ รีวิวเที่ยวโอซาก้า"}).count(),1,"like persisted");
   await p.click("#railHome");assert.ok(await p.locator(".news-column").isVisible());assert.ok(!(await p.locator("#pantipPage").isVisible()));
   assert.deepEqual(opened,["https://pantip.com/forum/chalermthai","https://pantip.com/forum/mbk"],"open-in-browser button, then the browser fallback");
   await p.click("#railPantip");await p.evaluate(()=>openHome());
   assert.deepEqual(await p.evaluate(()=>[document.body.classList.contains("at-pantip"),!!$("homePrompt").offsetParent]),[false,true],"going Home from code closes Pantip");
-  console.log("PASS pantip: rail order, full page, search, rooms and topics in the frame, open in browser, browser fallback, save/validate/dedupe, like, filters, delete, persistence, back home, Home from code");
+  console.log("PASS pantip: rail order, full page, search, rooms and topics in the frame, open in browser, browser fallback from Settings, save/validate/dedupe, like, filters, delete, persistence, back home, Home from code");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

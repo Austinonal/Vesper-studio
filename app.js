@@ -320,6 +320,7 @@ function settings(){
     row("ธีม","สีและตัวอักษรของทั้งแอป",seg("ธีม",[["hud","HUD"],["classic","Classic"],["light","Light"]],state.theme||"hud",k=>{state.theme=k;render();persist();})),
     row("มุมมองของวัน","เมื่อกดวันในปฏิทิน",seg("มุมมองของวัน",[["clock","นาฬิกา"],["wheel","วงหมุน"]],dayState.mode,m=>{dayState.mode=m;localStorage.setItem("vesper.dayMode",m);})),
     row("ความละเอียดคลิป","Vesper View เริ่มที่ค่านี้ ถ้าคลิปไม่มีจะลดลงเอง",quality),
+    row("เปิดหน้าพันทิป","ค้นหา ห้อง และกระทู้ในคลัง · ถ้ากรอบว่าง ให้เลือกเบราว์เซอร์",seg("เปิดหน้าพันทิป",[["frame","ในกรอบ Vesper"],["browser","ในเบราว์เซอร์"]],pantipOutside()?"browser":"frame",k=>setPantipOutside(k==="browser"))),
     el("h4","","เสียง"),
     voice,
     el("h4","","AI · เก็บไว้ใช้ในอนาคต"),keyRow,modelRow,personaRow,
