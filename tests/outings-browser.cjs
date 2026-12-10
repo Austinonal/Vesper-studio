@@ -4,7 +4,7 @@ const {resolve} = require("node:path");
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 (async () => {
-  const browser = await chromium.launch({executablePath: process.env.VESPER_BROWSER});
+  const browser = await chromium.launch({executablePath: process.env.TRELA_BROWSER});
   try {
     const page = await browser.newPage({viewport: {width: 390, height: 844}});
     await page.clock.install({time: new Date("2026-12-07T03:00:00Z")});

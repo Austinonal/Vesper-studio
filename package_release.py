@@ -31,11 +31,11 @@ page = page.replace('<link rel="stylesheet" href="style.css">', "<style>" + (roo
 notices = [p for p in (root/"vendor").rglob("*") if p.is_file() and p.suffix.lower() not in (".js",".mjs",".json") and "mediapipe" not in p.parts]
 credits = "".join("<pre>" + escape(p.read_text(encoding="utf8")) + "</pre>" for p in notices)
 page = page.replace("</body>", '<template id="third-party-notices">' + credits + "</template>" + "".join(blocks) + "</body>")
-(dest/"Vesper-Studio-Web.html").write_bytes(page.encode())
+(dest/"Trela-Studio-Web.html").write_bytes(page.encode())
 version = (root / "VERSION").read_text().strip()
 portable = len(sys.argv) > 2
 suffix = "-Windows-x64" if portable else ""
-with ZipFile(dest/f"Vesper-Studio-v{version}{suffix}.zip", "w", ZIP_DEFLATED) as archive:
+with ZipFile(dest/f"Trela-Studio-v{version}{suffix}.zip", "w", ZIP_DEFLATED) as archive:
     if portable:
         runtime = Path(sys.argv[2]).read_bytes()
         if hashlib.sha256(runtime).hexdigest() != "91d828c2da3a029b41699e918674a0cb379c02cf20dab9c501306885f837402a":

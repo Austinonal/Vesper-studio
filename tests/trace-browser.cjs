@@ -4,7 +4,7 @@ const assert=require("node:assert/strict"),path=require("node:path");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const opened=[];
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER});
+  const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER});
   try{
     const p=await browser.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));
     await p.route("http://localhost/**",route=>{
@@ -21,7 +21,7 @@ const opened=[];
     });
     await p.route(/^https:/,route=>route.abort());
     await p.goto("http://localhost/");
-    // Trace sits after Vesper View; Pantip comes next, then Alerts.
+    // Trace sits after Trela View; Pantip comes next, then Alerts.
     assert.deepEqual(await p.$$eval(".home-rail button",b=>b.map(x=>x.id).slice(-6)),["quickView","railTrace","railPantip","railEnigma","railAlerts","railSettings"]);
     await p.click("#railTrace");
     await p.getByLabel("ชื่อผู้ใช้ที่จะตามหา").fill("bad name");await p.getByRole("button",{name:"ค้นหา"}).click();

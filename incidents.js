@@ -200,7 +200,7 @@ function incidentCard(d) {
   side.append(el("h4", "", "ข่าวเหตุ 7 วันที่ผ่านมา · แยกประเภท"), incBars(counts), el("p", "alert-hint", province ? "ใน" + province + " 7 วัน: " + week.filter(r => incProvince(r.title) === province).length + " ข่าว" : ""));
   body.append(incMap(at, where, 50, TH_BOX), facts, side);
   links.append(action("อ่านข่าวเต็ม ↗", () => openLink(d.url).catch(e => message(e.message))), ...(at ? [action("เปิดแผนที่ ↗", () => openLink(mapsLink(at)).catch(e => message(e.message)))] : []));
-  incDialog("เหตุด่วน · " + kindName, body, links, el("p", "alert-hint", "รายละเอียดผู้เกี่ยวข้องและคดีอ่านจากข่าวต้นฉบับ · Vesper แสดงแค่พาดหัวและตำแหน่งโดยประมาณ"));
+  incDialog("เหตุด่วน · " + kindName, body, links, el("p", "alert-hint", "รายละเอียดผู้เกี่ยวข้องและคดีอ่านจากข่าวต้นฉบับ · Trela แสดงแค่พาดหัวและตำแหน่งโดยประมาณ"));
 }
 function incDialog(title, body, links, ...more) {
   const board = action("ศูนย์เหตุด่วน", () => incidentBoard());
@@ -244,7 +244,7 @@ async function incidentBoard(view = incView) {
       b.onclick = () => openLink(r.url).catch(e => message(e.message));
       li.append(b); th.append(li);
     }
-  } catch { status.textContent = "โหลดข่าวประกาศไม่ได้ · ต้องเปิดผ่าน Start Vesper.cmd หรือลองใหม่ภายหลัง"; }
+  } catch { status.textContent = "โหลดข่าวประกาศไม่ได้ · ต้องเปิดผ่าน Start Trela.cmd หรือลองใหม่ภายหลัง"; }
 }
 
 if (typeof module !== "undefined") module.exports = {incProvince, incKind, incWantedKind, incReward, incKm, parseQuakes, quakeMatters, hazardMatters, PROVINCES};

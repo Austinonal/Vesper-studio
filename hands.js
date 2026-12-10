@@ -95,7 +95,7 @@ async function handsToggle(on = !hand.on) {
     handTell(e?.name === "NotAllowedError" ? "ไม่ได้อนุญาตใช้กล้อง · กดไอคอนกล้องที่แถบที่อยู่แล้วเลือกอนุญาต"
       : e?.name === "NotFoundError" || e?.name === "OverconstrainedError" ? "ไม่พบกล้องในเครื่อง"
       : e?.name === "NotReadableError" ? "กล้องถูกโปรแกรมอื่นใช้อยู่"
-      : "โหลดโมเดลมือไม่ได้ · ใช้ได้เมื่อเปิดผ่าน Start Vesper.cmd จาก zip รุ่นล่าสุด", "err");
+      : "โหลดโมเดลมือไม่ได้ · ใช้ได้เมื่อเปิดผ่าน Start Trela.cmd จาก zip รุ่นล่าสุด", "err");
     hand.on = false;
     for (const b of document.querySelectorAll("[data-hands]")) { b.setAttribute("aria-pressed", "false"); b.textContent = "เปิดกล้อง"; }
     hand.cursor.hidePopover();

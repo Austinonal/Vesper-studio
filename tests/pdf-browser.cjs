@@ -1,7 +1,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const assert=require("node:assert/strict"),path=require("node:path"),{pathToFileURL}=require("node:url");
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER});
+ const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER});
  try{
   const p=await browser.newPage({reducedMotion:"reduce"});p.setDefaultTimeout(12000);  // measures dialogs right after they open
   const png=await p.evaluate(()=>{const c=document.createElement("canvas");c.width=160;c.height=90;const x=c.getContext("2d");for(let i=0;i<160;i+=8)for(let j=0;j<90;j+=6){x.fillStyle=`hsl(${i*2+j},70%,50%)`;x.fillRect(i,j,8,6);}return c.toDataURL();});

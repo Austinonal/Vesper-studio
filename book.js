@@ -170,7 +170,7 @@ function flip(n) {
 
 function cover(o, k) {
   const c = el("div", "book-paper book-cover");
-  c.append(el("small", "", KIND_MARK[o.kind]), el("h2", "", o.title), el("span", "", "VESPER STUDIO"));
+  c.append(el("small", "", KIND_MARK[o.kind]), el("h2", "", o.title), el("span", "", "TRELA STUDIO"));
   return c;
 }
 function paper(o, k, at) {

@@ -100,7 +100,7 @@ class LauncherTest(unittest.TestCase):
 
     @patch("launch.urlopen")
     def test_wiki_summary_endpoint(self, urlopen):
-        wiki = "X-Vesper: wiki\r\n"
+        wiki = "X-Trela: wiki\r\n"
         self.assertIn(b"404", self.request(path="/api/wiki?q=cat&lang=en").splitlines()[0])
         self.assertIn(b"400", self.request(path="/api/wiki?q=cat&lang=fr", extra=wiki).splitlines()[0])
         urlopen.assert_not_called()
@@ -271,12 +271,12 @@ class LauncherTest(unittest.TestCase):
         with patch.object(launch.sys, "platform", "win32"), patch.object(launch.subprocess, "run") as run:
             self.assertIn(b"200", self.request("POST", "/api/launch-key", origin=origin, data={"key": "V"}).splitlines()[0])
             env = run.call_args.kwargs["env"]
-            self.assertEqual(env["VESPER_HOTKEY"], "CTRL+ALT+V")
-            self.assertTrue(env["VESPER_VBS"].endswith("Vesper Studio.vbs"))
-            self.assertNotIn(env["VESPER_VBS"], run.call_args.args[0][-1], "paths reach PowerShell only through the environment")
+            self.assertEqual(env["TRELA_HOTKEY"], "CTRL+ALT+V")
+            self.assertTrue(env["TRELA_VBS"].endswith("Trela Studio.vbs"))
+            self.assertNotIn(env["TRELA_VBS"], run.call_args.args[0][-1], "paths reach PowerShell only through the environment")
         with patch.object(launch.sys, "platform", "win32"), patch.object(launch.Path, "unlink") as unlink, patch.object(launch.subprocess, "run") as run:
             self.assertIn(b"200", self.request("POST", "/api/launch-key", origin=origin, data={"key": ""}).splitlines()[0])
-            unlink.assert_called_once_with(missing_ok=True)
+            unlink.assert_called_with(missing_ok=True)  # the new shortcut, and the one from before the rename
             run.assert_not_called()
         self.assertIn(b"403", self.request("POST", "/api/launch-key", origin="https://evil.example", data={"key": "V"}).splitlines()[0])
 

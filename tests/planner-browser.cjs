@@ -3,7 +3,7 @@ const {pathToFileURL}=require("node:url");
 const assert=require("node:assert/strict");
 const fs=require("node:fs/promises");
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER});
+ const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER});
  try{
  const page=await browser.newPage({viewport:{width:1300,height:820},reducedMotion:"reduce"});  // reads pixels right after dialogs open
 page.setDefaultTimeout(5000);

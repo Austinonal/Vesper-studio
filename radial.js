@@ -1,5 +1,5 @@
 "use strict";
-// Right-click anywhere for a radial shortcut wheel of the rail's features. Vesper View and Trace also get an outer
+// Right-click anywhere for a radial shortcut wheel of the rail's features. Trela View and Trace also get an outer
 // ring: open full, or float it as a small window over whatever you are doing. Shift + right-click, text, links,
 // images and anything with its own right-click menu keep the browser's menu.
 const RADIAL_FLOAT = new Set(["quickView", "railTrace"]);
@@ -77,7 +77,7 @@ function pickRadial(at, sub) {
     }
   }
   radial.outer.querySelectorAll(".radial-sub").forEach(g => g.classList.toggle("on", Number(g.dataset.sub) === sub));
-  radial.name.textContent = it ? (sub === 1 ? "เปิดซ้อน · " : sub === 0 ? "เปิดเต็ม · " : "") + it.label : "Vesper";
+  radial.name.textContent = it ? (sub === 1 ? "เปิดซ้อน · " : sub === 0 ? "เปิดเต็ม · " : "") + it.label : "Trela";
   radial.hint.textContent = it ? (it.float ? "คลิกเปิด · ชี้ออกไปเพื่อเปิดซ้อน" : "คลิกเพื่อไป") : "เลือกทางลัด";
   if (it) radial.box.setAttribute("aria-activedescendant", it.g.id); else radial.box.removeAttribute("aria-activedescendant");
 }

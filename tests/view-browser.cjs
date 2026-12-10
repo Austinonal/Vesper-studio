@@ -1,4 +1,4 @@
-// Vesper View: file:// fallbacks, then the YouTube-style launcher UI playing generated DASH MP4 through MediaSource.
+// Trela View: file:// fallbacks, then the YouTube-style launcher UI playing generated DASH MP4 through MediaSource.
 // Needs ffmpeg on PATH to build the fixtures. Run: node tests/view-browser.cjs index.html
 const assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
@@ -14,11 +14,11 @@ for(const h of [720,360])ff("-f","lavfi","-i",`testsrc2=size=${h*16/9}x${h}:rate
 ff("-f","lavfi","-i","sine=frequency=440:duration=40","-c:a","aac","-b:a","128k","-frag_duration","5000000","-movflags","+dash+global_sidx",join(dir,"a.m4a"));
 ff("-f","lavfi","-i","testsrc2=size=320x180:rate=30","-f","lavfi","-i","sine=duration=40","-t","40","-c:v","libx264","-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart",join(dir,"m.mp4"));
 const media={v720:"v720.mp4",v360:"v360.mp4",a:"a.m4a",m:"m.mp4"};
-const rows=[{id:"_P7UZTvGkN8",title:"Jazz test",channel:"Vesper Radio",duration:"0:40",views:"1.2K views",published:"1 day ago"},{id:"M7lc1UVf-VE",title:"Second clip",channel:"Other",duration:"3:10",views:"",published:""}];
-const clip={title:"Jazz test",channel:"Vesper Radio",duration:40,muxed:"/api/media/m",audio:{src:"/api/media/a",type:'audio/mp4; codecs="mp4a.40.2"'},
+const rows=[{id:"_P7UZTvGkN8",title:"Jazz test",channel:"Trela Radio",duration:"0:40",views:"1.2K views",published:"1 day ago"},{id:"M7lc1UVf-VE",title:"Second clip",channel:"Other",duration:"3:10",views:"",published:""}];
+const clip={title:"Jazz test",channel:"Trela Radio",duration:40,muxed:"/api/media/m",audio:{src:"/api/media/a",type:'audio/mp4; codecs="mp4a.40.2"'},
   video:[{src:"/api/media/v720",height:720,fps:30,type:'video/mp4; codecs="avc1.4d401f"'},{src:"/api/media/v360",height:360,fps:30,type:'video/mp4; codecs="avc1.4d401e"'}]};
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER,args:["--autoplay-policy=no-user-gesture-required"]});
+  const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER,args:["--autoplay-policy=no-user-gesture-required"]});
   try{
     const p=await browser.newPage();p.setDefaultTimeout(15000);
     const errors=[];p.on("pageerror",e=>errors.push(e.message));
@@ -31,7 +31,7 @@ const clip={title:"Jazz test",channel:"Vesper Radio",duration:40,muxed:"/api/med
     assert.equal(await p.locator(".view-screen a").getAttribute("href"),"https://youtu.be/M7lc1UVf-VE");
     await open("https://example.com");assert.equal(await p.locator("iframe").getAttribute("sandbox"),"allow-scripts allow-forms");
     await open("javascript:alert(1)");assert.match(await status.innerText(),/https/);
-    await open("ดนตรี jazz");assert.match(await status.innerText(),/Start Vesper/);
+    await open("ดนตรี jazz");assert.match(await status.innerText(),/Start Trela/);
 
     await p.route("http://127.0.0.1:48731/**",r=>{const f=new URL(r.request().url()).pathname.slice(1)||"index.html";return fs.existsSync(join(root,f))?r.fulfill({path:join(root,f)}):r.abort();});
     await p.route("**/api/video-search?*",r=>r.fulfill({json:rows}));
@@ -48,7 +48,7 @@ const clip={title:"Jazz test",channel:"Vesper Radio",duration:40,muxed:"/api/med
     await p.goto("http://127.0.0.1:48731/");await p.locator("#quickView").click();
     await open("jazz");
     const first=p.locator(".vv-grid .vv-card").first();
-    assert.match(await first.innerText(),/0:40[\s\S]*Jazz test[\s\S]*Vesper Radio[\s\S]*1\.2K views · 1 day ago/);
+    assert.match(await first.innerText(),/0:40[\s\S]*Jazz test[\s\S]*Trela Radio[\s\S]*1\.2K views · 1 day ago/);
     await first.click();
     const video=p.locator(".view-screen video");
     const playing=(min,height)=>p.waitForFunction(([min,height])=>{const v=document.querySelector(".view-screen video");return v&&v.currentTime>min&&!v.paused&&(!height||v.videoHeight===height);},[min,height]);

@@ -1,4 +1,4 @@
-"""Vesper Studio. Run with Python 3.9+ on Windows, macOS or Linux."""
+"""Trela Studio. Run with Python 3.9+ on Windows, macOS or Linux."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import http.client
@@ -108,7 +108,7 @@ def wiki_summary(query, lang):
         "action": "query", "format": "json", "formatversion": 2, "redirects": 1,
         "generator": "search", "gsrsearch": query, "gsrlimit": 1,
         "prop": "extracts|info", "exintro": 1, "explaintext": 1, "inprop": "url"})
-    with urlopen(Request(url, headers={"User-Agent": "VesperStudio/0.7 (local desktop app)"}), timeout=8) as response:
+    with urlopen(Request(url, headers={"User-Agent": "TrelaStudio/0.7 (local desktop app)"}), timeout=8) as response:
         pages = json.loads(response.read(1_000_000)).get("query", {}).get("pages", [])
     if not pages:
         return None
@@ -272,7 +272,7 @@ class Studio(BaseHTTPRequestHandler):
     def do_GET(self):
         name = self.path[1:] or "index.html"
         clip = re.fullmatch(r"api/clip/([a-zA-Z0-9_-]{11})", name)
-        if self.valid_host() and clip and self.headers.get("X-Vesper") == "view":
+        if self.valid_host() and clip and self.headers.get("X-Trela") == "view":
             try:
                 result = subprocess.run(
                     [sys.executable, "-m", "yt_dlp", "--ignore-config", "--no-playlist",
@@ -299,7 +299,7 @@ class Studio(BaseHTTPRequestHandler):
             except (OSError, ValueError, TypeError, AttributeError, http.client.HTTPException):
                 self.send_error(502, "YouTube search unavailable")
             return
-        if self.valid_host() and urlsplit(self.path).path == "/api/wiki" and self.headers.get("X-Vesper") == "wiki":
+        if self.valid_host() and urlsplit(self.path).path == "/api/wiki" and self.headers.get("X-Trela") == "wiki":
             query = parse_qs(urlsplit(self.path).query)
             text, lang = query.get("q", [""])[0].strip(), query.get("lang", ["en"])[0]
             if not 0 < len(text) <= 200 or lang not in ("th", "en"):
@@ -444,7 +444,7 @@ class Studio(BaseHTTPRequestHandler):
         self.send_bytes(200, b'{"opened":true}', "application/json")
 
     def launch_key(self):
-        """Ctrl+Alt+key starts Vesper from anywhere in Windows: a Start Menu shortcut with that hotkey (or none)."""
+        """Ctrl+Alt+key starts Trela from anywhere in Windows: a Start Menu shortcut with that hotkey (or none)."""
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if not 0 < size <= 100 or self.headers.get_content_type() != "application/json":
@@ -455,23 +455,24 @@ class Studio(BaseHTTPRequestHandler):
         except (KeyError, TypeError, ValueError):
             self.send_error(400)
             return
-        vbs = ROOT / "Vesper Studio.vbs"
+        vbs = ROOT / "Trela Studio.vbs"
         if sys.platform != "win32" or not vbs.is_file():
             self.send_error(501, "Windows release only")
             return
-        lnk = Path(os.environ.get("APPDATA", "")) / "Microsoft/Windows/Start Menu/Programs/Vesper Studio.lnk"
+        lnk = Path(os.environ.get("APPDATA", "")) / "Microsoft/Windows/Start Menu/Programs/Trela Studio.lnk"
         try:
+            lnk.with_name("Vesper Studio.lnk").unlink(missing_ok=True)  # the shortcut from before the rename would hold the same hotkey
             if not key:
                 lnk.unlink(missing_ok=True)
             else:
                 # Values go in through the environment so a folder name can never become PowerShell code.
-                script = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:VESPER_LNK);$s.TargetPath=$env:VESPER_WSCRIPT;"
-                          "$s.Arguments='\"'+$env:VESPER_VBS+'\"';$s.WorkingDirectory=$env:VESPER_ROOT;$s.Hotkey=$env:VESPER_HOTKEY;$s.Save()")
+                script = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:TRELA_LNK);$s.TargetPath=$env:TRELA_WSCRIPT;"
+                          "$s.Arguments='\"'+$env:TRELA_VBS+'\"';$s.WorkingDirectory=$env:TRELA_ROOT;$s.Hotkey=$env:TRELA_HOTKEY;$s.Save()")
                 subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], check=True, timeout=30,
                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                               env={**os.environ, "VESPER_LNK": str(lnk), "VESPER_VBS": str(vbs), "VESPER_ROOT": str(ROOT),
-                                    "VESPER_WSCRIPT": str(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/wscript.exe"),
-                                    "VESPER_HOTKEY": "CTRL+ALT+" + key})
+                               env={**os.environ, "TRELA_LNK": str(lnk), "TRELA_VBS": str(vbs), "TRELA_ROOT": str(ROOT),
+                                    "TRELA_WSCRIPT": str(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/wscript.exe"),
+                                    "TRELA_HOTKEY": "CTRL+ALT+" + key})
         except (OSError, subprocess.SubprocessError):
             self.send_error(502, "Shortcut not saved")
             return
@@ -622,7 +623,7 @@ if __name__ == "__main__":
         if not args.no_open:
             try:
                 with urlopen(f"http://127.0.0.1:{PORT}/", timeout=2) as page:
-                    if b"<title>Vesper Studio</title>" in page.read(8192):
+                    if b"<title>Trela Studio</title>" in page.read(8192):
                         open_window(f"http://127.0.0.1:{PORT}/")
                         sys.exit(0)
             except OSError:
@@ -630,7 +631,7 @@ if __name__ == "__main__":
         raise SystemExit(f"Cannot open port {PORT}. Close the previous launcher and retry. {exc}")
     with server:
         address = f"http://127.0.0.1:{PORT}"
-        print(f"Vesper Studio · {address}  (Ctrl+C to stop)", flush=True)
+        print(f"Trela Studio · {address}  (Ctrl+C to stop)", flush=True)
         if not args.no_open:
             open_window(address)
         try:

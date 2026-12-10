@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER,args:["--use-fake-ui-for-media-stream"]});
+  const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER,args:["--use-fake-ui-for-media-stream"]});
   try{
     const context=await browser.newContext({permissions:["microphone"]}),p=await context.newPage(),errors=[];
     p.on("pageerror",e=>errors.push(e.message));

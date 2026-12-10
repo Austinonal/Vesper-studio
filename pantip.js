@@ -1,6 +1,6 @@
 // Social: a full page on Home with two tabs. Pantip shows pantip.com in a frame (search, rooms, saved topics) and keeps topics
 // you want to read again; Pinterest lives in pinterest.js.
-// Vesper fetches nothing from Pantip: the frame loads pantip.com straight in this browser; the topic list is only what you saved.
+// Trela fetches nothing from Pantip: the frame loads pantip.com straight in this browser; the topic list is only what you saved.
 const PANTIP_ROOMS = [["chalermthai", "เฉลิมไทย"], ["rajdumnern", "ราชดำเนิน"], ["blueplanet", "บลูแพลนเน็ต"], ["food", "ก้นครัว"], ["siam", "สยามสแควร์"], ["mbk", "มาบุญครอง"], ["sinthorn", "สินธร"], ["klaibann", "ไกลบ้าน"]];
 const pantipState = {view: "all", site: localStorage.getItem("vesper.social.tab") === "pinterest" ? "pinterest" : "pantip"};
 
@@ -41,7 +41,7 @@ function pantipPage(site) {
     view.id = "pantipView"; view.hidden = true;
     frame.title = "พันทิป"; frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox");
-    // shortcut: opens the page Vesper loaded, not where you clicked inside the frame (cross-origin frames hide their URL); fine until Pantip offers a way to read it.
+    // shortcut: opens the page Trela loaded, not where you clicked inside the frame (cross-origin frames hide their URL); fine until Pantip offers a way to read it.
     outside.onclick = () => openLink(frame.src).catch(e => message(e.message));
     shut.onclick = () => { view.hidden = true; frame.removeAttribute("src"); };
     bar.append(el("small", "", "กรอบว่าง? ตั้งค่า → เปิดหน้าพันทิป → ในเบราว์เซอร์"), outside, shut);
@@ -121,7 +121,7 @@ function paintPantip() {
 
   page.firstChild.replaceChildren(head, search, rooms);
   page.lastChild.replaceChildren(el("h2", "", "คลังกระทู้"), add, note, tabs, shown.length ? list : empty,
-    el("p", "alert-hint", "Vesper ไม่ได้ดึงหรือเก็บข้อมูลจากพันทิป กรอบด้านบนโหลด pantip.com ตรงจากเบราว์เซอร์นี้ · คลังเก็บไว้ในเครื่องนี้เท่านั้น"));
+    el("p", "alert-hint", "Trela ไม่ได้ดึงหรือเก็บข้อมูลจากพันทิป กรอบด้านบนโหลด pantip.com ตรงจากเบราว์เซอร์นี้ · คลังเก็บไว้ในเครื่องนี้เท่านั้น"));
 }
 
 $("railPantip").onclick = pantipPage;

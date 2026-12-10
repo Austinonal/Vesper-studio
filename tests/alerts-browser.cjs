@@ -3,13 +3,13 @@
 const assert=require("node:assert/strict");
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
 const videos=[["aaaaaaaaaaa","Old clip"]],asked=[],opened=[];
-const feed=()=>`<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom"><yt:channelId>UC${"v".repeat(22)}</yt:channelId><title>Vesper Channel</title>`+
+const feed=()=>`<?xml version="1.0"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns="http://www.w3.org/2005/Atom"><yt:channelId>UC${"v".repeat(22)}</yt:channelId><title>Trela Channel</title>`+
   videos.map(([id,title])=>`<entry><yt:videoId>${id}</yt:videoId><title>${title}</title><published>2026-12-09T08:00:00+00:00</published></entry>`).join("")+"</feed>";
 const stamp=t=>new Date(t).toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
 const ical=()=>["BEGIN:VCALENDAR","BEGIN:VEVENT","UID:soon","SUMMARY:ประชุมทีม","DTSTART:"+stamp(Date.now()+10*60000),"END:VEVENT",
   "BEGIN:VEVENT","UID:later","SUMMARY:Dentist","DTSTART:"+stamp(Date.now()+5*3600000),"END:VEVENT","END:VCALENDAR"].join("\r\n");
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.VESPER_BROWSER});
+  const browser=await chromium.launch({executablePath:process.env.TRELA_BROWSER});
   try{
     const context=await browser.newContext(),p=await context.newPage(),errors=[];
     p.on("pageerror",e=>errors.push(e.message));
@@ -30,7 +30,7 @@ const ical=()=>["BEGIN:VCALENDAR","BEGIN:VEVENT","UID:soon","SUMMARY:ประ�
     await p.getByLabel(/ช่อง YouTube/).fill("https://www.youtube.com/@nobody");await p.getByRole("button",{name:"ติดตาม",exact:true}).click();
     await p.locator(".alert-note",{hasText:"ไม่พบช่องนี้บน YouTube"}).waitFor();
     await p.getByLabel(/ช่อง YouTube/).fill("https://www.youtube.com/@vesper/videos");await p.getByRole("button",{name:"ติดตาม",exact:true}).click();
-    await p.locator(".alert-note",{hasText:"ติดตาม Vesper Channel แล้ว"}).waitFor();
+    await p.locator(".alert-note",{hasText:"ติดตาม Trela Channel แล้ว"}).waitFor();
     assert.deepEqual(asked,["@nobody","@vesper"]);
     assert.equal(await badge(),"",'following a channel does not alert its existing videos');
     // A new upload alerts once, in the HUD line and the badge; later polls use the channel id.
@@ -62,7 +62,7 @@ const ical=()=>["BEGIN:VCALENDAR","BEGIN:VEVENT","UID:soon","SUMMARY:ประ�
     await p.reload();await p.evaluate(()=>{calendarDue();return checkChannels();});
     await p.click("#railAlerts");
     assert.equal(await p.locator(".alert-list li").count(),2);assert.equal(await badge(),"");
-    assert.match(await p.locator("#dialogBody .engine-list").innerText(),/Vesper Channel/);
+    assert.match(await p.locator("#dialogBody .engine-list").innerText(),/Trela Channel/);
     await p.getByRole("button",{name:"ลบที่อ่านแล้ว"}).click();
     assert.match(await p.locator("#dialogBody").innerText(),/ยังไม่มีแจ้งเตือน/);
     assert.deepEqual(errors,[]);
