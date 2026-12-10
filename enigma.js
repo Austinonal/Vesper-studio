@@ -26,19 +26,22 @@ function moonRoom(box) {
   info.append(el("small", "", "MOON · " + name.toUpperCase()), el("strong", "", thai), el("p", "", "สว่าง " + Math.round(moonLight(age) * 100) + "% · อายุ " + age.toFixed(1) + " วัน · " + fullIn(daysToFull(age))));
   hero.append(moonGlyph(age, 140), info);
   // 30 nights per page; ‹ › step a page back or forward (the math holds for any date).
-  const days = el("ol", "enigma-panel enigma-month"), day = new Intl.DateTimeFormat("th-TH", {weekday: "short", day: "numeric", month: "short"}), head = el("h2"), nav = el("div", "enigma-moon-nav");
+  const days = el("ol", "enigma-panel enigma-month"), day = new Intl.DateTimeFormat("th-TH", {weekday: "narrow", day: "numeric", month: "short"}), head = el("h2"), nav = el("div", "enigma-moon-nav");
   let from = 0;
+  head.setAttribute("aria-live", "polite");
   const show = () => {
     const start = new Intl.DateTimeFormat("th-TH", {dateStyle: "medium"}), first = Date.now() + from * 864e5;
     head.textContent = from ? "30 คืน · " + start.format(first) + " – " + start.format(first + 29 * 864e5) : "30 คืนข้างหน้า";
     days.setAttribute("aria-label", head.textContent);
     days.replaceChildren(...Array.from({length: 30}, (_, i) => {
       const t = first + i * 864e5, a = moonAge(t), li = el("li", from || i ? "" : "now");
+      li.classList.toggle("full", Math.abs(a - LUNATION / 2) < .5); // the one night nearest the peak
       li.append(moonGlyph(a, 30), el("small", "", day.format(t)), el("span", "", Math.round(moonLight(a) * 100) + "%"));
       li.title = moonName(a)[1];
       return li;
     }));
     back.disabled = from <= 0; today.hidden = !from;
+    days.classList.remove("turn"); void days.offsetWidth; days.classList.add("turn");
   };
   const back = action("‹ ก่อนหน้า", () => { from -= 30; show(); }), next = action("ถัดไป ›", () => { from += 30; show(); }), today = action("กลับวันนี้", () => { from = 0; show(); });
   nav.append(back, today, next); show();
