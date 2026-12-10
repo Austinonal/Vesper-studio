@@ -13,7 +13,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||"playwright");
     await p.goto("http://localhost/");await p.locator("#homePage").waitFor();
     const say=async text=>{await p.fill("#homePrompt",text);await p.press("#homePrompt","Enter");await p.waitForTimeout(150);return p.locator("#voiceStatus").textContent();};
     await p.evaluate(()=>{const d=localDay();project().events=[{id:"t1",title:"ประชุมทีม",date:d,start:Math.min(1439,new Date().getHours()*60+new Date().getMinutes()+1),dur:1,prio:2,fixed:true,energy:"lo",deadline:null,done:false,brk:false,ord:1}];});
-    assert.match(await say("สวัสดีครับ"),/สวัสดี.*วันนี้มี 1 รายการ (ถัดไปคือ ประชุมทีม|ผ่านไปหมดแล้ว)/);
+    assert.match(await say("สวัสดีครับ"),/(สวัสดี|ดึกแล้วนะ).*วันนี้มี 1 รายการ (ถัดไปคือ ประชุมทีม|ผ่านไปหมดแล้ว)/);
     assert.match(await say("วันนี้มีอะไรบ้าง"),/\d\d:\d\d ประชุมทีม/);
     assert.match(await say("กี่โมงแล้ว"),/ตอนนี้ \d\d:\d\d น\./);
     assert.match(await say("วันนี้อารมณ์ดีมาก"),/ดีมาก แล้วครับ/);
