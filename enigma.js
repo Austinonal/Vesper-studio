@@ -156,7 +156,7 @@ function enigmaPage(room = "") {
   let page = $("enigmaPage");
   if (!page) { page = el("section", "enigma"); page.id = "enigmaPage"; page.setAttribute("aria-labelledby", "enigmaTitle"); $("homePage").append(page); }
   const back = !room && enigmaState.room;
-  enigmaState.room = room; page.hidden = false;
+  enigmaState.room = room; page.hidden = false; page.dataset.room = room;
   page.dataset.go = room ? "in" : back ? "out" : "";
   paintEnigma();
   (room ? page.querySelector(".enigma-back") : back ? page.querySelector(`[data-room=${back}]`) : page.querySelector(".enigma-tile"))?.focus();
