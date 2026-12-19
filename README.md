@@ -151,14 +151,12 @@ New note เปิดร่างให้เลือกแนบภาพห�
 Calendar เปิดปฏิทินรายเดือนของ workspace คลิกวันที่เพื่อเพิ่มงานหรือคลิกงานเพื่อแก้ไข งานแบบ Flexible จะถูกเรียงตาม deadline, priority และพลังงาน รอบวันเริ่ม 09:00–18:00 มี buffer 5 นาที Adapt plan รับเหตุการณ์เปลี่ยน 9 แบบ แสดงกลยุทธ์ที่ใช้ได้จริงและรายการก่อน/หลังให้ตรวจ แล้วจึง Apply ปฏิทินเป็นข้อมูลในเครื่องและใช้วันที่กับเวลาท้องถิ่น
 
 schedule.js ใช้เฉพาะกลไกจัดเวลาจาก www/engine.js ใน retake-planner.zip ได้แก่ findSlot, plan, replanDay, retakeTime, score, timeTips, previewTime ส่วน planner.js นำขั้นตอน applyTime จาก www/app.js มาประยุกต์กับ transaction ของ workspace เมื่อเกินวัน กลไกค้นหาวันว่างภายใน 7 วัน ถ้าไม่ได้ช่องที่เหมาะสม งานจะคงแสดงเป็น Unscheduled ในวันที่รองรับ การส่งออก workspace รวมตาราง ลูกศร และรูปแนบ
-## ส่วนเสริม PDFMathTranslate และ Karakeep
+## ส่วนเสริม PDFMathTranslate
 
-เปิดผ่าน `Start Trela.cmd` เท่านั้น ปุ่มทั้งสองใช้ได้ใน HUD, Classic, Light และ Crimson โดยไม่ต้องเปลี่ยนธีม การเปิด HTML เดี่ยวหรือ GitHub Pages ยังใช้เครื่องมือเดิมได้
+เปิดผ่าน `Start Trela.cmd` เท่านั้น ปุ่มแปลเป็น PDF ใช้ได้ใน HUD, Classic, Light และ Crimson โดยไม่ต้องเปลี่ยนธีม การเปิด HTML เดี่ยวหรือ GitHub Pages ยังใช้เครื่องมือเดิมได้
 
-- **PDF reader** ติดตั้ง [PDFMathTranslate](https://github.com/PDFMathTranslate/PDFMathTranslate) รุ่น CLI `pdf2zh` แยกจากตัวแอป ตรวจด้วย `pdf2zh --version` ใน Terminal เดียวกับที่เปิด Trela เลือกไฟล์และคู่ภาษา กด **PDFMathTranslate · แปลเป็น PDF** แล้วยืนยันเพื่อส่งข้อความให้ Google แปล โปรแกรมใช้ไฟล์ต้นฉบับทั้งเล่ม ไม่รวมการแก้ไขบนหน้า ดาวน์โหลดสำเนาแปลแยกและลบโฟลเดอร์ชั่วคราวเมื่อจบงาน ครั้งแรกอาจดาวน์โหลดโมเดลและฟอนต์ ตัวแปลอาจเก็บแคชไว้ ปิดหน้าต่างแล้วงานอาจยังทำต่อจนหมดเวลา 15 นาที
-- **Trela View** ตั้งตัวแปรสภาพแวดล้อม `KARAKEEP_URL` เป็น URL หลักของ [Karakeep](https://github.com/karakeep-app/karakeep) เช่น `https://keep.example.org` หรือ `http://127.0.0.1:3000` และ `KARAKEEP_API_KEY` เป็น API key ของคุณก่อนเปิดแอป เก็บคีย์ไว้นอก repo เมื่อเปิดเว็บหรือคลิป กด **เก็บใน Karakeep** แล้วตรวจ URL ก่อนยืนยัน ระบบส่งลิงก์ที่เปิดจาก Trela รวมพารามิเตอร์ไปยังเซิร์ฟเวอร์ของคุณ ระวังลิงก์ส่วนตัวหรือที่มีรหัสเข้าถึง
-
-ทดสอบปุ่มทั้งสี่ธีมด้วย `node tests/addons-browser.cjs` เมื่อมี Playwright และ Chromium ชุดทดสอบจำลองบริการทั้งสอง
+- **PDF reader** ติดตั้ง [PDFMathTranslate](https://github.com/PDFMathTranslate/PDFMathTranslate) รุ่น CLI `pdf2zh` แยกจากตัวแอป เช่น `uv tool install pdf2zh==1.9.11 --python 3.12 --with tencentcloud-sdk-python-tmt==3.0.1330 --with bitstring==4.3.1` ตรวจด้วย `pdf2zh --version` ใน Terminal เดียวกับที่เปิด Trela เลือกไฟล์และคู่ภาษา กด **PDFMathTranslate · แปลเป็น PDF** แล้วยืนยันเพื่อส่งข้อความให้ Google แปล โปรแกรมใช้ไฟล์ต้นฉบับทั้งเล่ม ไม่รวมการแก้ไขบนหน้า ดาวน์โหลดสำเนาแปลแยกและลบโฟลเดอร์ชั่วคราวเมื่อจบงาน ครั้งแรกอาจดาวน์โหลดโมเดลและฟอนต์ ตัวแปลอาจเก็บแคชไว้ ปิดหน้าต่างแล้วงานอาจยังทำต่อจนหมดเวลา 15 นาที
+ทดสอบปุ่มทั้งสี่ธีมด้วย `node tests/addons-browser.cjs` เมื่อมี Playwright และ Chromium ชุดทดสอบจำลองการแปล PDF
 
 ## รุ่น 0.4 · PDF reader
 

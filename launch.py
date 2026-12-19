@@ -378,8 +378,6 @@ class Studio(BaseHTTPRequestHandler):
         if not self.valid_host() or self.headers.get("Origin") != origin:
             self.send_error(403)
             return
-        if self.path == "/api/karakeep":
-            return self.bookmark()
         if self.path.startswith("/api/pdf2zh/"):
             return self.translate_pdf()
         if self.path == "/api/open":
@@ -429,38 +427,6 @@ class Studio(BaseHTTPRequestHandler):
             self.send_error(502, "Local model unavailable")
         finally:
             client.close()
-
-    def bookmark(self):
-        base = os.getenv("KARAKEEP_URL", "").strip().rstrip("/")
-        key = os.getenv("KARAKEEP_API_KEY", "").strip()
-        try:
-            size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 8192 or self.headers.get_content_type() != "application/json":
-                raise ValueError
-            data = json.loads(self.rfile.read(size))
-            url = data.get("url") if isinstance(data, dict) else None
-            if not isinstance(url, str) or not url.startswith("https://") or "\\" in url or any(c.isspace() for c in url):
-                raise ValueError
-            link = urlsplit(url)
-            if not link.hostname or link.username is not None:
-                raise ValueError
-        except ValueError:
-            return self.send_error(400)
-        try:
-            server = urlsplit(base)
-            local = server.scheme == "http" and server.hostname in ("127.0.0.1", "localhost", "::1")
-            if not key or not server.hostname or server.username is not None or server.query or server.fragment or (
-                    server.scheme != "https" and not local):
-                return self.send_error(503)
-            request = Request(base + "/api/v1/bookmarks", json.dumps({"type": "link", "url": url}).encode(),
-                              {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-            with NO_REDIRECT.open(request, timeout=15) as response:
-                result = json.loads(response.read(1_000_000))
-                if not isinstance(result, dict) or not result.get("id"):
-                    raise ValueError
-        except (OSError, ValueError, http.client.HTTPException):
-            return self.send_error(502)
-        self.send_bytes(200, b"{}", "application/json")
 
     def translate_pdf(self):
         langs = {"en", "th", "ja", "zh", "fr", "de", "es"}

@@ -14,7 +14,6 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
       return fs.existsSync(file)?r.fulfill({path:file}):r.abort();
     });
     await p.route("**/api/pdf2zh/en/th",r=>r.fulfill({contentType:"application/pdf",body:pdf}));
-    await p.route("**/api/karakeep",r=>r.fulfill({json:{}}));
     p.on("dialog",d=>d.accept());
     await p.goto("http://127.0.0.1:48731/");
     await p.click("#resumeProject");
@@ -25,12 +24,6 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
       const [file]=await Promise.all([p.waitForEvent("download"),translate.click()]);
       assert.equal(file.suggestedFilename(),"study-th.pdf");
       assert(await p.locator(".pdf-controls").first().evaluate(e=>e.scrollWidth<=e.clientWidth+1));
-      await p.evaluate(()=>document.querySelector("dialog").close());
-      await p.evaluate(()=>vesperView("https://example.org/study"));
-      const [req]=await Promise.all([p.waitForRequest("**/api/karakeep"),p.getByText("เก็บใน Karakeep",{exact:true}).click()]);
-      assert.deepEqual(req.postDataJSON(),{url:"https://example.org/study"});
-      await p.getByText("เก็บใน Karakeep แล้ว").waitFor();
-      assert(await p.locator(".vv-tools").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
       await p.evaluate(()=>document.querySelector("dialog").close());
       console.log("PASS",theme);
     }

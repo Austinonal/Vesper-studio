@@ -35,20 +35,6 @@ class LauncherTest(unittest.TestCase):
             Studio(connection, ("127.0.0.1", 10000), SimpleNamespace(server_port=48731))
         return connection.output.getvalue()
 
-    @patch.dict(launch.os.environ, KARAKEEP_URL="https://keep.example", KARAKEEP_API_KEY="test-key")
-    @patch.object(launch.NO_REDIRECT, "open")
-    def test_karakeep(self, send):
-        def post(url):
-            return self.request("POST", "/api/karakeep", origin="http://127.0.0.1:48731", data={"url": url})
-        self.assertIn(b"400", post("file:///secret").splitlines()[0])
-        send.assert_not_called()
-        send.return_value = io.BytesIO(b'{"id":"123"}')
-        self.assertIn(b"200 OK", post("https://example.org/"))
-        req = send.call_args.args[0]
-        self.assertEqual(req.full_url, "https://keep.example/api/v1/bookmarks")
-        self.assertEqual(req.get_header("Authorization"), "Bearer test-key")
-        self.assertEqual(json.loads(req.data), {"type": "link", "url": "https://example.org/"})
-
     @patch("launch.shutil.which", return_value="pdf2zh")
     @patch("launch.subprocess.run")
     def test_pdf2zh(self, run, which):
