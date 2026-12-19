@@ -117,7 +117,20 @@ function vesperView(initial){
   status.setAttribute("role","status");
   const screen=el("div","view-screen"),tools=el("div","vv-tools"),quality=el("select"),outside=el("a","","เปิดบน YouTube ↗"),title=el("h3"),meta=el("p","vv-meta");
   quality.setAttribute("aria-label","คุณภาพวิดีโอ");outside.target="_blank";outside.rel="noopener noreferrer";
-  tools.append(quality,outside);main.append(screen,title,tools,meta);watch.append(main,side);watch.hidden=true;
+  const keep=action("เก็บใน Karakeep",async()=>{
+    const url=outside.href,token=request;
+    if(!confirm("บันทึกลิงก์นี้ไปยังเซิร์ฟเวอร์ Karakeep ของคุณ?\n"+url))return;
+    keep.disabled=true;feedback.textContent="กำลังบันทึก…";
+    try{
+      const response=await fetch("/api/karakeep",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+      if(token!==request)return;
+      if(response.status===503)throw Error("ตั้งค่า KARAKEEP_URL และ KARAKEEP_API_KEY แล้วเปิด Trela ใหม่");
+      if(!response.ok)throw Error("บันทึกไม่สำเร็จ ตรวจสอบเซิร์ฟเวอร์และคีย์ Karakeep");
+      feedback.textContent="เก็บใน Karakeep แล้ว";
+    }catch(e){if(token===request){feedback.textContent=e.message;keep.disabled=false;}}
+  }),feedback=el("span");
+  feedback.setAttribute("role","status");keep.hidden=!local;
+  tools.append(quality,outside,keep,feedback);main.append(screen,title,tools,meta);watch.append(main,side);watch.hidden=true;
   root.append(bar,status,grid,watch);
   let request=0,rows=[],stop=()=>{};
   const card=(row,compact)=>{
@@ -141,7 +154,7 @@ function vesperView(initial){
       status.textContent=rows.length?"":"ไม่พบคลิป ลองเปลี่ยนคำค้น";
     }catch{if(token===request)status.textContent="โหลดผลค้นหาจาก YouTube ไม่สำเร็จ ลองอีกครั้ง";}
   }
-  function open(kind){request++;stop();grid.hidden=true;watch.hidden=false;watch.classList.toggle("site",kind==="site");screen.replaceChildren();title.textContent=meta.textContent="";quality.hidden=true;return request;}
+  function open(kind){keep.disabled=false;feedback.textContent="";outside.textContent=kind==="site"?"เปิดในแท็บใหม่ ↗":"เปิดบน YouTube ↗";request++;stop();grid.hidden=true;watch.hidden=false;watch.classList.toggle("site",kind==="site");screen.replaceChildren();title.textContent=meta.textContent="";quality.hidden=true;return request;}
   function start(clip,rep,at,autoplay){
     stop();
     const video=el("video"),ctl=new AbortController();video.controls=true;video.playsInline=true;screen.replaceChildren(video);

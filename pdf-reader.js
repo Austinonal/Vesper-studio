@@ -114,6 +114,27 @@ function pdfReader(){
   const leave=()=>!pane.querySelector(".pdf-edit .changed")||confirm("ทิ้งการแก้ไขในหน้านี้?");
   const back=action("‹ ก่อนหน้า",()=>{if(leave()){index--;show();}}),forward=action("ถัดไป ›",()=>{if(leave()){index++;show();}});
   const edit=action("แก้ไของค์ประกอบในหน้านี้",()=>{if(leave()){editing=!editing;show();}});
+  const layout=action("PDFMathTranslate · แปลเป็น PDF",async()=>{
+    if(!confirm("ส่งข้อความใน PDF ฉบับนี้ให้ Google แปลผ่าน pdf2zh และดาวน์โหลดสำเนาที่คงรูปหน้าเดิม?"))return;
+    const token=generation;
+    layout.disabled=translate.disabled=source.disabled=target.disabled=chooser.disabled=use.disabled=true;
+    status.textContent="กำลังแปลด้วย PDFMathTranslate… โปรดเปิดหน้าต่างนี้ไว้";
+    try{
+      const response=await fetch("/api/pdf2zh/"+source.value+"/"+target.value,{method:"POST",headers:{"Content-Type":"application/pdf"},body:current});
+      if(response.status===503)throw Error("ติดตั้ง pdf2zh ให้เรียกได้จาก PATH แล้วเปิด Trela ใหม่");
+      if(!response.ok||!response.headers.get("content-type")?.startsWith("application/pdf"))throw Error("แปล PDF ไม่สำเร็จ ตรวจสอบ pdf2zh และการเชื่อมต่อ Google");
+      const blob=await response.blob();
+      if(token!==generation)return;
+      saveBlob(blob,name.replace(/\.pdf$/i,"")+"-"+target.value+".pdf");
+      status.textContent="ดาวน์โหลด PDF ฉบับแปลแล้ว";
+    }catch(e){if(token===generation)status.textContent=e.message;}
+    finally{chooser.disabled=use.disabled=false;updateControls();}
+  });
+  layout.hidden=location.origin!=="http://127.0.0.1:48731";
+  function updateControls(){
+    source.disabled=target.disabled=!!job||chooser.disabled;
+    layout.disabled=translate.disabled=!pages.length||source.disabled||source.value===target.value;
+  }
   const translate=action("แปลทุกหน้าในเครื่อง",runTranslation),stop=action("หยุดแปล",()=>job?.abort());
   const save=action("บันทึกหน้านี้เป็นโน้ต",()=>{
     const p=pages[index],text=report(p,index);if(text.length>60000){status.textContent="หน้านี้ยาวเกินขนาดโน้ต ใช้ดาวน์โหลดผลการอ่าน";return;}
@@ -128,8 +149,8 @@ function pdfReader(){
     const p=pages[index],key=source.value+":"+target.value;
     back.disabled=!p||index===0;forward.disabled=!p||index>=pages.length-1;
     position.textContent=p?"หน้า "+(index+1)+" / "+pages.length:"";
-    save.disabled=!p?.text;download.disabled=!p;translate.disabled=!p||!!job||source.value===target.value;
-    source.disabled=target.disabled=!!job;stop.hidden=!job;pane.replaceChildren();
+    save.disabled=!p?.text;download.disabled=!p;updateControls();
+    stop.hidden=!job;pane.replaceChildren();
     edit.disabled=!p;edit.textContent=editing?"กลับไปดูสรุป":"แก้ไของค์ประกอบในหน้านี้";
     if(!p)return;
     if(editing){
@@ -196,7 +217,7 @@ function pdfReader(){
   }
   chooser.onchange=()=>{const f=chooser.files[0];if(f)open(f,f.name);};
   source.onchange=target.onchange=show;
-  nav.append(back,position,forward);controls.append(label("ภาษาต้นฉบับ",source),label("แปลเป็น",target),translate,stop);
+  nav.append(back,position,forward);controls.append(label("ภาษาต้นฉบับ",source),label("แปลเป็น",target),translate,stop,layout);
   const picked=selected(),use=action("อ่าน PDF จากการ์ดที่เปิดอยู่",guarded(async()=>{await tail;const f=await read("assets",picked.asset);await open(f,picked.title);}));
   nav.append(edit);
   dialog("PDF reader",label("เปิด PDF จากเครื่อง",chooser),...(picked?.kind==="file"?[use]:[]),controls,status,nav,pane,foot(download,save));show();

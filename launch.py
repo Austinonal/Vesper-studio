@@ -11,6 +11,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import webbrowser
 from urllib.parse import quote, urlencode, parse_qs, urlsplit
@@ -377,6 +378,10 @@ class Studio(BaseHTTPRequestHandler):
         if not self.valid_host() or self.headers.get("Origin") != origin:
             self.send_error(403)
             return
+        if self.path == "/api/karakeep":
+            return self.bookmark()
+        if self.path.startswith("/api/pdf2zh/"):
+            return self.translate_pdf()
         if self.path == "/api/open":
             self.open_link()
             return
@@ -424,6 +429,71 @@ class Studio(BaseHTTPRequestHandler):
             self.send_error(502, "Local model unavailable")
         finally:
             client.close()
+
+    def bookmark(self):
+        base = os.getenv("KARAKEEP_URL", "").strip().rstrip("/")
+        key = os.getenv("KARAKEEP_API_KEY", "").strip()
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 8192 or self.headers.get_content_type() != "application/json":
+                raise ValueError
+            data = json.loads(self.rfile.read(size))
+            url = data.get("url") if isinstance(data, dict) else None
+            if not isinstance(url, str) or not url.startswith("https://") or "\\" in url or any(c.isspace() for c in url):
+                raise ValueError
+            link = urlsplit(url)
+            if not link.hostname or link.username is not None:
+                raise ValueError
+        except ValueError:
+            return self.send_error(400)
+        try:
+            server = urlsplit(base)
+            local = server.scheme == "http" and server.hostname in ("127.0.0.1", "localhost", "::1")
+            if not key or not server.hostname or server.username is not None or server.query or server.fragment or (
+                    server.scheme != "https" and not local):
+                return self.send_error(503)
+            request = Request(base + "/api/v1/bookmarks", json.dumps({"type": "link", "url": url}).encode(),
+                              {"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+            with NO_REDIRECT.open(request, timeout=15) as response:
+                result = json.loads(response.read(1_000_000))
+                if not isinstance(result, dict) or not result.get("id"):
+                    raise ValueError
+        except (OSError, ValueError, http.client.HTTPException):
+            return self.send_error(502)
+        self.send_bytes(200, b"{}", "application/json")
+
+    def translate_pdf(self):
+        langs = {"en", "th", "ja", "zh", "fr", "de", "es"}
+        parts = self.path.split("/")[3:]
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if len(parts) != 2 or len(set(parts)) != 2 or not set(parts) <= langs:
+                raise ValueError
+            if not 0 < size <= 32 * 1024**2 or self.headers.get_content_type() != "application/pdf":
+                raise ValueError
+            data = self.rfile.read(size)
+            if len(data) != size or not data.startswith(b"%PDF-"):
+                raise ValueError
+        except ValueError:
+            return self.send_error(400)
+        cli = shutil.which("pdf2zh")
+        if not cli:
+            return self.send_error(503)
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "source.pdf"
+                path.write_bytes(data)
+                subprocess.run([cli, str(path), "-li", parts[0], "-lo", parts[1], "-s", "google", "-o", folder],
+                               cwd=folder, check=True, timeout=900, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                output = path.with_name("source-mono.pdf")
+                if output.stat().st_size > 96 * 1024**2:
+                    raise ValueError
+                result = output.read_bytes()
+                if not result.startswith(b"%PDF-"):
+                    raise ValueError
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return self.send_error(502)
+        self.send_bytes(200, result, "application/pdf")
 
     def open_link(self):
         """Open a web or YouTube link in the system browser, outside the studio window."""

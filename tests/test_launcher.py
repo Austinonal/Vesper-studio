@@ -26,14 +26,45 @@ class Request:
 
 
 class LauncherTest(unittest.TestCase):
-    def request(self, method="GET", path="/", host="127.0.0.1:48731", origin="", data=None, extra=""):
-        body = json.dumps(data).encode() if data is not None else b""
+    def request(self, method="GET", path="/", host="127.0.0.1:48731", origin="", data=None, extra="", mime="application/json", raw=None):
+        body = raw if raw is not None else json.dumps(data).encode() if data is not None else b""
         headers = (f"{method} {path} HTTP/1.0\r\nHost: {host}\r\nOrigin: {origin}\r\n{extra}"
-                   f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n\r\n")
+                   f"Content-Type: {mime}\r\nContent-Length: {len(body)}\r\n\r\n")
         connection = Request(headers.encode() + body)
         with patch.object(Studio, "log_message"):
             Studio(connection, ("127.0.0.1", 10000), SimpleNamespace(server_port=48731))
         return connection.output.getvalue()
+
+    @patch.dict(launch.os.environ, KARAKEEP_URL="https://keep.example", KARAKEEP_API_KEY="test-key")
+    @patch.object(launch.NO_REDIRECT, "open")
+    def test_karakeep(self, send):
+        def post(url):
+            return self.request("POST", "/api/karakeep", origin="http://127.0.0.1:48731", data={"url": url})
+        self.assertIn(b"400", post("file:///secret").splitlines()[0])
+        send.assert_not_called()
+        send.return_value = io.BytesIO(b'{"id":"123"}')
+        self.assertIn(b"200 OK", post("https://example.org/"))
+        req = send.call_args.args[0]
+        self.assertEqual(req.full_url, "https://keep.example/api/v1/bookmarks")
+        self.assertEqual(req.get_header("Authorization"), "Bearer test-key")
+        self.assertEqual(json.loads(req.data), {"type": "link", "url": "https://example.org/"})
+
+    @patch("launch.shutil.which", return_value="pdf2zh")
+    @patch("launch.subprocess.run")
+    def test_pdf2zh(self, run, which):
+        def translate(args, **kwargs):
+            self.assertEqual(args[2:8], ["-li", "en", "-lo", "th", "-s", "google"])
+            path = Path(args[1])
+            self.assertEqual(path.read_bytes(), b"%PDF-test")
+            path.with_name("source-mono.pdf").write_bytes(b"%PDF-translated")
+        run.side_effect = translate
+        def post(pair):
+            return self.request("POST", "/api/pdf2zh/" + pair, origin="http://127.0.0.1:48731",
+                                mime="application/pdf", raw=b"%PDF-test")
+        self.assertIn(b"400", post("en/--debug").splitlines()[0])
+        run.assert_not_called()
+        self.assertTrue(post("en/th").endswith(b"%PDF-translated"))
+        self.assertFalse(Path(run.call_args.kwargs["cwd"]).exists())
 
     def test_serves_only_app_assets(self):
         for path in ["/", "/app.js", "/model.js", "/style.css"]:
