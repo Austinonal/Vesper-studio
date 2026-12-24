@@ -35,6 +35,19 @@ class LauncherTest(unittest.TestCase):
             Studio(connection, ("127.0.0.1", 10000), SimpleNamespace(server_port=48731))
         return connection.output.getvalue()
 
+    def test_oshima_room(self):
+        self.assertIn(b"X-Frame-Options: SAMEORIGIN", self.request(path="/oshima.html"))
+        self.assertIn(b"X-Frame-Options: DENY", self.request())
+        for name in ("leaflet.js", "leaflet.css"):
+            self.assertIn(b"200 OK", self.request(path="/vendor/" + name))
+        self.assertIn(b"403", self.request("POST", "/api/oshima").splitlines()[0])
+        with patch.object(launch, "OSHIMA_NODE", "node"), patch.object(launch, "oshima_last", None), patch.object(launch.subprocess, "check_output", return_value=b'{"abcd1234":[13,100],"bad":[13,100]}'):
+            def search(lat):
+                return self.request("POST", "/api/oshima", origin="http://127.0.0.1:48731",
+                                    data={"lat": lat, "lng": 100}, extra="X-Trela: area\r\n")
+            self.assertIn(b"400", search(99).splitlines()[0])
+            self.assertEqual(json.loads(search(13).split(b"\r\n\r\n")[1]), {"points":{"abcd1234":[13,100]}})
+
     def test_serves_only_app_assets(self):
         for path in ["/", "/app.js", "/model.js", "/style.css"]:
             self.assertIn(b"200 OK", self.request(path=path).splitlines()[0])

@@ -1,0 +1,635 @@
+<!doctype html><html lang="th" class="hud"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trela • Oshima Land | Thailand</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<script src="vendor/leaflet.js"></script>
+<style>
+:root{--base:#0d151b;--side:#101c23;--panel:#182831;--edge:#324952;--text:#e4efef;--sub:#abbdc2;--mint:#8ce6da;--amber:#eabf83;--active:#223e43;}
+:root.light{--base:#edf3f2;--side:#e1eae9;--panel:#f8fbfa;--edge:#a6baba;--text:#142d34;--sub:#425e65;--mint:#06675e;--amber:#86510c;--active:#c4e3dc;}
+:root.hud{--base:#07121a;--side:#0a1923;--panel:#0e202c;--edge:#24465a;--control:#4d8aa6;--text:#d4ecf6;--sub:#8db5c7;--mint:#5ccbeb;--amber:#ff6f5b;--active:#123349;}
+:root.hud.crimson{--base:#06070a;--side:#0a0b0f;--panel:#101117;--edge:#2b2d36;--control:#6f6b78;--text:#eeeaec;--sub:#a6a3ab;--mint:#ff4d6d;--amber:#ffb454;--active:#2a0d16;}
+*{box-sizing:border-box}
+body{margin:auto;padding:0 clamp(12px,2.7vw,48px);max-width:1920px;background:var(--base);color:var(--text);font:16px/1.55 "Segoe UI",Tahoma,sans-serif}
+header,nav,.row,.actions,footer,.brand,.top,.track{display:flex;align-items:center;gap:12px}
+header,nav,footer,.row,.top{justify-content:space-between;flex-wrap:wrap}
+header{padding:16px 0;border-bottom:1px solid var(--edge)}
+.mono,code,small,.brand,h1,.num,.dot,.tag{font:600 13px/1.35 Consolas,monospace;letter-spacing:.06em}
+.brand{font-size:21px;letter-spacing:.14em;color:var(--mint)}
+.brand svg{width:30px;height:30px}
+small,footer,.muted{color:var(--sub);font-size:13px}
+.brand small{border-left:1px solid var(--edge);padding:4px 0 4px 16px}
+select,button,input,.actions a{font:inherit;cursor:pointer;border:1px solid var(--edge);background:var(--panel);color:var(--text);min-height:44px;padding:8px 14px;border-radius:3px}
+select{font:600 14px Consolas}button:hover,select:hover,.actions a:hover{background:var(--active);border-color:var(--mint)}:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+button:disabled{cursor:wait;opacity:.7}
+h1{font-size:clamp(25px,2.45vw,39px);margin:0;letter-spacing:.04em}
+nav{padding:18px 0}
+nav .mono{color:var(--mint)}
+.tag{color:var(--mint);display:flex;align-items:center;gap:8px}
+.tag:before{content:"";width:8px;height:8px;background:currentColor;box-shadow:0 0 9px currentColor;border-radius:50%}
+.warn,.num{color:var(--amber)}
+#refresh{color:var(--mint);display:flex;align-items:center;gap:8px}
+#refresh svg{height:18px;width:18px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(335px,29%,460px);grid-template-rows:clamp(415px,calc(100dvh - 450px),880px) auto;background:var(--side);border:1px solid var(--edge)}
+#view{position:relative;min-width:0}
+#map{height:100%;background:var(--panel)}
+.leaflet-tile-pane{filter:invert(1) grayscale(1) sepia(.9) hue-rotate(151deg) saturate(2) brightness(1.36)}
+.light .leaflet-tile-pane{filter:none}
+.crimson .leaflet-tile-pane{filter:invert(1) grayscale(1) sepia(.64) hue-rotate(305deg) saturate(2)}
+#map .leaflet-control-zoom a{width:44px;height:44px;line-height:44px;background:var(--side);color:var(--mint);border-color:var(--edge)}
+#map .leaflet-control-attribution{background:var(--side);color:var(--sub)}
+#map .leaflet-control-attribution a{color:var(--mint)}
+.overlay{position:absolute;z-index:500;left:14px;top:14px;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100% - 82px)}
+.overlay button,#notice{background:var(--side);border:1px solid var(--edge);box-shadow:0 4px 16px #0003}
+#missing,#notice{background:var(--side);padding:8px 14px;color:var(--amber);font-size:14px}
+.dot{display:grid;place-items:center;border-radius:50%;background:var(--side);color:var(--mint);border:2px solid var(--mint);box-shadow:0 0 0 4px color-mix(in srgb,var(--mint) 22%,transparent);font-size:14px}
+.dot.group{background:var(--mint);color:var(--base);border:2px solid var(--base);font-size:17px}
+.dot.sel{background:var(--amber);border-color:var(--base);color:var(--base);box-shadow:0 0 0 5px color-mix(in srgb,var(--amber) 25%,transparent),0 0 0 6px var(--amber)}
+aside{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;border-left:1px solid var(--edge);min-height:0}
+.top{padding:14px 16px 10px;color:var(--mint)}
+#q{width:calc(100% - 28px);margin:2px 14px 12px;cursor:text}#q::placeholder{color:var(--sub)}
+#list{flex:1 1 0;overflow-y:auto;scrollbar-color:var(--edge) var(--side);border-top:1px solid var(--edge)}
+#list button{border:0;border-bottom:1px solid var(--edge);border-radius:0;display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:transparent;padding:13px 16px}
+#list button:hover,#list [aria-pressed=true]{background:var(--active)}
+#list [aria-pressed=true]{box-shadow:inset 4px 0 var(--amber)}
+#list .num{color:var(--sub);min-width:22px}#list [aria-pressed=true] .num{color:var(--amber)}
+#list small{display:block;margin-top:5px;letter-spacing:0}
+article{padding:18px 22px;border-top:2px solid var(--mint);min-height:208px}
+h2{margin:7px 0;font-size:22px;overflow-wrap:anywhere}
+p{margin:6px 0 14px;overflow-wrap:anywhere;max-width:90ch}
+code{color:var(--mint);letter-spacing:0}
+.actions a{text-decoration:none;font-size:14px;display:inline-flex;align-items:center;color:var(--mint)}
+footer{padding:12px 0 18px;gap:6px}footer a{color:var(--mint)}
+#list p{padding:16px} [hidden]{display:none!important}
+@media(max-width:880px){
+ main{display:flex;flex-direction:column}
+ #view{height:43dvh;min-height:325px}
+ aside{border:0;border-top:1px solid var(--edge)}
+ #list{flex:auto;max-height:285px}
+ .brand small{display:none}nav{padding:12px 0;gap:8px}article{padding:14px}.track{gap:6px;flex-wrap:wrap}
+ #refresh,select{padding:7px 10px}header{gap:8px}.brand{font-size:17px;gap:6px}header .actions{gap:6px}
+ .overlay{left:10px;top:10px}#map .leaflet-control-attribution{font-size:10px}
+}
+</style>
+<style>header{display:none}body{padding:0}nav{padding-top:0}main{grid-template-columns:minmax(0,1fr) 310px}@media(max-width:880px){main{display:flex}}</style>
+<style>
+nav{padding:0 0 10px;gap:8px}nav h1{font-size:22px}nav .tag{letter-spacing:0}
+#filters{background:var(--side);color:var(--text);border:1px solid var(--edge);padding:0;width:min(430px,94vw);max-height:94dvh;box-shadow:0 16px 70px #0007}
+#filters::backdrop{background:#020a12a8}
+#form{display:grid;gap:14px;padding:18px}
+#form h2{margin:0;color:var(--mint)}
+#form label{display:grid;gap:5px;font-size:14px;min-width:0}
+#form .check{display:flex;align-items:center;gap:10px;cursor:pointer}
+#form input,#form select{width:100%;min-width:0;padding:8px;font-size:16px}
+#form input[type=date]{color-scheme:dark}.light #form input[type=date]{color-scheme:light}#form #distance{width:135px}#form input[type=checkbox]{width:19px;min-height:20px;height:19px;accent-color:var(--mint)}
+#form .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#form small{letter-spacing:0;line-height:1.5}#form .row{gap:8px}
+#dismiss{min-width:44px;padding:5px;font-size:22px}
+#apply,#openFilter{background:var(--mint);color:var(--base);font-weight:600;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+#apply:hover,#openFilter:hover{filter:brightness(1.1)}
+#chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;color:var(--mint);font-size:14px}
+#filterErr{color:var(--amber)}
+#proximity{margin-bottom:10px;padding:0 12px}
+#proximity summary{padding:10px 0}
+#count{letter-spacing:0}
+main{grid-template-rows:clamp(365px,calc(100dvh - 380px),850px) auto}
+article{min-height:178px;padding:13px 16px}
+#list button{overflow-wrap:anywhere}
+@media(max-width:550px){nav h1{font-size:18px}#status{font-size:12px}#form{padding:12px;gap:10px}#form .pair{grid-template-columns:1fr}#openFilter{padding:8px 11px}.actions{flex-wrap:wrap}}
+</style>
+<style>#list .pinRow{display:flex;align-items:center;border-bottom:1px solid var(--edge)}
+#list .pinRow button{min-width:0;flex:1;border:0;gap:10px;padding:12px 10px;overflow-wrap:anywhere}
+#list .pinRow a{width:44px;height:44px;display:grid;place-items:center;color:var(--mint);border:1px solid var(--edge);margin-right:8px;background:var(--panel);flex-shrink:0}
+#list .pinRow a:hover{border-color:var(--mint);background:var(--active)}
+#list .pinRow a:focus-visible{outline:2px solid var(--mint)}
+#list .pinRow a svg{pointer-events:none}
+#list .pinRow .num{font-size:12px}
+#list .pinRow small{font-size:12px;line-height:1.45}
+#list .pinRow button[aria-pressed=true]{background:var(--active);box-shadow:inset 3px 0 var(--amber)}
+#list .pinRow button:hover{background:var(--active)}
+</style><nav><div><h1>OSHIMA LAND</h1><div id="status" role="status" class="tag">แผนที่รายงาน</div></div>
+<button id="openFilter" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h4m5 0h11M2 17h11m5 0h4"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span id="filterName">Filter</span></button></nav>
+<div id="chips" hidden><span id="summary"></span><button id="clear">ล้างตัวกรอง</button></div>
+<dialog id="filters" aria-labelledby="heading"><form id="form">
+<div class="row"><h2 id="heading">ตัวกรอง</h2><button type="button" id="dismiss" aria-label="ปิด">×</button></div>
+<label>พื้นที่โดยประมาณ<select id="province"><option value="">ทั้งหมด</option></select></label>
+<label>ค้นหาสถานที่หรือรหัส<input type="search" id="keyword" placeholder="เช่น บางไผ่"></label>
+<label class="check"><input type="checkbox" id="withNote">เฉพาะหมุดที่มีรายละเอียด</label>
+<div class="row"><label class="check"><input type="checkbox" id="around">ใกล้ฉัน</label><select id="distance" disabled aria-label="ระยะจากฉัน"><option value="100">100 ม.</option><option selected value="200">200 ม.</option><option value="500">500 ม.</option><option value="1000">1 กม.</option></select></div>
+<small id="privacy" hidden>ใช้ตำแหน่งครั้งเดียวเมื่อกดแสดงผล คำนวณระยะในเครื่องและพักการค้นเพิ่มจาก Oshima</small>
+<div class="pair"><label>วันที่เกิดเหตุเริ่มต้น<input type="date" id="from"></label><label>ถึงวันที่<input type="date" id="until"></label></div>
+<small>เมื่อเลือกวันที่ จะแสดงเฉพาะหมุดที่ระบุวันเกิดเหตุ</small>
+<div role="alert" id="filterErr" hidden></div>
+<div class="row"><button type="button" id="resetAll">ล้างทั้งหมด</button><button id="apply">แสดงผล</button></div>
+</form></dialog>
+
+
+<style>
+#proximity{padding:4px 14px 8px;margin-bottom:12px;border:1px solid var(--edge);background:var(--side);font-size:14px}
+#proximity summary{color:var(--mint);cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
+#proximity .row{justify-content:flex-start;gap:8px;margin:0 0 8px}
+#proximity small{display:block;letter-spacing:0;line-height:1.6}
+#nearBox{padding:6px 12px;margin:8px 0;background:var(--panel);border-left:3px solid var(--mint)}
+#nearBox.hit{border-color:var(--amber)}
+#watch[aria-pressed=true]{border-color:var(--amber);color:var(--amber)}
+#nearOpen{margin-left:8px;color:var(--mint)}
+#nearCard{position:fixed;z-index:2000;right:20px;bottom:max(20px,env(safe-area-inset-bottom));width:min(412px,calc(100% - 24px));max-height:calc(100dvh - 36px);overflow:auto;background:var(--side);border:1px solid color-mix(in srgb,var(--mint) 58%,var(--edge));border-top:3px solid var(--amber);box-shadow:0 15px 52px #0007,0 0 0 4px color-mix(in srgb,var(--side) 55%,transparent);font-size:16px;line-height:1.55}
+#nearCard .signal,#nearCard .range,#nearCard .navRow,#nearCard .paging{display:flex;align-items:center}
+#nearCard .signal{background:var(--panel);padding-left:16px;border-bottom:1px solid var(--edge);color:var(--mint);gap:10px}
+#nearCard .signal:before{content:"";width:8px;height:8px;background:var(--amber);box-shadow:0 0 9px color-mix(in srgb,var(--amber) 60%,transparent)}
+#nearCard .mono{font:600 12px/1.4 Consolas,monospace;letter-spacing:.09em}
+#nearKind{color:var(--amber);font-weight:600;font-size:14px}
+#nearCard button,#nearLink{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0;background:transparent;color:var(--mint);border:1px solid var(--edge);text-decoration:none;transition:background-color .16s}
+#nearCard #nearClose{margin-left:auto;border:0}
+#nearCard svg{flex-shrink:0}
+#nearCard .range{padding:16px 16px 12px;gap:12px}
+#nearCard .scopeIcon{color:var(--mint);width:68px;height:68px}
+#nearCard .reading{flex:1;min-width:0}
+#nearTitle{font:600 21px/1.4 "Segoe UI",Tahoma,sans-serif;color:var(--text);margin:0;overflow-wrap:anywhere}
+#nearCard small{display:block;letter-spacing:0;line-height:1.6}
+#nearDist{color:var(--amber);white-space:nowrap;text-align:right;font-weight:600;font-size:15px}
+#nearNum{font:600 30px/1.1 Consolas,monospace;letter-spacing:-.04em}
+#nearCard .story{margin:0 18px;padding:12px 0 14px;border-top:1px solid var(--edge)}
+#nearCard .story strong{color:var(--mint);font-size:14px}
+#nearText{margin:5px 0 9px;line-height:1.65}
+#nearCard .navRow{justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 16px;background:var(--panel);border-top:1px solid var(--edge)}
+#nearCard .paging{gap:8px}
+#nearCard #nearLink{gap:8px;border-color:var(--mint);padding:0 12px;font-size:14px;font-weight:600}
+#nearCard #nearLink:hover,#nearCard button:hover,#nearCard #nearClose:hover{background:var(--active)}
+#nearCard :focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
+#nearCard .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:540px){#nearCard{right:12px;bottom:max(12px,env(safe-area-inset-bottom))}#nearCard .scopeIcon{width:52px;height:52px}#nearCard .range{gap:9px;padding:14px}#nearTitle{font-size:19px}#nearNum{font-size:25px}#nearCard .navRow{padding:10px 12px}}
+@media(prefers-reduced-motion:no-preference){#nearCard{animation:nearIn .2s ease-out}@keyframes nearIn{from{opacity:0;transform:translateY(10px)}}}
+</style>
+<details id="proximity">
+<summary>แจ้งเตือนเมื่อเข้าใกล้หมุด · <span id="mode">ปิดอยู่</span></summary>
+<div class="row"><label>รัศมี <select id="radius"><option value="100">100 ม.</option><option value="200" selected>200 ม.</option><option value="500">500 ม.</option></select></label>
+<button id="watch" aria-pressed="false">เปิดใช้ตำแหน่ง</button></div>
+<small>แจ้งเตือนจากทุกหมุดในเครื่องขณะเปิดหน้านี้ แม้กรองรายการอยู่</small>
+<div id="nearBox" hidden><span id="nearState" role="status"></span><button id="nearOpen" hidden>ดูหมุดใกล้ฉัน</button></div>
+</details>
+<section id="nearCard" aria-labelledby="nearTitle" hidden>
+<div class="signal"><span class="mono">OSHIMA / NEARBY</span><span id="nearKind"></span><button id="nearClose" aria-label="ย่อการแจ้งเตือน"><svg aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 5L15 15M15 5L5 15"/></svg></button></div>
+<div id="nearAlert" class="sr" role="alert"></div>
+<div class="range">
+<svg class="scopeIcon" aria-hidden="true" viewBox="0 0 80 80" fill="none" stroke="currentColor">
+<circle cx="40" cy="40" r="35" opacity=".6"/><circle cx="40" cy="40" r="31" stroke-dasharray="1 3.87"/><circle cx="40" cy="40" r="21" opacity=".5"/><circle cx="40" cy="40" r="10" opacity=".6"/><path d="M40 0V80M0 40H80" opacity=".45"/><path d="M40 40L40 6A34 34 0 0 1 66 18Z" fill="currentColor" fill-opacity=".16" stroke="none"/><path d="M40 40L66 18"/><circle cx="40" cy="40" r="2" fill="currentColor"/><g style="color:var(--amber)"><circle cx="55" cy="27" r="8" opacity=".65"/><circle cx="55" cy="27" r="4" fill="currentColor"/></g></svg>
+<div class="reading"><h2 id="nearTitle"></h2><small id="nearDate"></small></div>
+<div id="nearDist"><span id="nearNum"></span> ม.<small>โดยประมาณ</small></div>
+</div>
+<div class="story"><strong id="nearCaption"></strong><p id="nearText"></p><small id="nearInfo"></small></div>
+<div class="navRow"><div class="paging"><button id="nearPrev" aria-label="หมุดก่อนหน้า"><svg width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3L6 9L12 15"/></svg></button><span class="mono" id="nearIndex"></span><button id="nearNext" aria-label="หมุดถัดไป"><svg width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3L12 9L6 15"/></svg></button></div>
+<a id="nearLink" hidden target="_blank" rel="noreferrer">เปิดต้นฉบับ <svg aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L13 3M4 3H13V12"/></svg></a></div>
+</section>
+<main>
+<section id="view"><div id="map" aria-label="แผนที่รายงาน"></div><div class="overlay"><button id="fit">ดูทุกจุด</button><span id="missing" hidden>โพสต์นี้ยังไม่มีพิกัดยืนยัน</span><span id="notice" hidden></span></div></section>
+<article><div class="row"><span class="num" id="file"></span><small id="dates"></small></div><h2 id="place"></h2><p id="note"></p>
+<div class="row"><code id="coord"></code><div class="actions"><a id="source" target="_blank" rel="noreferrer">ต้นฉบับ ↗</a><a id="maps" target="_blank" rel="noreferrer">Google Maps ↗</a></div></div></article>
+<aside><div class="top"><b>รายการหมุด</b><span id="count"></span></div><div id="list"></div></aside></main><footer><span>ข้อมูลจากผู้ใช้ <a href="https://www.oshimaland.com/" target="_blank" rel="noreferrer">Oshima Land</a> ยังไม่ได้รับการยืนยัน · เลขบนกลุ่มหมุดคือจำนวนโพสต์</span><label hidden id="extraSearch" style="display:flex;align-items:center;gap:8px"><input id="auto" type="checkbox">ค้นเพิ่มเมื่อซูม 14+ · ส่งจุดกลางแผนที่ให้ Oshima ยกเว้นโหมดใกล้ฉัน</label><span id="coverage"></span></footer>
+<script>
+const $=id=>document.getElementById(id)
+const map=L.map('map',{zoomControl:false,zoomAnimation:false,zoomSnap:.25,maxZoom:20,minZoom:4}).setView([13.8,100.55],11)
+L.control.zoom({position:'topright'}).addTo(map)
+map.attributionControl.setPrefix(false)
+const pins=L.layerGroup().addTo(map)
+let rows=[],visible=[],active
+const date=s=>s?new Date(s+'T00:00:00Z').toLocaleDateString('th-TH-u-ca-gregory',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'ไม่ระบุ'
+const num=r=>String(rows.indexOf(r)+1).padStart(2,'0')
+const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:20,referrerPolicy:'strict-origin-when-cross-origin',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'})
+ tiles.on('tileerror',()=>{$('notice').hidden=false;$('notice').textContent='โหลดแผนที่ไม่ครบ · เปิด Google Maps ได้ด้านล่าง'}).addTo(map)
+function inheritTheme(){
+ try {
+  const root=parent.document.documentElement
+  document.documentElement.className=root.classList.contains('crimson')?'hud crimson':root.classList.contains('light')?'light':root.classList.contains('hud')?'hud':''
+ }catch{}
+}
+inheritTheme()
+try{if(parent!==window)new MutationObserver(inheritTheme).observe(parent.document.documentElement,{attributes:true,attributeFilter:['class']})}catch{}
+function draw(){
+ pins.clearLayers()
+ const groups=[]
+ for(const r of visible){
+  if(!r.pos)continue
+  const xy=map.latLngToLayerPoint(r.pos)
+  const existing=groups.find(g=>xy.distanceTo(g.xy)<46)
+  if(existing)existing.items.push(r)
+  else groups.push({xy,items:[r]})
+ }
+ for(const {items} of groups){
+  const multi=items.length>1, selected=items.includes(active), r=selected?active:items[0]
+  const icon=L.divIcon({className:'dot'+(multi?' group':'')+(selected?' sel':''),html:multi?String(items.length):'•',iconSize:multi?[44,44]:[35,35]})
+  const title=multi?items.length+' โพสต์ · กดเพื่อขยายหรือสลับรายการ':r.area+' '+r.id
+  L.marker(r.pos,{icon,title,zIndexOffset:selected?100:0}).on('click',()=>{
+    if(multi&&map.getZoom()<20){
+      const b=L.latLngBounds(items.map(x=>x.pos))
+      map.setView(b.getCenter(),Math.min(20,Math.max(map.getZoom()+2,map.getBoundsZoom(b,false,[90,90]))))
+      choose(r,false)
+    }else choose(items[(items.indexOf(active)+1)%items.length],true)
+  }).addTo(pins)
+ }
+}
+map.on('zoomend',draw)
+new ResizeObserver(()=>map.invalidateSize({pan:false})).observe($('map'))
+function fit(){
+ const coords=visible.filter(r=>r.pos).map(r=>r.pos)
+ if(coords.length)map.fitBounds(coords,{padding:[56,56],maxZoom:18,animate:false})
+ draw()
+}
+$('fit').onclick=fit
+function choose(r,center){
+ active=r
+ document.querySelector('article').hidden=!r
+ if(!r){$('missing').hidden=true;draw();return}
+ $('missing').hidden=Boolean(r.pos)
+ const list=$('list')
+ for(const item of list.querySelectorAll('button[data-id]')){
+  const picked=item.dataset.id===r.id
+  item.setAttribute('aria-pressed',String(picked))
+  if(picked){
+   const b=item.getBoundingClientRect(),outer=list.getBoundingClientRect()
+   if(b.top<outer.top||b.bottom>outer.bottom)list.scrollTop+=b.top-outer.top-12
+  }
+ }
+ $('file').textContent='FILE '+num(r)+'  /  '+r.id
+ $('dates').textContent=r.pointOnly?'พื้นที่โดยประมาณ':'วันที่ระบุ '+date(r.date)+' · โพสต์ '+date(r.posted)
+ $('place').textContent=r.area
+ $('note').textContent=r.note?(r.summary?'สรุปจากโพสต์ · ':'ข้อความจากผู้โพสต์ · ')+r.note:'มีเฉพาะพิกัด เปิดต้นฉบับเพื่ออ่านรายงาน'
+ $('coord').textContent=r.pos?r.pos.map(x=>x.toFixed(6)).join(' , '):'ยังไม่มีพิกัดยืนยัน'
+ $('source').textContent=r.pos?'ต้นฉบับ ↗':'ดูแผนที่ต้นทาง ↗'
+ $('source').href='https://www.oshimaland.com/?p='+r.id
+ $('maps').hidden=!r.pos
+ if(r.pos){
+  $('maps').href='https://www.google.com/maps/search/?api=1&query='+r.pos.join(',')
+  if(center)map.setView(r.pos,Math.max(17,map.getZoom()),{animate:false})
+ }
+ draw()
+}
+function filter(reset){
+ visible=rows
+ $('count').textContent=rows.length+' หมุด'
+ const list=$('list')
+ list.replaceChildren()
+ for(const r of visible){
+  const item=document.createElement('button'),n=document.createElement('span'),label=document.createElement('span'),meta=document.createElement('small')
+  n.className='num';n.textContent=num(r)
+  label.textContent=r.area
+  meta.textContent=(r.distance!=null?Math.round(r.distance)+' ม. · ':'')+(r.note?date(r.date)+' · '+r.id:'ดูรายละเอียดที่ต้นฉบับ')
+  label.append(meta);item.append(n,label)
+  item.dataset.id=r.id
+  item.onclick=()=>{choose(r,true);if(matchMedia('(max-width:880px)').matches)$('view').scrollIntoView()}
+  const wrap=document.createElement('div'),out=document.createElement('a')
+  wrap.className='pinRow'
+  out.href='https://www.oshimaland.com/?p='+r.id
+  out.target='_blank';out.rel='noopener noreferrer'
+  out.title='เปิดต้นฉบับ '+r.id+' ในแท็บใหม่'
+  out.setAttribute('aria-label',out.title)
+  out.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M14 4h6v6M20 4L10 14M10 5H4v15h15v-6"/></svg>'
+  wrap.append(item,out);list.append(wrap)
+ }
+ if(!visible.length)list.innerHTML='<p>ไม่พบหมุดที่ตรงกับตัวกรอง ลองขยายพื้นที่หรือช่วงเวลา</p>'
+ choose(visible.find(r=>r.id===active?.id)||visible[0],false)
+ if(reset)fit()
+}
+
+// Snapshot of mapped reports. Match by source id, never by nearest address.
+const baseRows=[
+ {"id": "7r3ipbxp", "area": "ถนนไทยรามัญ", "posted": "2026-12-21", "pos": [13.890753743116248, 100.69461931829268], "date": "2024-03-04", "note": "โพสต์มีเพียงข้อความพาดพิงสถานที่ ไม่ได้บรรยายเหตุการณ์", "summary": true, "region": "กรุงเทพฯ"},
+ {"id": "9dulfjtf", "area": "ถนนสฤษดิเดช", "posted": "2026-12-21", "pos": [12.612288769410736, 102.11210049101568], "date": "2026-12-20", "note": "ผู้โพสต์กล่าวถึงเหตุทำร้ายตัวเองของนักเรียน ยังไม่มีหลักฐานยืนยันในโพสต์", "summary": true, "region": "จันทบุรี"},
+ {"id": "rkr4e9fs", "area": "ไม่ระบุพื้นที่", "posted": "2026-12-20", "pos": [13.361321742915912, 101.00479154977415], "date": "2026-11-04", "note": "ผู้โพสต์กล่าวถึงบ้านร้างที่อยู่บริเวณใกล้เคียง", "summary": true, "region": "ชลบุรี"},
+ {"id": "ymrpln57", "area": "ซอยบางทราย 50", "posted": "2026-12-18", "pos": [13.398329180637454, 100.9859551223932], "date": "2022-02-16", "note": "ข้อความสั้น ๆ กล่าวถึงเรื่องผีในไลฟ์สด", "summary": true, "region": "ชลบุรี"},
+ {"id": "gh7vdkrc", "area": "ซอยบางทราย 50", "posted": "2026-12-18", "pos": [13.398352663493506, 100.98565471498353], "date": "2023-02-17", "note": "ผู้โพสต์เล่าเรื่องผีขี่รถจักรยานยนต์ชนกำแพงวัด", "summary": true, "region": "ชลบุรี"},
+ {"id": "67luasq4", "area": "ซอยบางทราย 50", "posted": "2026-12-18", "pos": [13.398333851508651, 100.98580245395574], "date": "2021-10-21", "note": "กล่าวถึงเรื่องผีแถวตลาดโรงสีโดยไม่ให้รายละเอียด", "summary": true, "region": "ชลบุรี"},
+ {"id": "bxn2z032", "area": "ซอยบางทราย 50", "posted": "2026-12-18", "pos": [13.398354725158198, 100.9857045533267], "date": "2023-06-14", "note": "ผู้โพสต์กล่าวถึงเรื่องผีที่เกี่ยวกับรูปปั้น", "summary": true, "region": "ชลบุรี"},
+ {"id": "94ryed4j", "area": "ซอยบางทราย 50", "posted": "2026-12-18", "pos": [13.398344288333654, 100.98576356192503], "date": "2024-02-27", "note": "ข้อความสั้น ๆ เกี่ยวกับผีที่ร้านค้า", "summary": true, "region": "ชลบุรี"},
+ {"id": "kvnuux8a", "area": "ซอยบางทราย 50", "posted": "2026-12-18", "pos": [13.398357334364256, 100.98584402819547], "date": "2025-02-13", "note": "ข้อความสั้นเกี่ยวกับผีปลาสลิด ไม่มีคำอธิบายเพิ่มเติม", "summary": true, "region": "ชลบุรี"},
+ {"id": "ckwuujj3", "area": "ซอยบางทราย 50", "posted": "2026-12-18", "pos": [13.398341679127439, 100.98591376562986], "date": "2023-09-20", "note": "ผู้โพสต์กล่าวถึงเรื่องผีในบ้าน ไม่มีรายละเอียดเพิ่มเติม", "summary": true, "region": "ชลบุรี"},
+ {"id": "kkhl1vqg", "area": "ถนนสุรชัย", "posted": "2026-12-18", "pos": [13.370802054636064, 100.99258532847016], "date": "2020-02-14", "note": "ผู้โพสต์ไม่เชื่อว่าเป็นเรื่องผี และกล่าวถึงพฤติกรรมของคนในพื้นที่โดยไม่ได้ให้รายละเอียด", "summary": true, "region": "ชลบุรี"},
+ {"id": "zm3gwiur", "area": "ซอยหมู่บ้านมาลัยทอง", "posted": "2026-12-18", "pos": [13.376148342780356, 101.00756320744625], "date": "2022-06-08", "note": "โพสต์ใช้คำว่า “ผีซูเมอร์” โดยไม่มีคำอธิบายเพิ่มเติม", "summary": true, "region": "ชลบุรี"},
+ {"id": "y7h8nmhv", "area": "ซอยหมู่บ้านมาลัยทอง", "posted": "2026-12-18", "pos": [13.376088325497212, 101.00756857186428], "date": "2022-06-15", "note": "โพสต์กล่าวถึงเรื่องผีตาบอดโดยไม่ได้เล่าเหตุการณ์", "summary": true, "region": "ชลบุรี"},
+ {"id": "mdshf2fj", "area": "ถนนเรวดี", "posted": "2026-12-14", "pos": [13.858664011959064, 100.49558539609957], "date": "2024-01-14", "note": "ผู้โพสต์เล่าถึงความผิดหวังเรื่องความรักในคอนโด โดยไม่ได้บรรยายเหตุการณ์อื่น", "summary": true, "region": "นนทบุรี"},
+ {"id": "gqe2xuqm", "area": "ซอยนนทบุรี 1 ถนน", "posted": "2026-12-14", "pos": [13.855989919016436, 100.48451366183312], "date": "2024-06-14", "note": "ผู้โพสต์แสดงความเชื่อว่าอพาร์ตเมนต์นี้มีผี โดยไม่ได้เล่าถึงเหตุการณ์เฉพาะ", "summary": true, "region": "นนทบุรี"},
+ {"id": "s1bpqmo0", "area": "ซอยบางศรีเมือง 1/11", "posted": "2026-12-14", "pos": [13.836483035457515, 100.4790984249562], "date": "2020-11-14", "note": "ผู้โพสต์กล่าวถึงการเสียชีวิตในพื้นที่ที่เคยเป็นสวนทุเรียน และเล่าต่อว่าช่างก่อสร้างได้ยินเสียงเคาะผนังกับเสียงคนพูดในช่วงค่ำ", "summary": true, "region": "นนทบุรี"},
+ {"id": "qpiz54sb", "area": "ซอยบางไผ่", "posted": "2026-12-14", "pos": [13.83489241323448, 100.48904391322695], "date": "2009-05-14", "note": "ผู้โพสต์เล่าว่าเคยเห็นหญิงสวมชุดขาวนั่งใกล้ต้นสนริมทางโค้ง และกล่าวถึงแนวกั้นคอนกรีตที่เคยอยู่บริเวณนั้น", "summary": true, "region": "นนทบุรี"},
+ {"id": "halj7hv4", "area": "Soi Pracha Chuen-Nonthaburi", "posted": "2026-12-12", "pos": [13.875450679558611, 100.5492817445088], "date": "2026-12-12", "note": "ผู้โพสต์รายงานการเสียชีวิตของผู้ไร้ที่พักอาศัยบริเวณต้นไม้", "summary": true, "region": "นนทบุรี"},
+ {"id": "01fobu74", "area": "มุกดาหาร", "posted": "2026-12-11", "pos": [16.542697168368125, 104.72031501419025], "date": "2026-12-02", "note": "ผู้โพสต์ระบุว่าพบกลุ่มผู้ขี่รถจักรยานยนต์ ไม่มีรายละเอียดเพิ่มเติม", "summary": true, "region": "มุกดาหาร"},
+ {"id": "gduyiqh4", "area": "สนามกีฬากลางมุกดาหาร", "posted": "2026-12-11", "pos": [16.54289074956776, 104.7203180326813], "date": "2011-11-17", "note": "ผู้โพสต์ระบุว่าได้พบคนคนหนึ่ง ไม่มีรายละเอียดอื่น", "summary": true, "region": "มุกดาหาร"},
+ {"id": "qdqkzscx", "area": "สนามกีฬากลางมุกดาหาร", "posted": "2026-12-11", "pos": [16.54511088801068, 104.72018691619851], "date": "2026-08-09", "note": "ข้อความเป็นคำอุทาน ไม่ได้ระบุว่าเกิดอะไรขึ้น", "summary": true, "region": "มุกดาหาร"},
+ {"id": "cjaxdt7b", "area": "สนามกีฬากลางจังหวัดมุกดาหาร", "posted": "2026-12-11", "pos": [16.543811100337017, 104.71957218448574], "date": "2026-12-08", "note": "โพสต์ระบุเพียง “หลังห้องน้ำ” ไม่มีคำอธิบายว่าเกิดอะไรขึ้น", "summary": true, "region": "มุกดาหาร"},
+ {"id": "slacv61d", "area": "ถนนประชาอุทิศ", "posted": "2026-12-10", "pos": [13.609755824438428, 100.51201949620182], "date": "2026-12-10", "note": "ผู้โพสต์รายงานว่าพบหญิงสาวเสียชีวิตบริเวณพงหญ้า", "summary": true, "region": "กรุงเทพฯ"},
+ {"id": "r6djgfnr", "area": "ซอยเชษฐา", "posted": "2026-12-09", "pos": [13.675011555452508, 100.60133851639982], "date": "2026-12-09", "note": "ผู้โพสต์เล่าเรื่องผีขี่รถจักรยานยนต์", "summary": true, "region": "กรุงเทพฯ"},
+ {"id": "hd2ptshi", "area": "เชียงใหม่ · hd2ptshi", "pos": [18.79057922891447, 98.99140115720057], "pointOnly": true, "region": "เชียงใหม่"},
+ {"id": "ycqmjybe", "area": "เชียงใหม่ · ycqmjybe", "pos": [18.79189334784806, 98.98883095140178], "pointOnly": true, "region": "เชียงใหม่"},
+ {"id": "ogz5jn5i", "area": "เชียงใหม่ · ogz5jn5i", "pos": [18.791764816583743, 98.99357501344178], "pointOnly": true, "region": "เชียงใหม่"},
+ {"id": "mqwf24ie", "area": "เชียงใหม่ · mqwf24ie", "pos": [18.789714423996262, 98.99692787472931], "pointOnly": true, "region": "เชียงใหม่"},
+ {"id": "yy6dm4sb", "area": "กรุงเทพฯ · yy6dm4sb", "pos": [13.754568660204548, 100.48772106447248], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "xy3sekmn", "area": "กรุงเทพฯ · xy3sekmn", "pos": [13.757420717041828, 100.4899984665106], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "3o1r302j", "area": "กรุงเทพฯ · 3o1r302j", "pos": [13.756284797240799, 100.48691530895854], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "xn6kbglx", "area": "กรุงเทพฯ · xn6kbglx", "pos": [13.757796943574645, 100.49054761356328], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "eu4kif9g", "area": "กรุงเทพฯ · eu4kif9g", "pos": [13.7568582863123, 100.49071402754586], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "1expbzmn", "area": "กรุงเทพฯ · 1expbzmn", "pos": [13.757521272794193, 100.48668450829791], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "dicxgfu6", "area": "กรุงเทพฯ · dicxgfu6", "pos": [13.753940980086377, 100.50671183518708], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "2tle196i", "area": "กรุงเทพฯ · 2tle196i", "pos": [13.74988162844838, 100.49191910996105], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "1bztfr8f", "area": "กรุงเทพฯ · 1bztfr8f", "pos": [13.750179683847277, 100.49053911406716], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "oez1o824", "area": "กรุงเทพฯ · oez1o824", "pos": [13.74972231916494, 100.4906079939592], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "e3celvhl", "area": "กรุงเทพฯ · e3celvhl", "pos": [13.75010563012875, 100.49126064809538], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "m0vmpn7m", "area": "กรุงเทพฯ · m0vmpn7m", "pos": [13.76072333280475, 100.49775403353199], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "jrez2f2v", "area": "กรุงเทพฯ · jrez2f2v", "pos": [13.759640468294869, 100.49759286031706], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "cbc3wz61", "area": "กรุงเทพฯ · cbc3wz61", "pos": [13.762194243920398, 100.50218351051812], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "yezwvqwz", "area": "กรุงเทพฯ · yezwvqwz", "pos": [13.763069957934402, 100.5120455430491], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "qieujyo4", "area": "กรุงเทพฯ · qieujyo4", "pos": [13.756258038238737, 100.49255860976152], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "ebvrsbs6", "area": "กรุงเทพฯ · ebvrsbs6", "pos": [13.755382496385321, 100.49298623434251], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "4fuqtd9e", "area": "กรุงเทพฯ · 4fuqtd9e", "pos": [13.757191454376215, 100.49570155092624], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "jglixna1", "area": "กรุงเทพฯ · jglixna1", "pos": [13.750469481278643, 100.49300329382669], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "3as8ye5a", "area": "กรุงเทพฯ · 3as8ye5a", "pos": [13.749883315904619, 100.49214102280642], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "4v077ppb", "area": "กรุงเทพฯ · 4v077ppb", "pos": [13.750152737918011, 100.49204325999638], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "o0xq15qy", "area": "กรุงเทพฯ · o0xq15qy", "pos": [13.74989086560528, 100.49214018708265], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "a7711tym", "area": "กรุงเทพฯ · a7711tym", "pos": [13.751134821545763, 100.49608315273044], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "kmsxo8c9", "area": "กรุงเทพฯ · kmsxo8c9", "pos": [13.749810523476512, 100.49203485873221], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "ofkfabk4", "area": "กรุงเทพฯ · ofkfabk4", "pos": [13.763389598116946, 100.49662718726023], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "x5xfi4hk", "area": "กรุงเทพฯ · x5xfi4hk", "pos": [13.761518731149058, 100.49404531512405], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "g5oi1un8", "area": "กรุงเทพฯ · g5oi1un8", "pos": [13.753263609183762, 100.50166063283828], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "n9c435tt", "area": "กรุงเทพฯ · n9c435tt", "pos": [13.757031873684745, 100.5007128980356], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "oglu2thu", "area": "กรุงเทพฯ · oglu2thu", "pos": [13.757218324038105, 100.50196938782913], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "kz562ujx", "area": "กรุงเทพฯ · kz562ujx", "pos": [13.756679814683123, 100.50185524383411], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "3fw2io35", "area": "กรุงเทพฯ · 3fw2io35", "pos": [13.756925143759583, 100.50034662436701], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "k99pffsi", "area": "กรุงเทพฯ · k99pffsi", "pos": [13.755582488073324, 100.50149205756267], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "a64hpuyo", "area": "กรุงเทพฯ · a64hpuyo", "pos": [13.746990799507548, 100.48749042916967], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "prgjlqv7", "area": "กรุงเทพฯ · prgjlqv7", "pos": [13.742619762989303, 100.49372885743472], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "577k71rk", "area": "กรุงเทพฯ · 577k71rk", "pos": [13.744819109183425, 100.49468322187252], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "tisn3htj", "area": "กรุงเทพฯ · tisn3htj", "pos": [13.745260226796445, 100.49574216417608], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "kuczsvqi", "area": "กรุงเทพฯ · kuczsvqi", "pos": [13.745393193944741, 100.49508962011626], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "nz0a37az", "area": "กรุงเทพฯ · nz0a37az", "pos": [13.74450104872117, 100.49480561161502], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "dddoh9ot", "area": "กรุงเทพฯ · dddoh9ot", "pos": [13.745246968440382, 100.49586134037052], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "zp2tmsbc", "area": "กรุงเทพฯ · zp2tmsbc", "pos": [13.745246968440382, 100.49586134037052], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "pyedbaag", "area": "กรุงเทพฯ · pyedbaag", "pos": [13.74280683083327, 100.4983945454093], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "ovw61eb7", "area": "กรุงเทพฯ · ovw61eb7", "pos": [13.743673090073427, 100.49891430881101], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "6cjrddn8", "area": "กรุงเทพฯ · 6cjrddn8", "pos": [13.742884664269711, 100.49863225471697], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "yy897y0r", "area": "กรุงเทพฯ · yy897y0r", "pos": [13.743692274981994, 100.4983255426812], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "yzbj1fa2", "area": "กรุงเทพฯ · yzbj1fa2", "pos": [13.74368840352098, 100.49918032099609], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "zo4pcoii", "area": "กรุงเทพฯ · zo4pcoii", "pos": [13.744380169213638, 100.49973886572073], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "hl6ea1p8", "area": "กรุงเทพฯ · hl6ea1p8", "pos": [13.746400651167235, 100.50695780840766], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "fdcwe6aq", "area": "กรุงเทพฯ · fdcwe6aq", "pos": [13.751212239207666, 100.50104608241678], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "2d0a18yk", "area": "กรุงเทพฯ · 2d0a18yk", "pos": [13.751890509995889, 100.50133029759789], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "8ln94rq3", "area": "กรุงเทพฯ · 8ln94rq3", "pos": [13.746856895050055, 100.52362416701263], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "xj3aa0ji", "area": "กรุงเทพฯ · xj3aa0ji", "pos": [13.746258201005366, 100.5210287211663], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "hy4qudxc", "area": "กรุงเทพฯ · hy4qudxc", "pos": [13.745646343054267, 100.52584056224785], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "j3psxuz2", "area": "กรุงเทพฯ · j3psxuz2", "pos": [13.745185102515986, 100.52565092190466], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "02rfwwv1", "area": "กรุงเทพฯ · 02rfwwv1", "pos": [13.745472435110663, 100.52569513493877], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "n151oiq0", "area": "กรุงเทพฯ · n151oiq0", "pos": [13.74532599805232, 100.52579705088142], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "qi950mxf", "area": "กรุงเทพฯ · qi950mxf", "pos": [13.742440142892208, 100.53034395100916], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "h0j2y92s", "area": "กรุงเทพฯ · h0j2y92s", "pos": [13.74445656035568, 100.529765188694], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "km7bkatc", "area": "กรุงเทพฯ · km7bkatc", "pos": [13.745360503744758, 100.52561233116386], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "tb8pnn92", "area": "กรุงเทพฯ · tb8pnn92", "pos": [13.745265869778747, 100.52553022249899], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "vf12f4g9", "area": "กรุงเทพฯ · vf12f4g9", "pos": [13.744323134827585, 100.54043875142426], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "pl306jjd", "area": "กรุงเทพฯ · pl306jjd", "pos": [13.744403468868482, 100.54041892115487], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "snptsqkc", "area": "กรุงเทพฯ · snptsqkc", "pos": [13.743379752666065, 100.54049589204685], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "kg8fvshc", "area": "กรุงเทพฯ · kg8fvshc", "pos": [13.745593860545442, 100.54041846456462], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "ze45movm", "area": "กรุงเทพฯ · ze45movm", "pos": [13.745742400782323, 100.5366281110951], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "10ohr3sm", "area": "กรุงเทพฯ · 10ohr3sm", "pos": [13.746554095623324, 100.53914039256935], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "roe3lbfy", "area": "กรุงเทพฯ · roe3lbfy", "pos": [13.744365371193547, 100.54039478302002], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "jk1toixv", "area": "กรุงเทพฯ · jk1toixv", "pos": [13.743624521973668, 100.5385450566489], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "28j4etiu", "area": "กรุงเทพฯ · 28j4etiu", "pos": [13.743583751523705, 100.54266440009438], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "h926prp6", "area": "กรุงเทพฯ · h926prp6", "pos": [13.744112114057499, 100.54388472427644], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "op9z88x6", "area": "กรุงเทพฯ · op9z88x6", "pos": [13.752556926802415, 100.53666153569586], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "48obwn4g", "area": "กรุงเทพฯ · 48obwn4g", "pos": [13.752606085878254, 100.53924278114017], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "6q2rdwga", "area": "ชลบุรี · 6q2rdwga", "pos": [13.36136038201896, 100.9812353768437], "pointOnly": true, "region": "ชลบุรี"},
+ {"id": "q7o4uoji", "area": "กรุงเทพฯ · q7o4uoji", "pos": [13.742095969050522, 100.53045649234929], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "pe382pjb", "area": "กรุงเทพฯ · pe382pjb", "pos": [13.746535712121371, 100.5342245889824], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "i1pjfg4f", "area": "กรุงเทพฯ · i1pjfg4f", "pos": [13.746400183769204, 100.53544342517853], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "8eubowtm", "area": "กรุงเทพฯ · 8eubowtm", "pos": [13.746365562769, 100.53410140154274], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "nsb82vui", "area": "กรุงเทพฯ · nsb82vui", "pos": [13.746729340822236, 100.53489177121386], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "s8krh2mq", "area": "กรุงเทพฯ · s8krh2mq", "pos": [13.747484678385353, 100.53064955056433], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "xof1vgsn", "area": "กรุงเทพฯ · xof1vgsn", "pos": [13.751145023522614, 100.53089217393233], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "zyscvke6", "area": "กรุงเทพฯ · zyscvke6", "pos": [13.75136044007154, 100.53109775259986], "pointOnly": true, "region": "กรุงเทพฯ"},
+ {"id": "0chs3a80", "area": "กรุงเทพฯ · 0chs3a80", "pos": [13.75136044007154, 100.53109775259986], "pointOnly": true, "region": "กรุงเทพฯ"}
+]
+const allPins=new Map(baseRows.map(r=>[r.id,r]))
+const dlg=$('filters'),form=$('form')
+let settings={},lookupTimer,searching=false,token=0
+const region=r=>r.region||''
+for(const name of [...new Set([...allPins.values()].map(region))].sort((a,b)=>a.localeCompare(b,'th'))){
+ if(name)$('province').add(new Option(name,name))
+}
+function matchPins(f){
+ const result=[]
+ for(const r of allPins.values()){
+  if(f.province&&region(r)!==f.province)continue
+  if(f.keyword&&![r.area,r.id,region(r),r.note].join(' ').toLowerCase().includes(f.keyword.toLowerCase()))continue
+  if(f.withNote&&!r.note)continue
+  if(f.from&&(!r.date||r.date<f.from)||f.until&&(!r.date||r.date>f.until))continue
+  const distance=f.pos?map.distance(r.pos,f.pos):null
+  if(f.pos&&distance>f.distance)continue
+  result.push({...r,distance})
+ }
+ if(f.pos)result.sort((a,b)=>a.distance-b.distance)
+ return result
+}
+function render(reset=true){
+ rows=matchPins(settings)
+ const f=settings,parts=[f.province,f.keyword,f.withNote?'มีรายละเอียด':'',f.pos?'ใกล้ฉัน '+f.distance+' ม.':'',f.from||f.until?(f.from||'เริ่มต้น')+' – '+(f.until||'ปัจจุบัน'):''].filter(Boolean)
+ $('filterName').textContent=parts.length?'Filter · '+parts.length:'Filter'
+ $('summary').textContent=parts.join('  /  ')
+ $('chips').hidden=!parts.length
+ $('status').textContent=rows.length+' หมุด · มีรายละเอียด '+rows.filter(r=>r.note).length
+ $('coverage').textContent='ในเครื่อง '+allPins.size+' หมุด'
+ map.invalidateSize({pan:false})
+ if(reset){active=null;$('list').scrollTop=0}
+ filter(reset)
+}
+function updateNear(){
+ $('distance').disabled=!$('around').checked
+ $('privacy').hidden=!$('around').checked
+}
+function error(text){
+ $('filterErr').textContent=text
+ $('filterErr').hidden=!text
+}
+function finish(f){
+ token++
+ clearTimeout(lookupTimer)
+ settings=f
+ dlg.close()
+ render()
+}
+$('openFilter').onclick=()=>{
+ window.frameElement?.scrollIntoView({block:'center',behavior:'instant'})
+ form.reset()
+ for(const k of ['province','keyword','distance','from','until'])if(settings[k])$(k).value=settings[k]
+ $('around').checked=!!settings.pos
+ $('withNote').checked=!!settings.withNote
+ updateNear();error('');dlg.showModal()
+}
+$('around').onchange=updateNear
+$('dismiss').onclick=()=>dlg.close()
+$('clear').onclick=$('resetAll').onclick=()=>finish({})
+function cancelFix(){
+ token++;$('apply').disabled=false;$('apply').textContent='แสดงผล'
+}
+dlg.onclose=cancelFix
+form.oninput=()=>{cancelFix();error('')}
+form.onsubmit=e=>{
+ e.preventDefault()
+ const f={province:$('province').value,keyword:$('keyword').value.trim(),withNote:$('withNote').checked,from:$('from').value,until:$('until').value,distance:+$('distance').value}
+ if(f.from&&f.until&&f.from>f.until)return error('วันเริ่มต้นต้องไม่เกินวันสิ้นสุด')
+ if(!$('around').checked)return finish(f)
+ if(!navigator.geolocation)return error('อุปกรณ์นี้ไม่รองรับการขอตำแหน่ง')
+ const t=++token
+ $('apply').disabled=true;$('apply').textContent='กำลังหาตำแหน่ง…'
+ navigator.geolocation.getCurrentPosition(({coords})=>{
+  if(token!==t||!dlg.open)return
+  cancelFix()
+  if(!Number.isFinite(coords.accuracy)||coords.accuracy>f.distance)return error('ตำแหน่งคลาดเคลื่อนมากเกินไป ลองเพิ่มระยะ')
+  finish({...f,pos:[coords.latitude,coords.longitude]})
+ },err=>{
+  if(token!==t)return
+  cancelFix();error(err.code===1?'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง':'หาตำแหน่งไม่ได้ ลองอีกครั้ง')
+ },{enableHighAccuracy:true,timeout:12000,maximumAge:0})
+}
+async function loadPoints(){
+ if(searching||settings.pos||!$('auto').checked||document.hidden||!window.frameElement?.getClientRects().length)return
+ searching=true
+ const b=map.getBounds()
+ try{
+  $('status').textContent='กำลังค้นหมุดเพิ่ม…'
+  const res=await fetch('/api/oshima',{method:'POST',headers:{'X-Trela':'area','Content-Type':'application/json'},body:JSON.stringify({lat:+b.getCenter().lat.toFixed(3),lng:+b.getCenter().lng.toFixed(3)})})
+  if(!res.ok)throw Error()
+  const {points}=await res.json()
+  for(const [id,pos] of Object.entries(points))if(!allPins.has(id))allPins.set(id,{id,pos,pointOnly:true,area:'หมุด '+id,original:true})
+  window.dispatchEvent(new CustomEvent('area-points',{detail:points}))
+  render(false)
+
+ }catch{$('auto').checked=false;$('status').textContent='ค้นเพิ่มไม่ได้ · แสดงหมุดที่บันทึกไว้'}finally{searching=false}
+}
+function moved(){
+ clearTimeout(lookupTimer)
+ if(!settings.pos&&$('auto').checked&&map.getZoom()>=14)lookupTimer=setTimeout(loadPoints,1800)
+}
+map.on('moveend',moved)
+$('auto').onchange=moved
+render()
+
+
+
+;(()=>{
+ const panel=$('proximity'),box=$('nearBox'),label=$('nearState'),alarm=$('nearAlert'),link=$('nearLink')
+ const toggle=$('watch'),radius=$('radius')
+ const stored=new Map([...allPins.values()].map(r=>[r.id,r.pos]))
+ let watch=null,session=0,expiry,tracking=false
+ const inside=new Set()
+ const card=$('nearCard'),reopen=$('nearOpen')
+ const reports=new Map(baseRows.map(r=>[r.id,r]))
+ let hits=[],picked=null,minimized=false
+ function drawCard(){
+  const index=Math.max(0,hits.findIndex(h=>h.id===picked))
+  const {id,d}=hits[index],report=reports.get(id)
+  if(picked!==id)picked=null
+  $('nearKind').textContent='อยู่ในระยะ'
+  $('nearTitle').textContent=report?.area&&report.area!=='ไม่ระบุพื้นที่'?report.area:'หมุดใกล้คุณ'
+  $('nearDate').textContent=report?.date?'วันที่ระบุ '+date(report.date):'รหัส '+id
+  $('nearNum').textContent=Math.round(d)
+  $('nearCaption').textContent=report?.note?'สรุปจากรายงาน':'ยังไม่มีสรุปในเครื่อง'
+  $('nearText').textContent=report?.note||'หมุดนี้มีเฉพาะพิกัด เปิดรายงานต้นฉบับเพื่ออ่านรายละเอียด'
+  $('nearInfo').textContent='ข้อมูลจากผู้ใช้ Oshima · ยังไม่ได้รับการยืนยัน'
+  $('nearIndex').textContent=hits.length===1?'1 หมุดในระยะ':(index+1)+' / '+hits.length
+  $('nearPrev').hidden=$('nearNext').hidden=hits.length===1
+  link.href='https://www.oshimaland.com/?p='+id
+  link.hidden=false
+  card.hidden=minimized
+  reopen.hidden=!minimized
+ }
+ function cycle(n){
+  if(!hits.length)return
+  const i=Math.max(0,hits.findIndex(h=>h.id===picked))
+  picked=hits[(i+n+hits.length)%hits.length].id
+  drawCard()
+ }
+ $('nearPrev').onclick=()=>cycle(-1)
+ $('nearNext').onclick=()=>cycle(1)
+ $('nearClose').onclick=()=>{
+  minimized=true
+  card.hidden=true
+  reopen.hidden=false
+  reopen.focus()
+ }
+ reopen.onclick=()=>{minimized=false;drawCard();$('nearClose').focus()}
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!card.hidden)$('nearClose').click()})
+
+ function show(note,hit=false){
+  box.hidden=!note
+  box.classList.toggle('hit',hit)
+  label.textContent=note
+  if(!hit){hits=[];picked=null;card.hidden=reopen.hidden=true;alarm.textContent='';link.hidden=true;link.removeAttribute('href')}
+ }
+ function stop(note=''){
+  session++
+  if(watch!==null)navigator.geolocation.clearWatch(watch)
+  watch=null
+  clearTimeout(expiry)
+  tracking=false
+  inside.clear()
+  minimized=false
+  radius.disabled=false
+  toggle.disabled=false
+  toggle.textContent='เปิดใช้ตำแหน่ง'
+  toggle.setAttribute('aria-pressed','false')
+  $('mode').textContent='ปิดอยู่'
+  show(note)
+ }
+ function measure(pos,accuracy,points){
+  const limit=Number(radius.value)
+  if(!Number.isFinite(accuracy)||accuracy<0||accuracy>limit/2){
+   show('ตำแหน่งคลาดเคลื่อนมากเกินไป · รอค่าที่แม่นขึ้น')
+   return
+  }
+  const near=[]
+  let entered=0
+  for(const [id,p] of points){
+   const d=map.distance(pos,p)
+   if(d>limit+Math.max(25,accuracy))inside.delete(id)
+   if(d+accuracy>limit)continue
+   if(!inside.has(id)){entered++;inside.add(id)}
+   near.push({id,d})
+  }
+  const prefix='ตรวจ '+points.size+' หมุด · ±'+Math.ceil(accuracy)+' ม. · '
+  if(!near.length){show(prefix+'ยังไม่พบหมุดที่ยืนยันได้ว่าอยู่ในรัศมี '+limit+' ม.');return}
+  const closest=near.sort((a,b)=>a.d-b.d)[0]
+  show(prefix+'ใกล้สุดประมาณ '+Math.round(closest.d)+' ม. · '+near.length+' หมุดในระยะ',true)
+  hits=near
+  if(entered){minimized=false;picked=null}
+  drawCard()
+  if(entered)alarm.textContent='เข้าใกล้หมุดรายงาน '+entered+' จุด '+$('nearTitle').textContent+' '+$('nearText').textContent
+  else if(alarm.textContent)alarm.textContent=''
+ }
+ async function start(){
+  if(tracking){stop();return}
+  if(!navigator.geolocation||!window.isSecureContext){stop('เบราว์เซอร์นี้ใช้ตำแหน่งไม่ได้');return}
+  stop()
+  tracking=true
+  const token=session
+  toggle.textContent='หยุดใช้ตำแหน่ง'
+  toggle.setAttribute('aria-pressed','true')
+  radius.disabled=true
+  $('mode').textContent='กำลังเปิด'
+  show('กำลังอ่านหมุดในเครื่อง…')
+  try{
+   show('รออนุญาตตำแหน่งจากเบราว์เซอร์…')
+   watch=navigator.geolocation.watchPosition(({coords,timestamp})=>{
+    if(token!==session)return
+    clearTimeout(expiry)
+    $('mode').textContent='เปิดอยู่ · '+radius.value+' ม.'
+    const age=Date.now()-timestamp
+    if(age>30000){show('รอพิกัดใหม่…');return}
+    expiry=setTimeout(()=>show('พิกัดเก่าแล้ว · รอการอัปเดต'),30000-age)
+    measure([coords.latitude,coords.longitude],coords.accuracy,stored)
+   },err=>{
+    if(token!==session)return
+    stop(err.code===1?'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง':'อ่านตำแหน่งไม่ได้ · ลองเปิดอีกครั้ง')
+   },{enableHighAccuracy:true,timeout:20000,maximumAge:5000})
+  }catch{if(token===session)stop('เปิดระบบเตือนไม่สำเร็จ · ตรวจสิทธิ์ตำแหน่ง')}
+ }
+ toggle.onclick=start
+ window.addEventListener('area-points',e=>{for(const [id,pos] of Object.entries(e.detail))stored.set(id,pos)})
+ panel.ontoggle=()=>{if(!panel.open)stop()}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+ window.addEventListener('pagehide',()=>stop())
+ const room=window.frameElement?.closest('#enigmaPage')
+ if(room)new MutationObserver(()=>{if(room.hidden)stop()}).observe(room,{attributes:true,attributeFilter:['hidden']})
+})()</script></html>

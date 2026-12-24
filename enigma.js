@@ -234,7 +234,20 @@ async function tempRoom(box, force = false) {
 }
 
 const gauge = (tag, name, value) => { const row = el("div", "enigma-top"); row.append(el("b", "", name), el("strong", "", value)); row.dataset.tag = tag; return row; };
-const ENIGMA_ROOMS = [["moon", "Moon", "ดวงจันทร์", moonTile, moonRoom], ["rain", "Rain", "ฝน", rainTile, rainRoom], ["spend", "Spend", "รายจ่าย", spendTile, spendRoom], ["temp", "Temp", "อุณหภูมิ", tempTile, tempRoom]];
+function oshimaTile(box) {
+  const map = el('div');
+  map.innerHTML = '<svg viewBox="0 0 300 78" width="100%" height="78" aria-hidden="true" fill="none" stroke="var(--tint)"><path opacity=".35" d="M0 14L300 56M0 66L245 0M30 78L56 0M150 78L168 0M265 78L208 0M65 0L120 78M0 36L300 71M90 78L300 12"/><path stroke-width="4" opacity=".5" d="M105 0Q82 25 144 32T178 78"/><g fill="var(--tint)"><circle cx="49" cy="21" r="4"/><circle cx="112" cy="61" r="4"/><circle cx="235" cy="27" r="4"/></g><g stroke="var(--coral)"><circle cx="160" cy="36" r="16"/><circle cx="160" cy="36" r="8"/><circle cx="160" cy="36" r="3" fill="var(--coral)"/></g></svg>';
+  box.append(gauge('Oshima','Oshima Land','MAP'),map,el('small','','แผนที่รายงาน · ค้นหาหมุดใกล้คุณ'));
+}
+function oshimaRoom(box) {
+  const frame=el('iframe');
+  frame.title='Oshima Land';
+  frame.src = "oshima.html";
+  frame.style.cssText='width:100%;height:78vh;height:78dvh;min-height:320px;border:0;display:block';
+  box.append(frame);
+}
+
+const ENIGMA_ROOMS = [["moon", "Moon", "ดวงจันทร์", moonTile, moonRoom], ["rain", "Rain", "ฝน", rainTile, rainRoom], ["spend", "Spend", "รายจ่าย", spendTile, spendRoom], ["temp", "Temp", "อุณหภูมิ", tempTile, tempRoom], ["oshima", "Oshima Land", "แผนที่รายงาน", oshimaTile, oshimaRoom]];
 
 function enigmaPage(room = "") {
   if (typeof closePantip === "function") closePantip();

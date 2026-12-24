@@ -14,6 +14,17 @@ page = (root / "index.html").read_text(encoding="utf8")
 blocks, hashes = [], []
 def inline(match):
     js = (root / match[1]).read_text(encoding="utf8")
+    if match[1] == "enigma.js":
+        # srcdoc inherits the app CSP. Authorize only the two bundled scripts by hash.
+        room = (root / "oshima.html").read_text(encoding="utf8")
+        css = (root / "vendor/leaflet.css").read_text(encoding="utf8")
+        leaflet = (root / "vendor/leaflet.js").read_text(encoding="utf8")
+        room = room.replace('<link rel="stylesheet" href="vendor/leaflet.css">', "<style>" + css + "</style>")
+        room = room.replace('<script src="vendor/leaflet.js"></script>', "<script>" + leaflet + "</script>")
+        for script in re.findall(r"<script>(.*?)</script>", room, re.S):
+            hashes.append("'sha256-" + base64.b64encode(hashlib.sha256(script.encode()).digest()).decode() + "'")
+        encoded = base64.b64encode(room.encode()).decode()
+        js = js.replace('frame.src = "oshima.html";', 'frame.srcdoc = new TextDecoder().decode(Uint8Array.from(atob("' + encoded + '"), c => c.charCodeAt(0)));')
     if match[1] == "pdf-reader.js":
         for name in ("pdf.min.mjs","pdf.worker.min.mjs"):
             encoded = base64.b64encode((root/"vendor"/name).read_bytes()).decode()
@@ -25,6 +36,7 @@ def inline(match):
     return ""
 
 page = re.sub(r'<script defer src="([^"]+)"></script>', inline, page)
+page = page.replace("img-src 'self'", "img-src 'self' https://tile.openstreetmap.org")
 page = page.replace("script-src 'self'", "script-src 'self' " + " ".join(hashes))
 page = page.replace('<link rel="stylesheet" href="style.css">', "<style>" + (root/"style.css").read_text(encoding="utf8") + "</style>")
 # vendor/mediapipe (hand control) only works through the launcher, so its notices ship as files in the ZIP, not in the web page.

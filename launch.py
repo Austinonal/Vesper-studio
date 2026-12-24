@@ -19,7 +19,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parent
-PUBLIC = {"index.html", "style.css", "app.js", "model.js", "vendor/creative-tools.js", "vendor/fuse.js", "oss.js", "media.js", "copilot.js", "toolbox.js","schedule.js","planner.js","dayview.js","book.js","radial.js","notelab.js","pdf-reader.js","home.js","vendor/pdf.min.mjs","vendor/pdf.worker.min.mjs"}
+PUBLIC = {"oshima.html", "vendor/leaflet.js", "vendor/leaflet.css", "index.html", "style.css", "app.js", "model.js", "vendor/creative-tools.js", "vendor/fuse.js", "oss.js", "media.js", "copilot.js", "toolbox.js","schedule.js","planner.js","dayview.js","book.js","radial.js","notelab.js","pdf-reader.js","home.js","vendor/pdf.min.mjs","vendor/pdf.worker.min.mjs"}
 PORT = 48731
 for _ext, _kind in ((".wasm", "application/wasm"), (".task", "application/octet-stream"), (".js", "text/javascript"), (".mjs", "text/javascript"), (".css", "text/css"), (".html", "text/html")):
     mimetypes.add_type(_kind, _ext)  # the Windows registry can map these to text/plain, which nosniff then blocks
@@ -255,6 +255,31 @@ NEWS_FEEDS = {  # keep in step with `sources` in home.js: api/news/<tab><index>
 }
 
 
+# Optional public-map search. The packaged map and alerts work without Node.
+OSHIMA_NODE = shutil.which("node") if (ROOT / "node_modules/api-anything/dist/browser.js").is_file() else None
+OSHIMA_LOCK = threading.Lock()
+oshima_last = None
+
+def oshima_points(lat, lng):
+    import time
+    global oshima_last
+    with OSHIMA_LOCK:
+        if oshima_last is not None and time.monotonic() - oshima_last < 30:
+            raise ValueError("Search cooldown")
+        oshima_last = time.monotonic()
+    raw = subprocess.check_output(
+        [OSHIMA_NODE, str(ROOT / "oshima.mjs"), f"{lat:.3f},{lng:.3f}"],
+        cwd=ROOT, timeout=75, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    result = json.loads(raw)
+    if not isinstance(result, dict) or len(result) > 5000:
+        raise ValueError()
+    points = {k: p for k, p in result.items() if re.fullmatch("[a-z0-9]{8}", k)
+              and isinstance(p, list) and len(p) == 2
+              and all(type(v) in (int, float) for v in p)
+              and 5 < p[0] < 21 and 97 < p[1] < 106}
+    return json.dumps({"points": points}).encode()
+
+
 class Studio(BaseHTTPRequestHandler):
     def send_bytes(self, status, data, mime):
         self.send_response(status)
@@ -262,7 +287,7 @@ class Studio(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Frame-Options", "SAMEORIGIN" if self.path == "/oshima.html" else "DENY")
         self.end_headers()
         self.wfile.write(data)
 
@@ -341,7 +366,10 @@ class Studio(BaseHTTPRequestHandler):
         if not self.valid_host() or name not in PUBLIC or not (ROOT / name).is_file():
             self.send_error(404)
             return
-        self.send_bytes(200, (ROOT / name).read_bytes(), mimetypes.guess_type(name)[0] or "text/javascript")
+        content = (ROOT / name).read_bytes()
+        if name == "oshima.html" and OSHIMA_NODE:
+            content = content.replace(b'hidden id="extraSearch"', b'id="extraSearch"')
+        self.send_bytes(200, content, mimetypes.guess_type(name)[0] or "text/javascript")
 
     def proxy_media(self, key):
         """Forward byte ranges from googlevideo so one <video> can stream video and audio through MediaSource."""
@@ -376,6 +404,28 @@ class Studio(BaseHTTPRequestHandler):
         origin = f"http://127.0.0.1:{self.server.server_port}"
         if not self.valid_host() or self.headers.get("Origin") != origin:
             self.send_error(403)
+            return
+        if self.path == "/api/oshima":
+            if not OSHIMA_NODE or self.headers.get("X-Trela") != "area":
+                self.send_error(403)
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 128:
+                    raise ValueError()
+                point = json.loads(self.rfile.read(length))
+                lat, lng = point["lat"], point["lng"]
+                if not (5 < lat < 21 and 97 < lng < 106):
+                    raise ValueError()
+            except (TypeError, ValueError, KeyError):
+                self.send_error(400)
+                return
+            try:
+                result = oshima_points(lat, lng)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                self.send_error(502)
+                return
+            self.send_bytes(200, result, "application/json")
             return
         if self.path == "/api/open":
             self.open_link()
