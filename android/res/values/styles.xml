@@ -1,0 +1,8 @@
+<resources>
+ <style name="Trela" parent="android:style/Theme.Material.NoActionBar">
+  <item name="android:fontFamily">sans</item>
+  <item name="android:windowBackground">#07121a</item>
+  <item name="android:colorAccent">#5ccbeb</item>
+  <item name="android:windowLightStatusBar">false</item>
+ </style>
+</resources>

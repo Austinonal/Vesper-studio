@@ -59,5 +59,7 @@ with ZipFile(dest/f"Trela-Studio-v{version}{suffix}.zip", "w", ZIP_DEFLATED) as 
                     data += b"\n..\n../yt-dlp-runtime.whl\n"
                 archive.writestr("runtime/" + name, data)
     for p in sorted(root.rglob("*")):
+        if p.relative_to(root).parts[0] == "android":
+            continue
         if p.is_file() and not set(p.parts).intersection({"__pycache__", ".git", "node_modules"}):
             archive.write(p, p.relative_to(root))
