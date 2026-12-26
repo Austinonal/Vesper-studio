@@ -30,6 +30,12 @@ async function main(){
     await p.mouse.move(box.x+40,box.y+30);await p.mouse.down();await p.mouse.move(box.x+66,box.y+50,{steps:4});await p.mouse.up();
     assert.notEqual(await first.evaluate(n=>n.style.left),initial);await p.keyboard.press("Control+z");await p.click("#fit");
     await p.click("#add");await p.getByText("Create note",{exact:true}).click();await p.fill("#title","Lens sketch");await p.fill("#body","A copper rim.");await p.click("#save");
+    const wouldWarn=()=>p.evaluate(async()=>{await tail;return !dispatchEvent(new Event("beforeunload",{cancelable:true}));});
+    assert.equal(await wouldWarn(),false);
+    await p.setInputFiles("#editor input[type=file]",{name:"pending.png",mimeType:"image/png",buffer:Buffer.from("pending")});
+    assert.equal(await wouldWarn(),true);
+    await p.setInputFiles("#editor input[type=file]",[]);
+    assert.equal(await wouldWarn(),false);
     assert.equal(await p.textContent("#dock"),"Float");await p.click("#dock");assert.equal(await p.textContent("#dock"),"Dock");await p.click("#closeEditor");
     await p.keyboard.press("Control+z");assert.equal(await p.locator(".card strong").last().textContent(),"Untitled note");
     await p.keyboard.press("Control+y");assert.equal(await p.locator(".card strong").last().textContent(),"Lens sketch");
@@ -62,6 +68,22 @@ async function main(){
     await other.locator(".file").focus();await other.keyboard.press("Enter");
     const [asset]=await Promise.all([other.waitForEvent("download"),other.click("#download")]);
     assert.equal(await fs.readFile(await asset.path(),"utf8"),"original asset");
+    // A stale tab must still be able to export attachments after its write is rejected.
+    const stale=await p.context().newPage();
+    stale.setDefaultTimeout(6000);
+    await stale.goto("http://localhost/");await stale.click("#resumeProject");
+    await p.evaluate(async()=>{persist();await tail;});
+    const warnings=[];
+    stale.on("dialog",d=>{warnings.push(d.message());return d.accept();});
+    await stale.setInputFiles("#file",{name:"new.txt",mimeType:"text/plain",buffer:Buffer.from("recover me")});
+    await stale.waitForFunction(()=>storageFailed);
+    await stale.evaluate(async()=>await tail);
+    assert.match(warnings[0],/another window/);
+    const [recovery]=await Promise.all([stale.waitForEvent("download"),stale.click("#backup")]);
+    const recovered=JSON.parse(await fs.readFile(await recovery.path(),"utf8"));
+    assert.equal(recovered.files.length,2);
+    assert.equal(Buffer.from(recovered.files[1].data,"base64").toString(),"recover me");
+    assert.equal(await p.evaluate(async()=> (await read("state","desktop")).projects.some(w=>w.objects.some(o=>o.title==="new.txt"))),false);
     assert.deepEqual(errors,[]);console.log("PASS · workspace edit, history, keyboard move, zoom, projects, file, library, assistant, palette, theme, pen ink, reload and portable restore");
   }finally{await browser.close();}
 }

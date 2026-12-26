@@ -8,8 +8,14 @@ const history=()=>{if(!historyByProject.has(state.active))historyByProject.set(s
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function action(text,fn){const b=el("button","command",text);b.onclick=fn;return b;}
 function message(s){$("status").textContent=s;}
-function read(store,key){return new Promise((resolve,reject)=>{const q=db.transaction(store).objectStore(store).get(key);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});}
+// Keep new attachments exportable until their IndexedDB transaction commits.
+const unsavedAssets=new Map();
+async function read(store,key){
+  if(store==="assets"&&unsavedAssets.has(key))return unsavedAssets.get(key);
+  return new Promise((resolve,reject)=>{const q=db.transaction(store).objectStore(store).get(key);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
+}
 function persist(files=[]){
+  for(const [id,blob] of files)unsavedAssets.set(id,blob);
   if(storageFailed)return;
   const snapshot=structuredClone(state); pending++;message("Saving…");
   tail=tail.then(()=>new Promise((resolve,reject)=>{
@@ -21,9 +27,13 @@ function persist(files=[]){
       snapshot.rev++;store.put(snapshot,"desktop");
       for(const [id,blob] of files)tx.objectStore("assets").put(blob,id);
     };
-    tx.oncomplete=()=>{if(--pending===0)message("Saved locally");resolve();};
+    tx.oncomplete=()=>{
+      for(const [id] of files)unsavedAssets.delete(id);
+      if(--pending===0)message("Saved locally");
+      resolve();
+    };
     tx.onabort=tx.onerror=()=>reject(tx.error||Error("Workspace changed in another window."));
-  })).catch(e=>{storageFailed=true;message("Save failed · export before reloading");alert(e.message+" Export your work before reloading.");});
+  })).catch(e=>{pending=0;storageFailed=true;message("Save failed · export before reloading");alert(e.message+" Export your work before reloading.");});
   state.rev++;
 }
 function edit(change,files=[]){
@@ -42,7 +52,11 @@ function segTabs(label,items,current,go){const g=el("div","seg-tabs");g.setAttri
 function foot(...buttons){const d=el("div","dialog-foot");buttons.at(-1).classList.add("primary");d.append(...buttons);return d;}
 function label(text,input){const l=el("label","",text);l.append(input);return l;}
 function field(value="",max=80){const i=el("input");i.value=value;i.maxLength=max;return i;}
-function canLeave(){const o=selected();return !o || opened!==o.id || (!noteImage.files.length && $("title").value===o.title && $("body").value===o.body) || confirm("Discard unsaved editor changes?");}
+function editorDirty(){
+  const o=state&&opened&&selected();
+  return !!o&&opened===o.id&&(noteImage.files.length>0||$("title").value!==o.title||$("body").value!==o.body);
+}
+function canLeave(){return !editorDirty()||confirm("Discard unsaved editor changes?");}
 function choose(id){if(!canLeave())return;project().view.selected=id;if(selected()?.kind==="note")project().view.dock=true;persist();render();}
 function newProject(){
   const name=field();dialog("New workspace",label("Workspace name",name),action("Create workspace",()=>{
@@ -351,8 +365,7 @@ document.addEventListener("keydown",e=>{
   const b=e.target.closest(".card"),delta={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];
   if(b&&delta){e.preventDefault();const o=project().objects.find(o=>o.id===b.dataset.id);edit(()=>{o.x+=delta[0];o.y+=delta[1];});[...$("world").children].find(c=>c.dataset.id===o.id)?.focus();}
 });
-window.addEventListener("beforeunload",e=>{if(pending||storageFailed||(selectedSafe()&&($("title").value!==selected().title||$("body").value!==selected().body))){e.preventDefault();e.returnValue="";}});
-function selectedSafe(){return state&&opened&&selected();}
+window.addEventListener("beforeunload",e=>{if(pending||storageFailed||editorDirty()){e.preventDefault();e.returnValue="";}});
 async function start(){
   db=await new Promise((resolve,reject)=>{const q=indexedDB.open("vesper-studio",1);q.onupgradeneeded=()=>{q.result.createObjectStore("state");q.result.createObjectStore("assets");};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
   const saved=await read("state","desktop");state=saved||M.seed();render();

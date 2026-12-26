@@ -1,6 +1,7 @@
 """Run with Python Playwright and Chromium or set TRELA_BROWSER to a browser executable."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -49,6 +50,16 @@ def check(browser, origin):
     assert not page.locator("main").is_visible()
     page.tap("#quickCalendar")
     assert page.locator(".cal-grid").evaluate("e => e.getBoundingClientRect().right <= innerWidth")
+    # A rejected write must not strand a new file in the mobile workspace.
+    page.tap("#canvasTab")
+    page.evaluate("async () => {await tail; db.close()}")
+    page.set_input_files("#file", {"name": "recover.txt", "mimeType": "text/plain", "buffer": b"recover"})
+    page.wait_for_function("storageFailed")
+    page.tap("#mobileDock button:last-child")
+    with page.expect_download() as download:
+        page.get_by_role("button", name="ส่งออกพื้นที่งาน").tap()
+    backup = json.loads(download.value.path().read_bytes())
+    assert backup["files"][0]["data"] == "cmVjb3Zlcg=="
     assert not errors, errors
 
 
