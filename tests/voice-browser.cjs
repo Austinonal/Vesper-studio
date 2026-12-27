@@ -11,6 +11,9 @@ const added=[];
       p.on("pageerror",e=>errors.push(e.message));
       await p.addInitScript(said=>{
         window.__said=[];speechSynthesis.speak=u=>window.__said.push([u.text,u.lang]);
+        window.MediaRecorder=class extends MediaRecorder {
+          start(...args){super.start(...args);window.__recording=true;}
+        };
         window.SpeechRecognition=window.webkitSpeechRecognition=class{start(){setTimeout(()=>{this.onresult({results:[[{transcript:said}]]});this.onend();},50);}stop(){}};
       },heard);
       await p.route("http://localhost/**",async route=>{
@@ -27,18 +30,44 @@ const added=[];
     }
     // VoiceStudio: press to record, press again to stop; speech falls back to speechSynthesis when VoiceStudio TTS fails.
     let {p,spoken,errors}=await page(true,"จัดตาราง อ่านหนังสือ 45 นาที");
+    // Two taps before discovery finishes must cancel, never start two listeners.
+    assert.deepEqual(await p.evaluate(async()=>{
+      const check=voiceStudio,mic=$("homeMic");
+      let checks=0;
+      window.voiceStudio=async()=>{checks++;return false;};
+      try{
+        await Promise.all([voiceCommand(mic),voiceCommand(mic)]);
+        return [checks,mic.getAttribute("aria-pressed")];
+      }finally{window.voiceStudio=check;}
+    }),[1,"false"]);
+    assert.deepEqual(await p.evaluate(async()=>{
+      const mic=$("homeMic"),devices=navigator.mediaDevices,get=devices.getUserMedia,check=voiceStudio;
+      let allow,ready,stopped=0;
+      const requested=new Promise(done=>ready=done);
+      window.voiceStudio=async()=>true;
+      devices.getUserMedia=()=>new Promise(resolve=>{allow=resolve;ready();});
+      try{
+        const pending=voiceCommand(mic);
+        await requested;
+        await voiceCommand(mic);
+        allow({getTracks:()=>[{stop:()=>stopped++}]});
+        await pending;
+        return [stopped,mic.getAttribute("aria-pressed")];
+      }finally{devices.getUserMedia=get;window.voiceStudio=check;}
+    }),[1,"false"]);
     await p.click("#homeMic");assert.equal(await p.getAttribute("#homeMic","aria-pressed"),"true");
     assert.match(await p.locator("#voiceStatus").innerText(),/^> LISTENING/);
+    await p.waitForFunction(()=>window.__recording);
     await p.waitForTimeout(400);await p.click("#homeMic");
     await p.waitForFunction(()=>(project().events||[]).some(e=>e.title==="อ่านหนังสือ"&&e.dur===45));
     await p.waitForFunction(()=>window.__said.length===1);
     assert.match(spoken[0][0],/^จัด อ่านหนังสือ ไว้ \d\d:\d\d วันนี้$|ยังไม่มีช่วงว่าง/);
     assert.deepEqual(await p.evaluate(()=>window.__said[0][1]),"th-TH");
     assert.equal(await p.getAttribute("#homeMic","aria-pressed"),"false");assert.deepEqual(errors,[]);
-    assert.match(await p.locator("#voiceStatus").innerText(),/^> READY · จัด อ่านหนังสือ|^> READY · ยังไม่มีช่วงว่าง/);
+    assert.equal(await p.locator("#voiceStatus").innerText(),"> READY · "+spoken[0][0]);
     // Voices: match a VoiceStudio profile by name (any case) and send its id; unknown names list what exists.
     await p.evaluate(async()=>speak(await runCommand("เปลี่ยนเสียงเป็น hanni (KOREA)")));
-    await p.waitForFunction(()=>window.__said.length===2);
+    assert.equal(await p.evaluate(()=>window.__said.length),2);
     assert.deepEqual(spoken.at(-1),["ตอนนี้ใช้เสียง Hanni (Korea) แล้ว","p1"]);
     await p.evaluate(()=>runCommand("เปลี่ยนเสียงเป็น Nobody"));
     assert.match(await p.locator("#dialogBody").innerText(),/ไม่พบเสียงชื่อ Nobody ใน VoiceStudio · เสียงที่มี: Hanni \(Korea\), Kim minji/);

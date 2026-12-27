@@ -21,6 +21,8 @@ def stage(dest):
     page = (ROOT / "index.html").read_text(encoding="utf8")
     if page.count("</head>") != 1:
         raise ValueError("Missing Trela head")
+    page = page.replace("<html ", "<html data-android ", 1)
+    page = page.replace('<script defer src="hands.js"></script>', "")
     scripts = re.findall(r'<script defer src="([^"]+)"></script>', page)
     for path in [*scripts, "style.css", "logo.svg"]:
         if "/" not in path:

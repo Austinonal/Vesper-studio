@@ -1,5 +1,6 @@
 // Keys: shortcuts set in Settings (press once, twice or hold) that open a part of Trela, and the Windows key that starts Trela.
-const KEY_ACTIONS = [["home", "หน้าแรก"], ["railWorkspaces", "Workspaces"], ["railCalendar", "ปฏิทิน"], ["railLibrary", "Library"], ["railTools", "Tools"], ["quickView", "Trela View"], ["railTrace", "Trace"], ["railPantip", "Social (Pantip · Pinterest)"], ["railEnigma", "Enigma"], ["railAlerts", "แจ้งเตือน"], ["railSettings", "ตั้งค่า"], ["palette", "Command palette"], ["hands", "ควบคุมด้วยมือ (เปิด/ปิด)"]];
+const KEY_ACTIONS = [["home", "หน้าแรก"], ["railWorkspaces", "Workspaces"], ["railCalendar", "ปฏิทิน"], ["railLibrary", "Library"], ["railTools", "Tools"], ["quickView", "Trela View"], ["railTrace", "Trace"], ["railPantip", "Social (Pantip · Pinterest)"], ["railEnigma", "Enigma"], ["railAlerts", "แจ้งเตือน"], ["railSettings", "ตั้งค่า"], ["palette", "Command palette"]];
+if (!androidApp) KEY_ACTIONS.push(["hands", "ควบคุมด้วยมือ (เปิด/ปิด)"]);
 const KEY_MODES = [["once", "กดครั้งเดียว"], ["double", "กด 2 ครั้ง"], ["hold", "กดค้าง"]];
 // Keys the app, the browser or typing already use.
 const KEY_RESERVED = new Set(["Escape", "Tab", "Enter", "Space", "Backspace", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "F5", "Alt+F4", "Ctrl+KeyK", "Ctrl+KeyZ", "Ctrl+KeyY", "Ctrl+Shift+KeyZ", "Ctrl+KeyS", "Ctrl+KeyC", "Ctrl+KeyV", "Ctrl+KeyD", "Ctrl+KeyW", "Ctrl+KeyR", "Ctrl+KeyT", "Ctrl+KeyN"]);
@@ -17,7 +18,7 @@ function keysSave(list) {
 function runKey(action) {
   if (action === "home") return openHome();
   if (action === "palette") return palette();
-  if (action === "hands") return handsToggle();
+  if (action === "hands") return androidApp ? undefined : handsToggle();
   if (action === "railPantip" || action === "railEnigma") { openHome(); if ($("homePage").hidden) return; }  // those pages live on Home
   $(action).click();
 }
@@ -105,5 +106,5 @@ function keysSettings(row, seg) {
   };
   paint();
   const addRow = row("ปุ่มลัดในแอป", null, record, modes, what, add); addRow.classList.add("set-wide", "key-add"); addRow.firstChild.append(note);
-  return [el("h4", "", "ปุ่มลัด"), launchRow, addRow, list];
+  return [el("h4", "", "ปุ่มลัด"), ...(androidApp ? [] : [launchRow]), addRow, list];
 }

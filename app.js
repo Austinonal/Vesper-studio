@@ -1,5 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
+const androidApp=document.documentElement.hasAttribute("data-android");
 const M=Trela, historyByProject=new Map(), urls=new Map();
 let db,state,tail=Promise.resolve(),storageFailed=false,pending=0,drag=null,windowDrag=null,opened=null;
 const project=()=>state.projects.find(p=>p.id===state.active);
@@ -13,6 +14,47 @@ const unsavedAssets=new Map();
 async function read(store,key){
   if(store==="assets"&&unsavedAssets.has(key))return unsavedAssets.get(key);
   return new Promise((resolve,reject)=>{const q=db.transaction(store).objectStore(store).get(key);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
+}
+function usableState(s){
+  return Number.isSafeInteger(s?.rev)&&s.rev>=0&&Array.isArray(s.projects)&&
+    s.projects.every(p=>typeof p?.id==="string"&&typeof p.name==="string"&&p.view&&
+      Array.isArray(p.objects)&&p.objects.every(o=>typeof o?.title==="string"&&typeof o.body==="string"))&&
+    s.projects.some(p=>p.id===s.active);
+}
+// One local recovery copy, sharing the immutable attachments. A full disk must not abort the primary save.
+let recoveryTimer;
+function scheduleRecovery(rev){
+  clearTimeout(recoveryTimer);
+  recoveryTimer=setTimeout(()=>{
+    const warn=()=>{if(!storageFailed)message("Local backup failed · export a copy");};
+    try{
+      const tx=db.transaction("state","readwrite"),store=tx.objectStore("state"),q=store.get("desktop");
+      tx.onabort=warn;
+      q.onsuccess=()=>{
+        if(q.result?.rev===rev&&usableState(q.result))store.put(q.result,"recovery");
+      };
+    }catch{warn();}
+  },1000);
+}
+async function loadWorkspace(){
+  const saved=await read("state","desktop");
+  if(usableState(saved))return saved;
+  const copy=await read("state","recovery");
+  if(saved===undefined&&copy===undefined)return null;
+  if(!usableState(copy))throw Error("ข้อมูลในเครื่องอ่านไม่ได้และไม่พบสำเนาที่กู้คืนได้");
+  if(!confirm("เปิดข้อมูลหลักไม่ได้ ต้องการกู้จากสำเนาในเครื่องหรือไม่? การแก้ไขล่าสุดอาจไม่ครบ"))throw Error("ยกเลิกการกู้คืน ข้อมูลเดิมยังอยู่");
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction("state","readwrite"),store=tx.objectStore("state"),q=store.get("desktop");
+    q.onsuccess=()=>{
+      // Another tab may have repaired the workspace while the prompt was open.
+      if(usableState(q.result))return;
+      if(q.result!==undefined)store.put(q.result,"damaged");
+      copy.rev++;
+      store.put(copy,"desktop");
+    };
+    tx.oncomplete=()=>resolve(usableState(q.result)?q.result:copy);
+    tx.onabort=()=>reject(tx.error||Error("กู้คืนไม่สำเร็จ"));
+  });
 }
 function persist(files=[]){
   for(const [id,blob] of files)unsavedAssets.set(id,blob);
@@ -29,7 +71,7 @@ function persist(files=[]){
     };
     tx.oncomplete=()=>{
       for(const [id] of files)unsavedAssets.delete(id);
-      if(--pending===0)message("Saved locally");
+      if(--pending===0){message("Saved locally");scheduleRecovery(snapshot.rev);}
       resolve();
     };
     tx.onabort=tx.onerror=()=>reject(tx.error||Error("Workspace changed in another window."));
@@ -239,7 +281,7 @@ function assistant(){
 $("assist").onclick=assistant;$("voice").onclick=e=>voiceCommand(e.currentTarget);
 function palette(){
   const q=field(),list=el("div");
-  const commands=[["Hand control · ควบคุมด้วยมือ",()=>handsToggle()],["PDF reader · แปล PDF",pdfReader],["Studio tools",toolShelf],["Project copilot",copilot],["Image workshop",mediaLab],["Text and data",textLab],["QR and comparison",ossLab],["New note",()=>$("add").click()],["New workspace",newProject],["Add file",()=>$("file").click()],["Open canvas",()=>tab("canvas")],["Open library",()=>tab("library")],["Fit board",()=>{tab("canvas");fit();}],["Undo",()=>travel(false)],["Redo",()=>travel(true)],["Studio assistant",assistant],["Voices and models · เสียงและโมเดล",()=>runCommand("ดูโมเดลเสียง")],["Trace · สืบเบาะแส",()=>traceDialog()],["Social · Pantip พันทิป",()=>{openHome();pantipPage("pantip");}],["Social · Pinterest",()=>{openHome();pantipPage("pinterest");}],["Alerts · แจ้งเตือน",()=>alertsCenter()],["คลังข่าว · News archive",()=>newsArchiveDialog()],["Export workspace",()=>$("backup").click()],["Import workspace",()=>$("restore").click()],["Switch theme",()=>$("theme").click()],["Settings · ตั้งค่า",settings],...project().objects.map(o=>["Open · "+o.title,()=>choose(o.id)])];
+  const commands=[...(androidApp?[]:[["Hand control · ควบคุมด้วยมือ",()=>handsToggle()]]),["PDF reader · แปล PDF",pdfReader],["Studio tools",toolShelf],["Project copilot",copilot],["Image workshop",mediaLab],["Text and data",textLab],["QR and comparison",ossLab],["New note",()=>$("add").click()],["New workspace",newProject],["Add file",()=>$("file").click()],["Open canvas",()=>tab("canvas")],["Open library",()=>tab("library")],["Fit board",()=>{tab("canvas");fit();}],["Undo",()=>travel(false)],["Redo",()=>travel(true)],["Studio assistant",assistant],...(androidApp?[]:[["Voices and models · เสียงและโมเดล",()=>runCommand("ดูโมเดลเสียง")]]),["Trace · สืบเบาะแส",()=>traceDialog()],["Social · Pantip พันทิป",()=>{openHome();pantipPage("pantip");}],["Social · Pinterest",()=>{openHome();pantipPage("pinterest");}],["Alerts · แจ้งเตือน",()=>alertsCenter()],["คลังข่าว · News archive",()=>newsArchiveDialog()],["Export workspace",()=>$("backup").click()],["Import workspace",()=>$("restore").click()],["Switch theme",()=>$("theme").click()],["Settings · ตั้งค่า",settings],...project().objects.map(o=>["Open · "+o.title,()=>choose(o.id)])];
   function update(){list.replaceChildren(...findItems(commands,q.value,[{name:"t",getFn:c=>c[0]}]).map(([t,fn])=>action(t,()=>{$("dialog").close();fn();})));if(!list.children.length)list.append(el("p","","No matching commands."));}
   q.oninput=update;q.onkeydown=e=>{if(e.key==="Enter")list.querySelector("button")?.click();};update();dialog("Commands",label("Find a command or object",q),list);q.focus();
 }
@@ -302,9 +344,9 @@ function settings(){
   for(const h of [2160,1440,1080,720,480,360])quality.append(new Option(h+"p",h));
   quality.value=localStorage.getItem("vesper-view-quality")||1080;quality.setAttribute("aria-label","ความละเอียดเริ่มต้นของคลิป");
   quality.onchange=()=>localStorage.setItem("vesper-view-quality",quality.value);
-  const voice=row("เสียงพูดตอบ","กำลังตรวจ VoiceStudio…",action("ลองฟัง",()=>speak("สวัสดีครับ นี่คือเสียงของ Trela")),action("เปลี่ยน",()=>runCommand("ดูโมเดลเสียง")));
+  const voice=androidApp?null:row("เสียงพูดตอบ","กำลังตรวจ VoiceStudio…",action("ลองฟัง",()=>speak("สวัสดีครับ นี่คือเสียงของ Trela")),action("เปลี่ยน",()=>runCommand("ดูโมเดลเสียง")));
   // Asks the launcher live, so the line says whether replies really go through VoiceStudio right now.
-  voiceStudio().then(ok=>{const n=voice.querySelector("small");n.classList.toggle("ok",ok);
+  if(voice)voiceStudio().then(ok=>{const n=voice.querySelector("small");n.classList.toggle("ok",ok);
     n.textContent=ok?"● เชื่อม VoiceStudio แล้ว · ใช้: "+(localStorage.getItem("vesper-voice-name")||"เสียงเริ่มต้นของโมเดล"):"○ ไม่ได้เชื่อม VoiceStudio · ตอนนี้ใช้เสียงของเบราว์เซอร์";});
   const ai=aiStore(),key=el("input"),models=el("select"),aiNote=el("small",""),keyNote=el("small",""),reveal=action("แสดง",()=>{
     const show=key.type==="password";key.type=show?"text":"password";reveal.textContent=show?"ซ่อน":"แสดง";reveal.setAttribute("aria-pressed",String(show));});
@@ -341,10 +383,9 @@ function settings(){
     row("มุมมองของวัน","เมื่อกดวันในปฏิทิน",seg("มุมมองของวัน",[["clock","นาฬิกา"],["wheel","วงหมุน"]],dayState.mode,m=>{dayState.mode=m;localStorage.setItem("vesper.dayMode",m);})),
     row("ความละเอียดคลิป","Trela View เริ่มที่ค่านี้ ถ้าคลิปไม่มีจะลดลงเอง",quality),
     row("เปิดหน้าพันทิป","ค้นหา ห้อง และกระทู้ในคลัง · ถ้ากรอบว่าง ให้เลือกเบราว์เซอร์",seg("เปิดหน้าพันทิป",[["frame","ในกรอบ Trela"],["browser","ในเบราว์เซอร์"]],pantipOutside()?"browser":"frame",k=>setPantipOutside(k==="browser"))),
-    row("ควบคุมด้วยมือ","ใช้กล้อง · ประมวลผลในเครื่อง ไม่ส่งภาพออก",handsButton()),
+    ...(androidApp?[]:[row("ควบคุมด้วยมือ","ใช้กล้อง · ประมวลผลในเครื่อง ไม่ส่งภาพออก",handsButton())]),
     ...keysSettings(row,seg),
-    el("h4","","เสียง"),
-    voice,
+    ...(voice?[el("h4","","เสียง"),voice]:[]),
     el("h4","","AI · เก็บไว้ใช้ในอนาคต"),keyRow,modelRow,personaRow,
     el("h4","","การเชื่อมต่อและข้อมูล"),
     row("แจ้งเตือน","YouTube "+channels+" ช่อง · ปฏิทิน"+(alertStore("calendar","")?"เชื่อมแล้ว":"ยังไม่เชื่อม"),action("จัดการ",()=>alertsCenter())),
@@ -368,11 +409,17 @@ document.addEventListener("keydown",e=>{
 window.addEventListener("beforeunload",e=>{if(pending||storageFailed||editorDirty()){e.preventDefault();e.returnValue="";}});
 async function start(){
   db=await new Promise((resolve,reject)=>{const q=indexedDB.open("vesper-studio",1);q.onupgradeneeded=()=>{q.result.createObjectStore("state");q.result.createObjectStore("assets");};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
-  const saved=await read("state","desktop");state=saved||M.seed();render();
-  if(!saved){fit(false);persist();}else message("Saved locally");
+  const saved=await loadWorkspace();state=saved||M.seed();render();
+  if(!saved){fit(false);persist();}else{message("Saved locally");scheduleRecovery(state.rev);}
   // Once per browser, and not again if it was imported by hand or later deleted.
   if(!localStorage.getItem("vesper.starter.python")){if(!state.projects.some(p=>p.name===STARTER_PYTHON.project.name))importBackup(M.validate(STARTER_PYTHON),false);try{localStorage.setItem("vesper.starter.python","1");}catch{}}
   openHome();
 }
-window.addEventListener('DOMContentLoaded',()=>start().catch(e=>{message("Storage unavailable");alert("Could not open local storage: "+e.message);}));
+window.addEventListener('DOMContentLoaded',()=>start().catch(e=>{
+  if(state){message("Storage unavailable");alert(e.message);return;}
+  const error=el("section","home-work");
+  error.style.gridArea="1 / 1 / -1 / -1";
+  error.append(el("h1","","เปิดพื้นที่งานไม่ได้"),el("p","",e.message),action("ลองอีกครั้ง",()=>location.reload()));
+  document.body.replaceChildren(error);
+}));
 

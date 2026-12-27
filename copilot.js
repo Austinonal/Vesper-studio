@@ -379,6 +379,7 @@ async function runCommand(input) {
         carry = null;
         reply = "บันทึกโน้ต " + title + " แล้ว";
       } else if (intent === "voice") {
+        if (androidApp) throw Error("ตั้งค่าโมเดลเสียงได้ใน Trela บนคอมพิวเตอร์");
         if (/^(?:default|ค่าเริ่มต้น)$/iu.test(entity)) { reply = useVoice(null); continue; }
         const info = await voiceStudioInfo(), voices = info.voices;
         if (!entity) { pickVoice(info); return "นี่คือเสียงและโมเดลใน VoiceStudio"; }
@@ -495,6 +496,7 @@ function voiceLine(text, hold) {
   if (hold) voiceTimer = setTimeout(() => { line.hidden = true; }, hold);
 }
 async function voiceStudio() {
+  if (androidApp) return false;
   // Remember only success: VoiceStudio opened after Trela is picked up on the next voice action.
   if (voiceStudioReady !== true) voiceStudioReady = location.protocol !== "file:" && await fetch("/api/voice").then(r => r.json()).then(j => j.voicestudio === true).catch(() => false);
   return voiceStudioReady;
@@ -533,22 +535,31 @@ async function voiceCommand(button) {
     voiceLine("READY · " + (reply || text), 6000);
     speak(reply);
   };
+  const cancel = () => finish("");
+  stopListening = cancel;
   on(true);
+  let stream;
+  const release = () => stream?.getTracks().forEach(t => t.stop());
   try {
-    if (await voiceStudio()) {
-      const stream = await navigator.mediaDevices.getUserMedia({audio: true}), recorder = new MediaRecorder(stream), chunks = [];
+    const studio = await voiceStudio();
+    if (stopListening !== cancel) return;
+    if (studio) {
+      stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      if (stopListening !== cancel) return release();
+      const recorder = new MediaRecorder(stream), chunks = [];
       recorder.ondataavailable = e => chunks.push(e.data);
       recorder.onstop = async () => {
-        stream.getTracks().forEach(t => t.stop());
+        release();
         voiceLine("TRANSCRIBING…");
         const blob = new Blob(chunks, {type: recorder.mimeType || "audio/webm"});
-        const response = await fetch("/api/voice/transcribe", {method: "POST", headers: {"Content-Type": blob.type.split(";")[0]}, body: blob}).catch(() => null);
-        if (!response?.ok) { finish(""); voiceLine("ERROR · ถอดเสียงไม่สำเร็จ", 6000); return speak("ถอดเสียงไม่สำเร็จ"); }
-        finish((await response.json()).text);
+        const result = await fetch("/api/voice/transcribe", {method: "POST", headers: {"Content-Type": blob.type.split(";")[0]}, body: blob, signal: AbortSignal.timeout(60000)})
+          .then(r => r.ok ? r.json() : null).catch(() => null);
+        if (typeof result?.text !== "string") { finish(""); voiceLine("ERROR · ถอดเสียงไม่สำเร็จ", 6000); return speak("ถอดเสียงไม่สำเร็จ"); }
+        finish(result.text);
       };
       recorder.start();
-      stopListening = () => recorder.stop();
-      setTimeout(() => recorder.state === "recording" && recorder.stop(), 15000);
+      stopListening = () => recorder.state === "recording" && recorder.stop();
+      setTimeout(stopListening, 15000);
       return;
     }
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -562,9 +573,9 @@ async function voiceCommand(button) {
     recognition.start();
     stopListening = () => recognition.stop();
   } catch (error) {
-    stopListening = null;
-    on(false);
-    voiceLine("");
+    release();
+    if (stopListening !== cancel) return;
+    cancel();
     notice("คำสั่งเสียง", error.name === "NotAllowedError" ? "อนุญาตให้ Trela ใช้ไมโครโฟนก่อน แล้วกดปุ่มอีกครั้ง" : error.message);
   }
 }

@@ -57,7 +57,10 @@ async function main(){
     await p.mouse.move(bb.x+300,bb.y+300);await p.mouse.down();await p.mouse.move(bb.x+420,bb.y+340,{steps:8});await p.mouse.up();
     assert.equal(await p.locator("#ink path").count(),1);await p.keyboard.press("Control+z");assert.equal(await p.locator("#ink path").count(),0);
     await p.keyboard.press("Control+y");assert.equal(await p.locator("#ink path").count(),1);await p.keyboard.press("p");assert.equal(await p.getAttribute("#pen","aria-pressed"),"false");
-    await p.waitForFunction(()=>document.querySelector("#status").textContent==="Saved locally");await p.reload();await p.click("#resumeProject");
+    // Pen status can replace the save message after the transaction has already committed.
+    await p.evaluate(async()=>await tail);
+    assert.equal(await p.evaluate(()=>pending===0&&!storageFailed),true);
+    await p.reload();await p.click("#resumeProject");
     await p.waitForSelector(".card");assert.equal(await p.locator(".card").count(),6);
     const [dl]=await Promise.all([p.waitForEvent("download"),p.click("#backup")]);
     const backup=await fs.readFile(await dl.path());assert.equal(JSON.parse(backup).files[0].data,"b3JpZ2luYWwgYXNzZXQ=");
@@ -84,6 +87,25 @@ async function main(){
     assert.equal(recovered.files.length,2);
     assert.equal(Buffer.from(recovered.files[1].data,"base64").toString(),"recover me");
     assert.equal(await p.evaluate(async()=> (await read("state","desktop")).projects.some(w=>w.objects.some(o=>o.title==="new.txt"))),false);
+    // Break only the main record in this isolated context. Restoring must keep the assets and ink.
+    await other.waitForFunction(async()=>!pending&&(await read("state","recovery"))?.rev===state.rev);
+    await other.evaluate(()=>new Promise((resolve,reject)=>{
+      const tx=db.transaction("state","readwrite");
+      tx.objectStore("state").put({projects:[]},"desktop");
+      tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);
+    }));
+    other.once("dialog",d=>d.dismiss());
+    await other.reload();await other.getByRole("button",{name:"ลองอีกครั้ง"}).waitFor();
+    assert.deepEqual(await other.evaluate(()=>read("state","desktop")),{projects:[]});
+    const prompts=[];
+    other.on("dialog",d=>{prompts.push(d.type());return d.accept();});
+    await other.getByRole("button",{name:"ลองอีกครั้ง"}).click();await other.click("#resumeProject");
+    assert.deepEqual(prompts,["confirm"]);
+    assert.equal(await other.locator("#ink path").count(),1);
+    assert.equal(await other.evaluate(async()=> (await read("assets",project().objects.find(o=>o.asset).asset)).text()),"original asset");
+    assert.deepEqual(await other.evaluate(()=>read("state","damaged")),{projects:[]});
+    await other.reload();await other.click("#resumeProject");
+    assert.deepEqual(prompts,["confirm"]);
     assert.deepEqual(errors,[]);console.log("PASS · workspace edit, history, keyboard move, zoom, projects, file, library, assistant, palette, theme, pen ink, reload and portable restore");
   }finally{await browser.close();}
 }

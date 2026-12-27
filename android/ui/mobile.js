@@ -1,6 +1,7 @@
 /* Android shell. Reuse the existing actions, workspace state and theme. */
 (() => {
  const get=id=>document.getElementById(id)
+ if(!window.SpeechRecognition&&!window.webkitSpeechRecognition)get('homeMic').hidden=true
  const icon=d=>'<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
  const paths={
  home:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',
